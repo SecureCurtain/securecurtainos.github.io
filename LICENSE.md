@@ -2,7 +2,7 @@
 
 SecureCurtainOS is an open-source project dedicated to digital privacy, corporate security, and forensic integrity. To support the community while providing enterprise-grade sustainability, this project operates under a **Dual-Licensing Model**. 
 
-### 🏢 ENTERPRISE & COMMERCIAL LICENSING (The Upsell)
+### 🏢 ENTERPRISE & COMMERCIAL LICENSING
 
 If you are a corporate entity, government agency, or digital forensics laboratory, the standard GPL v3 license below requires you to make any modifications or integrations to this codebase completely public and open-source. 
 
