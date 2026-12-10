@@ -6,8 +6,8 @@ extern void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h,
 #include "stdbool.h"
 
 static volatile uint32_t* g_vram = NULL;
-static uint32_t* g_lfb = (uint32_t*)(uintptr_t)0x04000000ULL;
-static uint32_t g_fb_w = 3840, g_fb_h = 2160;
+uint32_t* g_lfb = (uint32_t*)(uintptr_t)0x04000000ULL;
+uint32_t g_fb_w = 3840, g_fb_h = 2160;
 
 static inline void vbe_outw(uint16_t p, uint16_t v) { __asm__ volatile ("outw %0, %1" : : "a"(v), "Nd"(p)); }
 static inline void pci_outl(uint16_t p, uint32_t v) { __asm__ volatile ("outl %0, %1" : : "a"(v), "Nd"(p)); }
