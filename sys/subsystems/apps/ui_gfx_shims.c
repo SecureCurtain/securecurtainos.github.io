@@ -1,8 +1,12 @@
 #include "stdint.h"
+#include "stdint.h"
+extern void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color);
+#include "stdint.h"
 #include "stddef.h"
 #include "stdbool.h"
 
-static volatile uint32_t* g_lfb = NULL;
+static volatile uint32_t* g_vram = NULL;
+static uint32_t* g_lfb = (uint32_t*)(uintptr_t)0x04000000ULL;
 static uint32_t g_fb_w = 3840, g_fb_h = 2160;
 
 static inline void vbe_outw(uint16_t p, uint16_t v) { __asm__ volatile ("outw %0, %1" : : "a"(v), "Nd"(p)); }
@@ -33,7 +37,7 @@ uint32_t init_bochs_vbe_lfb(uint32_t w, uint32_t h) {
     vbe_write(3, 32);
     vbe_write(4, 0x41);
     uint32_t phys = detect_vga_lfb_phys();
-    g_lfb = (volatile uint32_t*)(uintptr_t)phys;
+    g_vram = (volatile uint32_t*)(uintptr_t)phys;
     return phys;
 }
 
@@ -211,41 +215,253 @@ static void term_exec_command(void) {
     term_redraw();
 }
 
+static inline void kbd_outb(uint16_t port, uint8_t val) { __asm__ volatile ("outb %0, %1" : : "a"(val), "Nd"(port)); }
+static void ps2_wait_write(void) { for (int i = 0; i < 100000; i++) if (!(kbd_inb(0x64) & 0x02)) return; }
+static void ps2_wait_read(void)  { for (int i = 0; i < 100000; i++) if ( (kbd_inb(0x64) & 0x01)) return; }
+
+static bool g_vmmouse_active = false;
+
+static void vmmouse_cmd(uint32_t cmd, uint32_t arg, uint32_t* eax, uint32_t* ebx, uint32_t* ecx, uint32_t* edx) {
+    uint32_t a = 0x564D5868U, b = arg, c = cmd, d = 0x5658U;
+    __asm__ volatile ("inl %%dx, %%eax" : "+a"(a), "+b"(b), "+c"(c), "+d"(d));
+    if (eax) *eax = a; if (ebx) *ebx = b; if (ecx) *ecx = c; if (edx) *edx = d;
+}
+
+static void init_vmmouse_absolute(void) {
+    uint32_t eax = 0, ebx = 0, ecx = 0, edx = 0;
+    vmmouse_cmd(10 /* GETVERSION */, 0, &eax, &ebx, &ecx, &edx);
+    if (ebx == 0x564D5868U) {
+        vmmouse_cmd(40 /* VMMOUSE_CMD */, 0x45414552U /* READ_ID */, &eax, &ebx, &ecx, &edx);
+        vmmouse_cmd(40 /* VMMOUSE_CMD */, 0x53424152U /* ABSPOINTER_RESTRICT */, &eax, &ebx, &ecx, &edx);
+        g_vmmouse_active = false;
+    }
+}
+static void init_ps2_mouse(void) {
+    ps2_wait_write(); kbd_outb(0x64, 0xA8);
+    ps2_wait_write(); kbd_outb(0x64, 0x20);
+    ps2_wait_read();  uint8_t status = (kbd_inb(0x60) | 0x02) & ~0x20;
+    ps2_wait_write(); kbd_outb(0x64, 0x60);
+    ps2_wait_write(); kbd_outb(0x60, status);
+    ps2_wait_write(); kbd_outb(0x64, 0xD4);
+    ps2_wait_write(); kbd_outb(0x60, 0xF4);
+    ps2_wait_read();  (void)kbd_inb(0x60);
+}
+
+static const uint8_t cursor_shape[16][12] = {
+    {1,0,0,0,0,0,0,0,0,0,0,0},{1,1,0,0,0,0,0,0,0,0,0,0},{1,2,1,0,0,0,0,0,0,0,0,0},{1,2,2,1,0,0,0,0,0,0,0,0},
+    {1,2,2,2,1,0,0,0,0,0,0,0},{1,2,2,2,2,1,0,0,0,0,0,0},{1,2,2,2,2,2,1,0,0,0,0,0},{1,2,2,2,2,2,2,1,0,0,0,0},
+    {1,2,2,2,2,2,2,2,1,0,0,0},{1,2,2,2,2,2,2,2,2,1,0,0},{1,2,2,2,2,2,1,1,1,1,1,0},{1,2,2,1,2,2,1,0,0,0,0,0},
+    {1,2,1,0,1,2,2,1,0,0,0,0},{1,1,0,0,1,2,2,1,0,0,0,0},{0,0,0,0,0,1,2,2,1,0,0,0},{0,0,0,0,0,0,1,1,0,0,0,0}
+};
+static uint32_t g_cursor_under[16][12];
+static int32_t g_prev_cx = -1, g_prev_cy = -1, g_mouse_x = 1920, g_mouse_y = 1080;
+
+static void present_backbuffer(void) {
+    if (!g_vram || !g_lfb) return;
+    uint32_t total_qwords = (g_fb_w * g_fb_h) / 2;
+    volatile uint64_t* dst = (volatile uint64_t*)g_vram;
+    const uint64_t* src = (const uint64_t*)g_lfb;
+    for (uint32_t i = 0; i < total_qwords; i++) dst[i] = src[i];
+}
+
+static void present_rect_vram(int32_t x, int32_t y, int32_t w, int32_t h) {
+    if (!g_vram || !g_lfb) return;
+    if (x < 0) { w += x; x = 0; } if (y < 0) { h += y; y = 0; }
+    if (x + w > (int32_t)g_fb_w) w = (int32_t)g_fb_w - x;
+    if (y + h > (int32_t)g_fb_h) h = (int32_t)g_fb_h - y;
+    for (int32_t r = 0; r < h; r++) {
+        uint32_t off = (uint32_t)(y + r) * g_fb_w + (uint32_t)x;
+        for (int32_t c = 0; c < w; c++) g_vram[off + (uint32_t)c] = g_lfb[off + (uint32_t)c];
+    }
+}
+
+static void cursor_erase(void) {
+    if (!g_lfb || g_prev_cx < 0) return;
+    int32_t ox = g_prev_cx, oy = g_prev_cy;
+    for (int r = 0; r < 16; r++) for (int c = 0; c < 12; c++) {
+        uint32_t px = (uint32_t)(ox + c), py = (uint32_t)(oy + r);
+        if (px < g_fb_w && py < g_fb_h && cursor_shape[r][c]) g_lfb[py * g_fb_w + px] = g_cursor_under[r][c];
+    }
+    present_rect_vram(ox, oy, 12, 16); g_prev_cx = -1;
+}
+
+static void cursor_draw(void) {
+    if (!g_lfb) return;
+    int32_t sx = (int32_t)sys_scale_coordinate_value((uint32_t)g_mouse_x);
+    int32_t sy = (int32_t)sys_scale_coordinate_value((uint32_t)g_mouse_y);
+    g_prev_cx = sx; g_prev_cy = sy;
+    for (int r = 0; r < 16; r++) for (int c = 0; c < 12; c++) {
+        uint32_t px = (uint32_t)(sx + c), py = (uint32_t)(sy + r);
+        if (px < g_fb_w && py < g_fb_h && cursor_shape[r][c]) {
+            g_cursor_under[r][c] = g_lfb[py * g_fb_w + px];
+            g_lfb[py * g_fb_w + px] = (cursor_shape[r][c] == 1) ? 0xFF090D16 : 0xFFFFFFFF;
+        }
+    }
+    present_rect_vram(sx, sy, 12, 16);
+}
+typedef struct { int32_t x, y, w, h; uint32_t accent; const char* title; bool visible; } DesktopWin;
+static DesktopWin g_wins[3] = {
+    {  80,  140, 1800, 1060, 0xFF10B981, "SecureCurtain Cockpit & Dual-Persona Shell", true },
+    {1960,  140, 1800, 1060, 0xFF38BDF8, "Octopi Universal Package & Origin-Lock Center", true },
+    {  80, 1250, 3680,  670, 0xFFA78BFA, "Microkernel Ring 0 Security & Watchdog Audit", true }
+};
+static int g_z_order[3] = { 0, 1, 2 };
+static int g_drag_win = -1;
+static int32_t g_drag_off_x = 0, g_drag_off_y = 0;
+static bool g_prev_lbtn = false;
+
+static void bring_window_to_front(int win_idx) {
+    int pos = -1;
+    for (int i = 0; i < 3; i++) if (g_z_order[i] == win_idx) { pos = i; break; }
+    if (pos < 0 || pos == 2) return;
+    for (int i = pos; i < 2; i++) g_z_order[i] = g_z_order[i + 1];
+    g_z_order[2] = win_idx;
+}
+
+static void term_redraw_at(int32_t wx, int32_t wy) {
+    fast_lfb_fill_rect_4k((uint32_t)(wx + 32), (uint32_t)(wy + 96), 1736, 932, 0xFF090D16);
+    uint32_t y = (uint32_t)(wy + 118);
+    for (int i = 0; i < g_term_count; i++) { gfx_draw_string((uint32_t)(wx + 64), y, g_term_lines[i], g_term_colors[i]); y += 54; }
+    g_cmd_buf[g_cmd_len] = '\0';
+    char prompt_line[84]; kstrcpy(prompt_line, "operator@securecurtain:~$ ");
+    int p_idx = 26; for (int i = 0; i < g_cmd_len && p_idx < 81; i++) prompt_line[p_idx++] = g_cmd_buf[i];
+    prompt_line[p_idx++] = '_'; prompt_line[p_idx] = '\0';
+    gfx_draw_string((uint32_t)(wx + 64), (uint32_t)(wy + 820), prompt_line, 0xFF10B981);
+    const char* auto_cmd = NULL;
+    const char* hint = dp_shell_get_live_hint(g_cmd_buf, &auto_cmd);
+    fast_lfb_fill_rect_4k((uint32_t)(wx + 48), (uint32_t)(wy + 904), 1704, 96, 0xFF111827);
+    gfx_draw_string((uint32_t)(wx + 64), (uint32_t)(wy + 932), hint, 0xFF38BDF8);
+}
+
+static void redraw_full_desktop(void) {
+    g_prev_cx = -1;
+    extern void gfx_draw_wallpaper_gradient(void);
+    extern void gfx_draw_glass_card(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t accent);
+    gfx_draw_wallpaper_gradient();
+    gfx_draw_filled_rect(28, 20, 3784, 76, 0xE00F172A);
+    gfx_draw_filled_rect(56, 44, 24, 24, 0xFF10B981);
+    gfx_draw_string(96, 42, "SecureCurtain OS v0.3.0  |  RING 0 ISOLATED  |  ZERO-TELEMETRY", 0xFFF8FAFC);
+
+    for (int z = 0; z < 3; z++) {
+        int i = g_z_order[z];
+        if (!g_wins[i].visible) continue;
+        uint32_t wx = (uint32_t)g_wins[i].x, wy = (uint32_t)g_wins[i].y, ww = (uint32_t)g_wins[i].w, wh = (uint32_t)g_wins[i].h;
+        gfx_draw_glass_card(wx, wy, ww, wh, g_wins[i].accent);
+        gfx_draw_string(wx + 54, wy + 18, g_wins[i].title, 0xFFF8FAFC);
+        gfx_draw_filled_rect(wx + ww - 68, wy + 14, 44, 40, 0xFF991B1B);
+        gfx_draw_string(wx + ww - 54, wy + 18, "X", 0xFFFFFFFF);
+        if (i == 0) term_redraw_at(g_wins[0].x, g_wins[0].y);
+        else if (i == 1) {
+            fast_lfb_fill_rect_4k(wx + 32, wy + 96, ww - 64, wh - 128, 0xFF090D16);
+            gfx_draw_string(wx + 64, wy + 132, "Origin-Lock Safety Shield: ARMED (Zero Soname Collision)", 0xFF10B981);
+            gfx_draw_string(wx + 64, wy + 216, "[ID 3400] Debian Bookworm : https://debian.org [ONLINE]", 0xFFE2E8F0);
+            gfx_draw_string(wx + 64, wy + 280, "[ID 3401] Arch Linux Core : https://pkgbuild.com [ONLINE]", 0xFFE2E8F0);
+        } else {
+            fast_lfb_fill_rect_4k(wx + 32, wy + 96, ww - 64, wh - 128, 0xFF090D16);
+            gfx_draw_string(wx + 64, wy + 134, "[OK] 64-Bit Kernel + GDT/IDT/TSS + TOFU PCIe Sealed + 128-Slot Tarpit", 0xFFE2E8F0);
+            gfx_draw_string(wx + 64, wy + 214, "[SECURITY DISCLAIMER]: Non-TPM Software Mode (VM/QEMU) - Sealing disengaged.", 0xFFFBBF24);
+        }
+    }
+
+    gfx_draw_filled_rect(920, 1970, 2000, 130, 0xE60F172A);
+    gfx_draw_filled_rect(960, 1995, 340, 80, 0xFF065F46);  gfx_draw_string(1000, 2020, "Cockpit Term", 0xFFECFDF5);
+    gfx_draw_filled_rect(1340, 1995, 360, 80, 0xFF1E3A8A); gfx_draw_string(1380, 2020, "Octopi PkgMgr", 0xFFEFF6FF);
+    gfx_draw_filled_rect(1740, 1995, 360, 80, 0xFF4C1D95); gfx_draw_string(1780, 2020, "Security Audit", 0xFFF5F3FF);
+    gfx_draw_filled_rect(2140, 1995, 360, 80, 0xFF7C2D12); gfx_draw_string(2180, 2020, "Drop Installer", 0xFFFFF7ED);
+    gfx_draw_filled_rect(2540, 1995, 340, 80, 0xFF1E293B); gfx_draw_string(2580, 2020, "Restore All", 0xFFE2E8F0);
+    cursor_draw();
+    present_backbuffer();
+}
+static bool handle_mouse_click(int32_t mx, int32_t my, bool lbtn) {
+    bool dirty = false;
+    if (lbtn && !g_prev_lbtn) {
+        if (my >= 1970 && my <= 2100) {
+            if (mx >= 960 && mx <= 1300) { g_wins[0].visible = true; bring_window_to_front(0); dirty = true; }
+            else if (mx >= 1340 && mx <= 1700) { g_wins[1].visible = true; bring_window_to_front(1); dirty = true; }
+            else if (mx >= 1740 && mx <= 2100) { g_wins[2].visible = true; bring_window_to_front(2); dirty = true; }
+            else if (mx >= 2140 && mx <= 2500) { g_wins[0].visible = true; bring_window_to_front(0); term_push_line("[Drop Installer] Ready for .exe/.msi/.deb/.ko", 0xFFFBBF24); dirty = true; }
+            else if (mx >= 2540 && mx <= 2880) { g_wins[0].visible = g_wins[1].visible = g_wins[2].visible = true; dirty = true; }
+        }
+        for (int z = 2; z >= 0; z--) {
+            int i = g_z_order[z];
+            if (!g_wins[i].visible) continue;
+            if (mx >= g_wins[i].x && mx <= g_wins[i].x + g_wins[i].w && my >= g_wins[i].y && my <= g_wins[i].y + g_wins[i].h) {
+                bring_window_to_front(i); dirty = true;
+                if (my <= g_wins[i].y + 72) {
+                    if (mx >= g_wins[i].x + g_wins[i].w - 76) g_wins[i].visible = false;
+                    else { g_drag_win = i; g_drag_off_x = mx - g_wins[i].x; g_drag_off_y = my - g_wins[i].y; }
+                }
+                break;
+            }
+        }
+    } else if (lbtn && g_drag_win >= 0) {
+        int32_t nx = mx - g_drag_off_x, ny = my - g_drag_off_y;
+        if (nx < 0) nx = 0; if (ny < 104) ny = 104;
+        if (nx + g_wins[g_drag_win].w > 3840) nx = 3840 - g_wins[g_drag_win].w;
+        if (ny + g_wins[g_drag_win].h > 1950) ny = 1950 - g_wins[g_drag_win].h;
+        if (nx != g_wins[g_drag_win].x || ny != g_wins[g_drag_win].y) { g_wins[g_drag_win].x = nx; g_wins[g_drag_win].y = ny; dirty = true; }
+    } else if (!lbtn) g_drag_win = -1;
+    g_prev_lbtn = lbtn;
+    return dirty;
+}
+
 void run_interactive_desktop_event_loop(void) {
-    g_term_count = 0;
-    g_cmd_len = 0;
+    init_ps2_mouse(); init_vmmouse_absolute(); g_term_count = 0; g_cmd_len = 0;
     term_push_line("SecureCurtainOS 0.3.0 Dual-Persona Cockpit Ready.", 0xFFE2E8F0);
     term_push_line("[Linux POSIX] AMD64 Syscall Matrix & /proc /sys Active", 0xFF7DD3FC);
     term_push_line("[Win32 / NT ] Impostor DLL Shelf & PE32+ Loader Ready", 0xFFD8B4FE);
-    term_redraw();
+    redraw_full_desktop();
 
+    uint8_t mouse_pkt[3]; int mouse_cycle = 0;
     while (1) {
         uint8_t status = kbd_inb(0x64);
-        if ((status & 0x01) && !(status & 0x20)) {
-            uint8_t sc = kbd_inb(0x60);
-            if (sc == 0x2A || sc == 0x36) { g_shift_held = true; continue; }
-            if (sc == 0xAA || sc == 0xB6) { g_shift_held = false; continue; }
-            if (sc & 0x80) continue;
-
-            char ch = g_shift_held ? scancode_shift_map[sc] : scancode_map[sc];
-            if (ch == '\t') {
-                g_cmd_buf[g_cmd_len] = '\0';
-                const char* auto_cmd = NULL;
-                dp_shell_get_live_hint(g_cmd_buf, &auto_cmd);
-                if (auto_cmd) {
-                    kstrcpy(g_cmd_buf, auto_cmd);
-                    g_cmd_len = (int)kstrlen(g_cmd_buf);
-                    term_redraw();
+        if (!(status & 0x01)) { __asm__ volatile ("pause" ::: "memory"); continue; }
+        int32_t acc_dx = 0, acc_dy = 0; bool mouse_updated = false, latest_lbtn = g_prev_lbtn;
+        while ((status = kbd_inb(0x64)) & 0x01) {
+            uint8_t data = kbd_inb(0x60);
+            if (status & 0x20) {
+                if (mouse_cycle == 0 && !(data & 0x08)) continue;
+                mouse_pkt[mouse_cycle++] = data;
+                if (mouse_cycle == 3) {
+                    mouse_cycle = 0;
+                    if (!(mouse_pkt[0] & 0xC0)) { acc_dx += (int32_t)(int8_t)mouse_pkt[1]; acc_dy += (int32_t)(int8_t)mouse_pkt[2]; }
+                    latest_lbtn = (mouse_pkt[0] & 0x01) != 0; mouse_updated = true;
+                    if (latest_lbtn != g_prev_lbtn) break;
                 }
-            } else if (ch == '\b') {
-                if (g_cmd_len > 0) { g_cmd_len--; term_redraw(); }
-            } else if (ch == '\n') {
-                term_exec_command();
-            } else if (ch >= 32 && ch <= 126 && g_cmd_len < 42) {
-                g_cmd_buf[g_cmd_len++] = ch;
-                term_redraw();
+            } else {
+                uint8_t sc = data;
+                if (sc == 0x2A || sc == 0x36) { g_shift_held = true; continue; }
+                if (sc == 0xAA || sc == 0xB6) { g_shift_held = false; continue; }
+                if (sc & 0x80) continue;
+                char ch = g_shift_held ? scancode_shift_map[sc] : scancode_map[sc];
+                if (g_z_order[2] != 0) { bring_window_to_front(0); redraw_full_desktop(); }
+                if (ch == '\t') {
+                    g_cmd_buf[g_cmd_len] = '\0'; const char* auto_cmd = NULL; dp_shell_get_live_hint(g_cmd_buf, &auto_cmd);
+                    if (auto_cmd) { kstrcpy(g_cmd_buf, auto_cmd); g_cmd_len = (int)kstrlen(g_cmd_buf); cursor_erase(); term_redraw_at(g_wins[0].x, g_wins[0].y); cursor_draw(); present_backbuffer(); }
+                } else if (ch == '\b') { if (g_cmd_len > 0) { g_cmd_len--; cursor_erase(); term_redraw_at(g_wins[0].x, g_wins[0].y); cursor_draw(); present_backbuffer(); } }
+                else if (ch == '\n') { cursor_erase(); term_exec_command(); term_redraw_at(g_wins[0].x, g_wins[0].y); cursor_draw(); present_backbuffer(); }
+                else if (ch >= 32 && ch <= 126 && g_cmd_len < 42) { g_cmd_buf[g_cmd_len++] = ch; cursor_erase(); term_redraw_at(g_wins[0].x, g_wins[0].y); cursor_draw(); present_backbuffer(); }
             }
         }
-        __asm__ volatile ("pause" ::: "memory");
+        if (mouse_updated) {
+            cursor_erase();
+            if (g_vmmouse_active) {
+                uint32_t va = 0, vb = 0, vc = 0, vd = 0;
+                vmmouse_cmd(39 /* ABSPOINTER_STATUS */, 0, &va, &vb, &vc, &vd);
+                if ((va & 0xFFFFU) >= 4) {
+                    uint32_t buttons = 0, abs_x = 0, abs_y = 0, abs_z = 0;
+                    vmmouse_cmd(40 /* ABSPOINTER_DATA */, 4, &buttons, &abs_x, &abs_y, &abs_z);
+                    g_mouse_x = (int32_t)((abs_x * 3840U) / 65536U);
+                    g_mouse_y = (int32_t)((abs_y * 2160U) / 65536U);
+                    latest_lbtn = (buttons & 0x20U) != 0;
+                }
+            } else {
+                g_mouse_x += acc_dx * 2; g_mouse_y -= acc_dy * 2;
+            }
+            if (g_mouse_x < 0) g_mouse_x = 0; if (g_mouse_y < 0) g_mouse_y = 0;
+            if (g_mouse_x > 3820) g_mouse_x = 3820; if (g_mouse_y > 2140) g_mouse_y = 2140;
+            if (handle_mouse_click(g_mouse_x, g_mouse_y, latest_lbtn)) redraw_full_desktop();
+            else cursor_draw();
+        }
     }
 }
