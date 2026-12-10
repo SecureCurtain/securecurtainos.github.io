@@ -11,3 +11,5 @@ sys/subsystems/network/lwip/
 sys/subsystems/network/mbedtls/
 sys/kernel/linux_source/
 sys/kernel/src/linux/
+isodir/
+*.iso
