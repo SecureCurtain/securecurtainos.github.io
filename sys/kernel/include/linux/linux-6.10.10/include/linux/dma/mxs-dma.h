@@ -22,3 +22,4 @@ static inline struct dma_async_tx_descriptor *mxs_dmaengine_prep_pio(
 }
 
 #endif /* _MXS_DMA_H_ */
+

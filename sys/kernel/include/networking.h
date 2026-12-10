@@ -1,9 +1,9 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 #include "ipc.h" // Needed to route network states via secure capability handles
 
-// 🛡️ SECURITY: Standardized NETWORKING IPC Command Identifiers for Server Isolation
+// ðŸ›¡ï¸ SECURITY: Standardized NETWORKING IPC Command Identifiers for Server Isolation
 #define NET_CMD_DRIVER_INIT   0x901
 #define NET_CMD_SOCKET_OPEN   0x902
 #define NET_CMD_SOCKET_CLOSE  0x903
@@ -14,7 +14,7 @@
 // Standard maximum transmission unit (MTU) packet constraint size for Ethernet frames
 #define NET_MAX_PACKET_SIZE   1514
 
-// 🛡️ STRUCTURED NETWORKING IPC REQUEST PACKETS
+// ðŸ›¡ï¸ STRUCTURED NETWORKING IPC REQUEST PACKETS
 // Encapsulates network arguments safely inside standard ipc_message_t envelopes
 typedef struct {
     uint32_t target_ip_addr;  // Destination IPv4 address
@@ -22,7 +22,7 @@ typedef struct {
     uint16_t payload_length;  // Must be strictly <= NET_MAX_PACKET_SIZE
 } __attribute__((packed)) net_ipc_socket_frame_t;
 
-// 🛡️ THE UNIFIED USER-SPACE DRIVER PLUGIN TEMPLATE
+// ðŸ›¡ï¸ THE UNIFIED USER-SPACE DRIVER PLUGIN TEMPLATE
 // Any NIC manufacturer writes a standalone user-space daemon that fulfills these hooks.
 typedef struct {
     int  (*nic_init)(uint64_t mmio_vaddr);
@@ -45,7 +45,7 @@ void network_register_hardware_driver(nic_driver_ops_t* ops);
 void init_network_subsystem(void);
 
 /**
- * 🛡️ SANDBOXED NETWORK ROUTER INTERFACE
+ * ðŸ›¡ï¸ SANDBOXED NETWORK ROUTER INTERFACE
  * This function runs entirely within the unprivileged user-space 'network_server.bin' 
  * process container. It translates network arguments, processes TCP/IP headers, 
  * and handles packet buffers safely without touching supervisor memory.

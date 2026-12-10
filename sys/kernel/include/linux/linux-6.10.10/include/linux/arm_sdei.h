@@ -84,3 +84,4 @@ int notrace sdei_event_handler(struct pt_regs *regs,
 int sdei_api_event_context(u32 query, u64 *result);
 
 #endif /* __LINUX_ARM_SDEI_H */
+

@@ -82,3 +82,4 @@ struct sccnxp_pdata {
 };
 
 #endif
+

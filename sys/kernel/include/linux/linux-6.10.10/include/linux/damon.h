@@ -769,3 +769,4 @@ int damon_set_region_biggest_system_ram_default(struct damon_target *t,
 #endif	/* CONFIG_DAMON */
 
 #endif	/* _DAMON_H */
+

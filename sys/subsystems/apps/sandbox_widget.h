@@ -1,5 +1,5 @@
-#pragma once
-#include <stdint.h>
+﻿#pragma once
+#include "stdint.h"
 
 // Visual alignment bounding coordinates for the desktop canvas widget panel
 #define WDGT_X   740

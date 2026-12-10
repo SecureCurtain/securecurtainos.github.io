@@ -85,3 +85,4 @@ static inline const struct imsic_global_config *imsic_get_global_config(void)
 #endif
 
 #endif
+

@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define MAX_WHITELIST_ENTRIES 32
 #define WHITELIST_MAGIC_TAG   0x574C5354 // "WLST" binary tracking tag

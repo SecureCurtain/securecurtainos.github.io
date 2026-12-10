@@ -1,7 +1,7 @@
-#include "virtio_gpu.h"
+﻿#include "virtio_gpu.h"
 #include "kstring.h"
 #include "security_audit.h"
-#include <stdio.h>
+#include "kstring.h"
 
 static VirtioGpuDeviceContext g_vgpu;
 
@@ -31,7 +31,7 @@ void init_virtio_gpu_subsystem(void) {
     // Allocate Primary Scanout Resource (ID #1)
     virtio_gpu_create_scanout_resource(VGPU_DEFAULT_WIDTH, VGPU_DEFAULT_HEIGHT);
 
-    printf("[VirtIO-GPU]: 2D/3D Hardware Accelerated Display Pipeline Online (1080p @ 60 FPS, VirGL enabled).\\n");
+    printk("[VirtIO-GPU]: 2D/3D Hardware Accelerated Display Pipeline Online (1080p @ 60 FPS, VirGL enabled).\\n");
     commit_security_audit_entry(0x0006, "VIRTIO_GPU", "VirtIO-GPU 2D/3D Scanout Pipeline Initialized");
 }
 
@@ -117,3 +117,4 @@ void virtio_gpu_get_telemetry(uint32_t* fps, uint64_t* total_flushes, bool* is_3
     if (total_flushes) *total_flushes = g_vgpu.total_frames_flushed;
     if (is_3d_active)  *is_3d_active  = g_vgpu.is_3d_acceleration_enabled;
 }
+

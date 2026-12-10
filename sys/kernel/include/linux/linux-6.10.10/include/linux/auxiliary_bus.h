@@ -249,3 +249,4 @@ struct auxiliary_device *auxiliary_find_device(struct device *start,
 					       int (*match)(struct device *dev, const void *data));
 
 #endif /* _AUXILIARY_BUS_H_ */
+

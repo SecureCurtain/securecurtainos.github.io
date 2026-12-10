@@ -31,3 +31,4 @@ static inline int cpuhp_smt_disable(enum cpuhp_smt_control ctrlval) { return 0; 
 #endif
 
 #endif /* _LINUX_CPU_SMT_H_ */
+

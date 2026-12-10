@@ -22,3 +22,4 @@ struct mmci_platform_data {
 };
 
 #endif
+

@@ -193,3 +193,4 @@ extern void vc_SAK(struct work_struct *work);
 bool con_is_visible(const struct vc_data *vc);
 
 #endif /* _LINUX_CONSOLE_STRUCT_H */
+

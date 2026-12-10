@@ -91,3 +91,4 @@ define archhelp
 endef
 
 MRPROPER_FILES += $(boot)/simpleImage.*
+

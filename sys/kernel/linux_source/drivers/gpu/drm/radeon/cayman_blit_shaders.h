@@ -317,3 +317,4 @@ static const u32 cayman_default_state[] = {
 static const u32 cayman_default_size = ARRAY_SIZE(cayman_default_state);
 
 #endif
+

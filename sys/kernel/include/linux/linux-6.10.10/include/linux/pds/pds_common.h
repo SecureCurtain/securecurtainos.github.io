@@ -52,3 +52,4 @@ void *pdsc_get_pf_struct(struct pci_dev *vf_pdev);
 int pds_client_register(struct pdsc *pf, char *devname);
 int pds_client_unregister(struct pdsc *pf, u16 client_id);
 #endif /* _PDS_COMMON_H_ */
+

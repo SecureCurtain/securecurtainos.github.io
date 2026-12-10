@@ -1634,3 +1634,4 @@ static inline struct device *dmaengine_get_dma_device(struct dma_chan *chan)
 }
 
 #endif /* DMAENGINE_H */
+

@@ -36,3 +36,4 @@ extern void *prom_early_alloc(unsigned long size);
 extern void of_pdt_build_devicetree(phandle root_node, struct of_pdt_ops *ops);
 
 #endif /* _LINUX_OF_PDT_H */
+

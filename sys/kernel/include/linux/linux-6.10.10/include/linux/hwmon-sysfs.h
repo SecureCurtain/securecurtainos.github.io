@@ -82,3 +82,4 @@ struct sensor_device_attribute_2 sensor_dev_attr_##_name		\
 			     _nr, _index)
 
 #endif /* _LINUX_HWMON_SYSFS_H */
+

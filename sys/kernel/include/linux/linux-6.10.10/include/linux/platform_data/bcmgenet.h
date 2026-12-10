@@ -17,3 +17,4 @@ struct bcmgenet_platform_data {
 };
 
 #endif
+

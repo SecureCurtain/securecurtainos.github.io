@@ -22,3 +22,4 @@ source "drivers/pmdomain/ti/Kconfig"
 source "drivers/pmdomain/xilinx/Kconfig"
 
 endmenu
+

@@ -43,3 +43,4 @@ struct bma150_platform_data {
 };
 
 #endif /* _BMA150_H_ */
+

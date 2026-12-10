@@ -332,3 +332,4 @@ static inline void kmsan_unpoison_entry_regs(const struct pt_regs *regs)
 #endif
 
 #endif /* _LINUX_KMSAN_H */
+

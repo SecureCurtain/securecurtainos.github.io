@@ -12,3 +12,4 @@ struct pt_regs;
 extern void do_IRQ(struct pt_regs *regs);
 
 #endif /* _ASM_MICROBLAZE_IRQ_H */
+

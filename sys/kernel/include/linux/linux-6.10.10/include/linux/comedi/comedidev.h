@@ -1051,3 +1051,4 @@ void comedi_driver_unregister(struct comedi_driver *driver);
 			comedi_driver_unregister)
 
 #endif /* _COMEDIDEV_H */
+

@@ -98,3 +98,4 @@ static inline struct pnp_dev *pnp_find_dev(struct pnp_card *card,
 
 #endif /* __KERNEL__ */
 #endif /* LINUX_ISAPNP_H */
+

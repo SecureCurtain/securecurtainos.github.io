@@ -81,3 +81,4 @@ static inline int of_reserved_mem_device_init(struct device *dev)
 }
 
 #endif /* __OF_RESERVED_MEM_H */
+

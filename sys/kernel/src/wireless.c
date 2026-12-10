@@ -1,6 +1,6 @@
-#include "wireless.h"
+﻿#include "wireless.h"
 #include "ipc.h"
-#include <string.h>
+#include "kstring.h"
 
 // Forward declaration
 static int local_process_wpa3_sae_frame(const uint8_t* frame_data, size_t frame_len);
@@ -17,7 +17,7 @@ static secure_supplicant_t g_supplicant;
 extern void print_string(const char* str, int row);
 
 void init_wireless_supplicant(void) {
-    memset(&g_supplicant, 0, sizeof(secure_supplicant_t));
+    kmemset(&g_supplicant, 0, sizeof(secure_supplicant_t));
     g_supplicant.current_state = 0;
     g_supplicant.wifi_driver_handle = -1; // Unbound placeholder initialization state
 
@@ -25,7 +25,7 @@ void init_wireless_supplicant(void) {
 }
 
 /**
- * 🛡️ INTERNAL CRITICAL SAE HANDSHAKE PARSER (WPA3 Personal)
+ * ðŸ›¡ï¸ INTERNAL CRITICAL SAE HANDSHAKE PARSER (WPA3 Personal)
  * Executes the core cryptographic Simultaneous Authentication of Equals (SAE) commit and confirm math.
  * Running complex math like elliptic curve hunting blocks natively inside user space protects Ring 0.
  */
@@ -56,13 +56,13 @@ static int local_process_wpa3_sae_frame(const uint8_t* frame_data, size_t frame_
 int handle_wireless_supplicant_message(const ipc_message_t* msg, ipc_message_t* out_response) {
     if (!msg || !out_response) return -1;
 
-    memset(out_response, 0, sizeof(ipc_message_t));
+    kmemset(out_response, 0, sizeof(ipc_message_t));
     out_response->message_type = msg->message_type;
     out_response->payload_length = sizeof(int32_t);
     int32_t* return_status = (int32_t*)out_response->payload;
 
     // --------------------------------------------------------------------------
-    // 🛡️ INTERCEPT ROUTE: SECURITY BOUNDS CONNECTION ENFORCEMENT
+    // ðŸ›¡ï¸ INTERCEPT ROUTE: SECURITY BOUNDS CONNECTION ENFORCEMENT
     // --------------------------------------------------------------------------
     if (msg->message_type == WIFI_CMD_CONNECT) {
         if (msg->payload_length < sizeof(wifi_ipc_connect_frame_t)) {
@@ -72,7 +72,7 @@ int handle_wireless_supplicant_message(const ipc_message_t* msg, ipc_message_t* 
 
         const wifi_ipc_connect_frame_t* conn = (const wifi_ipc_connect_frame_t*)msg->payload;
 
-        // 2. 🛡️ SECURITY FIXED: Enforce credential data mapping validation checks
+        // 2. ðŸ›¡ï¸ SECURITY FIXED: Enforce credential data mapping validation checks
         // Protects against offset manipulation attacks targeting Enterprise profiles (EAP-TLS/PEAP).
         // Attackers pass giant offsets to force the daemon to read out-of-bounds stack addresses.
         if (conn->security_profile == WIFI_SEC_WPA2_ENT || conn->security_profile == WIFI_SEC_WPA3_ENT) {
@@ -86,7 +86,7 @@ int handle_wireless_supplicant_message(const ipc_message_t* msg, ipc_message_t* 
 
         // Cache authenticated connection metadata safely inside your user-space daemon fields
         g_supplicant.active_security_type = conn->security_profile;
-        memcpy(g_supplicant.connected_ssid, conn->ssid, WIFI_SSID_MAX_LEN);
+        kmemcpy(g_supplicant.connected_ssid, conn->ssid, WIFI_SSID_MAX_LEN);
         g_supplicant.current_state = 1; // Mark profile state as actively authenticating
 
         if (conn->security_profile == WIFI_SEC_WPA3_SAE) {
@@ -100,7 +100,7 @@ int handle_wireless_supplicant_message(const ipc_message_t* msg, ipc_message_t* 
     }
 
     // --------------------------------------------------------------------------
-    // 🛡️ INTERCEPT ROUTE: ASYNCHRONOUS OVER-THE-AIR MANAGEMENT FRAMES
+    // ðŸ›¡ï¸ INTERCEPT ROUTE: ASYNCHRONOUS OVER-THE-AIR MANAGEMENT FRAMES
     // --------------------------------------------------------------------------
     else if (msg->message_type == WIFI_CMD_RX_MGMT_FRAME) {
         // Enforce a strict MTU frame size limitation safety constraint
@@ -121,3 +121,4 @@ int handle_wireless_supplicant_message(const ipc_message_t* msg, ipc_message_t* 
 
     return -1;
 }
+

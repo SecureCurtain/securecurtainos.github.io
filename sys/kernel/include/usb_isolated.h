@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define MAX_USB_DEVICES      8
 #define USB_MAGIC_TAG        0x55534249 // "USBI" binary tracking tag

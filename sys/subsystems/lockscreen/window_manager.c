@@ -1,7 +1,7 @@
-#include "window_manager.h"
-#include "../../kernel/gop_mux.h"
-#include <string.h>
-#include <stdio.h>
+﻿#include "window_manager.h"
+#include "gop_mux.h"
+#include "kstring.h"
+
 
 static WindowManagerRegistry g_wm;
 
@@ -10,11 +10,11 @@ extern void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t c
 extern void request_ui_composition_refresh(void);
 
 void init_desktop_window_manager(void) {
-    memset(&g_wm, 0, sizeof(WindowManagerRegistry));
+    kmemset(&g_wm, 0, sizeof(WindowManagerRegistry));
     g_wm.magic = WM_MAGIC_TAG;
     g_wm.total_managed_windows = 0;
     g_wm.active_drag_window_idx = -1;
-    printf("[Window Manager]: Dynamic desktop window manager and compositor online.\\n");
+    printk("[Window Manager]: Dynamic desktop window manager and compositor online.\\n");
 }
 
 int32_t sys_wm_register_application_window(uint32_t pid, const char* title, uint32_t x, uint32_t y, uint32_t w, uint32_t h) {
@@ -24,7 +24,7 @@ int32_t sys_wm_register_application_window(uint32_t pid, const char* title, uint
     WindowFrameNode* win = &g_wm.window_stack[idx];
     win->window_id = idx + 700;
     win->owner_pid = pid;
-    strncpy(win->title, title, 31);
+    kstrncpy(win->title, title, 31);
     win->x = x;
     win->y = y;
     win->w = w;
@@ -55,7 +55,7 @@ void render_desktop_window_decorations(void) {
         gfx_draw_filled_rect(btn_start_x, btn_y, CHROME_BTN_SIZE, CHROME_BTN_SIZE, 0x2A3240);
         gfx_draw_string(btn_start_x + 10, btn_y + 6, "_", 0xFFFFFF);
 
-        // Maximize/Restore Button Block [ ▢ ]
+        // Maximize/Restore Button Block [ â–¢ ]
         gfx_draw_filled_rect(btn_start_x + CHROME_BTN_SIZE + 6, btn_y, CHROME_BTN_SIZE, CHROME_BTN_SIZE, 0x2A3240);
         gfx_draw_string(btn_start_x + CHROME_BTN_SIZE + 14, btn_y + 6, "o", 0xFFFFFF);
 
@@ -83,10 +83,10 @@ void process_window_manager_mouse_down(uint32_t mx, uint32_t my) {
         if (mx >= btn_start_x && mx <= win->x + win->w && my >= btn_y && my <= btn_y + CHROME_BTN_SIZE) {
             if (mx >= btn_start_x && mx < btn_start_x + CHROME_BTN_SIZE) {
                 win->is_minimized = true; // Clicked [ _ ]: Minimize window to taskbar shelf
-                printf("[WM]: Application window PID %d minimized.\\n", win->owner_pid);
+                printk("[WM]: Application window PID %d minimized.\\n", win->owner_pid);
             } 
             else if (mx >= btn_start_x + CHROME_BTN_SIZE + 6 && mx < btn_start_x + (2 * CHROME_BTN_SIZE) + 6) {
-                win->is_maximized = !win->is_maximized; // Clicked [ ▢ ]: Maximize window bounds
+                win->is_maximized = !win->is_maximized; // Clicked [ â–¢ ]: Maximize window bounds
                 if (win->is_maximized) { win->x = 0; win->y = 0; win->w = 3840; win->h = 2160; }
                 else                   { win->x = 100; win->y = 100; win->w = 1400; win->h = 900; }
             } 
@@ -142,3 +142,4 @@ void process_window_manager_mouse_up(void) {
         g_wm.active_drag_window_idx = -1;
     }
 }
+

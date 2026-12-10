@@ -43,3 +43,4 @@ static inline void vgic_set_kvm_info(const struct gic_kvm_info *info) {}
 #endif
 
 #endif
+

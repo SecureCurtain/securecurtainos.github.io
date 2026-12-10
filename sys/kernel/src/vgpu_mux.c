@@ -1,28 +1,28 @@
-#include "vgpu_mux.h"
+﻿#include "vgpu_mux.h"
 #include "sandbox.h"
 #include "security_panic.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static VgpuMultiplexerRegistry g_vgpu_mux;
 
 void init_vgpu_multiplexer(uint64_t gpu_mmio, uint64_t vram_phys_base) {
-    memset(&g_vgpu_mux, 0, sizeof(VgpuMultiplexerRegistry));
+    kmemset(&g_vgpu_mux, 0, sizeof(VgpuMultiplexerRegistry));
     g_vgpu_mux.magic = VGPU_MAGIC_TAG;
     g_vgpu_mux.physical_gpu_mmio_addr = gpu_mmio;
     g_vgpu_mux.total_allocated_slices = 0;
     g_vgpu_mux.active_hardware_context_pid = 0;
     g_vgpu_mux.cpu_optimization_profile = 0; // Default flat profile until installer probes CPU
 
-    printf("[Kernel vGPU]: Secure MMIO and VRAM hardware multiplexer active.\\n");
+    printk("[Kernel vGPU]: Secure MMIO and VRAM hardware multiplexer active.\\n");
 }
 
 void set_vgpu_cpu_tuning_profile(uint32_t profile_type) {
     g_vgpu_mux.cpu_optimization_profile = profile_type;
     if (profile_type == 1) {
-        printf("[vGPU Tuning]: Optimized command stream lanes for AMD Ryzen 9 9950 PCIe 5.0 cache topology.\\n");
+        printk("[vGPU Tuning]: Optimized command stream lanes for AMD Ryzen 9 9950 PCIe 5.0 cache topology.\\n");
     } else if (profile_type == 2) {
-        printf("[vGPU Tuning]: Optimized thread weights for Intel Core Ultra 7 hybrid P/E-core matrix.\\n");
+        printk("[vGPU Tuning]: Optimized thread weights for Intel Core Ultra 7 hybrid P/E-core matrix.\\n");
     }
 }
 
@@ -92,3 +92,4 @@ void execute_vgpu_context_switch(uint32_t target_pid) {
     volatile uint32_t* gpu_ctrl = (volatile uint32_t*)(uintptr_t)g_vgpu_mux.physical_gpu_mmio_addr;
     gpu_ctrl[8] = 0x01; // Flush graphics hardware execution channels mask
 }
+

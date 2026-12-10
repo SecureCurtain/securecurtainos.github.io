@@ -1,4 +1,4 @@
-/*
+﻿/*
  * SecureCurtain OS - Native 64-bit UEFI Bootloader (bootx64.efi)
  * Author: Jared Busby (jb7572)
  *
@@ -9,8 +9,8 @@
  * - Calls ExitBootServices() and jumps to Higher-Half 64-bit Kernel Entry
  */
 
-#include <stdint.h>
-#include <stddef.h>
+#include "stdint.h"
+#include "stddef.h"
 
 /* UEFI Basic Types */
 typedef uint64_t UINTN;
@@ -111,3 +111,4 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, void *SystemTable) {
 
     return EFI_SUCCESS;
 }
+

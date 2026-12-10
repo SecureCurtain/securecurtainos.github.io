@@ -63,3 +63,4 @@ static inline void can_rx_offload_disable(struct can_rx_offload *offload)
 }
 
 #endif /* !_CAN_RX_OFFLOAD_H */
+

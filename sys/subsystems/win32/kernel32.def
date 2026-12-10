@@ -4,3 +4,4 @@ EXPORTS
     CreateFileW
     ExitProcess
     CreateThread
+

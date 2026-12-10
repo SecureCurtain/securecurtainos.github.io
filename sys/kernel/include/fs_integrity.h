@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define INTEGRITY_MAGIC_TAG   0x46534947 // "FSIG" binary tracking token
 #define VFS_SECTOR_START_LOG  100000     // Primary boundary where user file blocks sit
@@ -21,3 +21,4 @@ typedef struct {
 void init_fs_integrity_validator_daemon(void);
 void sys_fs_execute_asynchronous_background_sweep_tick(void);
 bool sys_commit_filesystem_metadata_update(uint32_t target_lba, const uint8_t* metadata_buffer);
+

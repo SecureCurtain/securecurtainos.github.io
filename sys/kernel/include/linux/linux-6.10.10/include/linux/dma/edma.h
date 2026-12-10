@@ -118,3 +118,4 @@ static inline int dw_edma_remove(struct dw_edma_chip *chip)
 #endif /* CONFIG_DW_EDMA */
 
 #endif /* _DW_EDMA_H */
+

@@ -1,10 +1,10 @@
-#include "vfs_shredder.h"
+﻿#include "vfs_shredder.h"
 #include "sandbox.h"
 #include "page_shredder.h"
 #include "security_panic.h"
 #include "security_audit.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static VfsMoveTransaction g_active_move_tx;
 
@@ -19,11 +19,11 @@ extern void    write_block_to_vfs_swap_node(uint32_t sector, const uint8_t* data
 extern uint8_t query_true_hardware_random_byte(void);
 
 void init_vfs_shredder_engine(void) {
-    memset(&g_active_move_tx, 0, sizeof(VfsMoveTransaction));
+    kmemset(&g_active_move_tx, 0, sizeof(VfsMoveTransaction));
     g_active_move_tx.magic = VFS_SHREDDER_MAGIC_TAG;
     g_active_move_tx.is_active_transaction = false;
     
-    printf("[Kernel VFS Shredder]: Transactional asset relocation scrubbers operational.\\n");
+    printk("[Kernel VFS Shredder]: Transactional asset relocation scrubbers operational.\\n");
 }
 
 static bool perform_core_file_relocation(uint32_t pid, const char* source_path, const char* dest_path) {
@@ -34,8 +34,8 @@ static bool perform_core_file_relocation(uint32_t pid, const char* source_path, 
 
     g_active_move_tx.authorized_operator_pid = pid;
     g_active_move_tx.is_active_transaction = true;
-    strncpy(g_active_move_tx.source_vfs_path, source_path, 63);
-    strncpy(g_active_move_tx.destination_vfs_path, dest_path, 63);
+    kstrncpy(g_active_move_tx.source_vfs_path, source_path, 63);
+    kstrncpy(g_active_move_tx.destination_vfs_path, dest_path, 63);
 
     // 2. Open and duplicate file payload streams to the target destination
     int32_t src_fd = vfs_open(source_path, "rb");
@@ -61,7 +61,7 @@ static bool perform_core_file_relocation(uint32_t pid, const char* source_path, 
 }
 
 bool sys_vfs_execute_cut_paste(uint32_t pid, const char* source_path, const char* dest_path) {
-    printf("[VFS Transaction]: Initiating Secure Cut-and-Paste sequence mapping...\\n");
+    printk("[VFS Transaction]: Initiating Secure Cut-and-Paste sequence mapping...\\n");
     
     if (!perform_core_file_relocation(pid, source_path, dest_path)) return false;
 
@@ -76,7 +76,7 @@ bool sys_vfs_execute_cut_paste(uint32_t pid, const char* source_path, const char
 }
 
 bool sys_vfs_execute_drag_drop_move(uint32_t pid, const char* source_path, const char* dest_path) {
-    printf("[VFS Transaction]: Initiating Drag-and-Drop hardware move trajectory...\\n");
+    printk("[VFS Transaction]: Initiating Drag-and-Drop hardware move trajectory...\\n");
     
     if (!perform_core_file_relocation(pid, source_path, dest_path)) return false;
 
@@ -93,7 +93,7 @@ bool sys_vfs_execute_drag_drop_move(uint32_t pid, const char* source_path, const
 void scrub_obsolete_source_disk_blocks(const DiskAllocationMap* block_map) {
     if (!block_map->is_valid || block_map->sector_count == 0) return;
 
-    printf("[VFS Shredder]: Wiping obsolete disk blocks starting at sector %d (%d sectors total)\\n", 
+    printk("[VFS Shredder]: Wiping obsolete disk blocks starting at sector %d (%d sectors total)\\n", 
            block_map->start_sector, block_map->sector_count);
 
     uint8_t zero_shred_sector[512]; // Sector clearing block alignment frame
@@ -120,13 +120,14 @@ void scrub_obsolete_source_disk_blocks(const DiskAllocationMap* block_map) {
     }
 
     // Pass 3: Sterile zero out completion pass to return blank blocks to free queues
-    memset(zero_shred_sector, 0, 512);
+    kmemset(zero_shred_sector, 0, 512);
     for (uint32_t s = 0; s < block_map->sector_count; s++) {
         write_block_to_vfs_swap_node(block_map->start_sector + s, zero_shred_sector);
     }
 
     // Audit trace commit entry log record updating
     char logs[128];
-    snprintf(logs, sizeof(logs), "VFS Shredder: Relocation complete. Sanitized %d raw storage blocks.", block_map->sector_count);
+    ksnprintf(logs, sizeof(logs), "VFS Shredder: Relocation complete. Sanitized %d raw storage blocks.", block_map->sector_count);
     commit_security_audit_entry(EVENT_POWER_STATE_CHANGE, "VFS_CLEANER", logs);
 }
+

@@ -63,3 +63,4 @@ struct lm3630a_platform_data {
 };
 
 #endif /* __LINUX_LM3630A_H */
+

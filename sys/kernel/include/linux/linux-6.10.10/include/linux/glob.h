@@ -8,3 +8,4 @@
 bool __pure glob_match(char const *pat, char const *str);
 
 #endif	/* _LINUX_GLOB_H */
+

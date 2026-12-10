@@ -1,6 +1,6 @@
-#include <stddef.h>
-#include <stdint.h>
-#include <string.h>
+﻿#include "stddef.h"
+#include "stdint.h"
+#include "kstring.h"
 #include "../vfs/vfs_ipc.h"
 #include "win32_string.h" // Holds your previously written convert_utf16_to_utf8 helper
 
@@ -61,3 +61,4 @@ uint32_t __attribute__((stdcall)) NtClose(void* Handle) {
     native_ipc_call(NT_CMD_CLOSE, &Handle, sizeof(Handle));
     return STATUS_SUCCESS;
 }
+

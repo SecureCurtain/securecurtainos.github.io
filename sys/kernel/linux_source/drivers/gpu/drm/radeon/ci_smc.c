@@ -272,3 +272,4 @@ int ci_write_smc_sram_dword(struct radeon_device *rdev,
 
 	return ret;
 }
+

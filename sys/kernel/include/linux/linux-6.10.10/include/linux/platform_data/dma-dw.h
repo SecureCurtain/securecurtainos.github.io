@@ -77,3 +77,4 @@ struct dw_dma_platform_data {
 };
 
 #endif /* _PLATFORM_DATA_DMA_DW_H */
+

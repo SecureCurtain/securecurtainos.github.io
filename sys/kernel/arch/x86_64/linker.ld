@@ -12,15 +12,6 @@ ENTRY(_start)
 KERNEL_VIRTUAL_BASE = 0xFFFFFFFF80000000;
 KERNEL_PHYSICAL_BASE = 0x00100000;
 
-PHDRS
-{
-    boot PT_LOAD FLAGS(5);       /* Read + Execute */
-    boot_data PT_LOAD FLAGS(6);  /* Read + Write */
-    text PT_LOAD FLAGS(5);       /* Read + Execute */
-    rodata PT_LOAD FLAGS(4);     /* Read-Only */
-    data PT_LOAD FLAGS(6);       /* Read + Write */
-}
-
 SECTIONS
 {
     /* Physical load address starting at 1 MB */
@@ -31,14 +22,7 @@ SECTIONS
     {
         KEEP(*(.multiboot_header))
         *(.boot)
-    } :boot
-
-    .boot.data ALIGN(4K) :
-    {
-        *(.boot.rodata)
-        *(.boot.data)
-        *(.boot.bss)
-    } :boot_data
+    }
 
     /* Transition to Higher-Half Virtual Address Space */
     . += KERNEL_VIRTUAL_BASE;
@@ -49,7 +33,7 @@ SECTIONS
         _text_start = .;
         *(.text .text.*)
         _text_end = .;
-    } :text
+    }
 
     /* Read-Only Data Section */
     .rodata ALIGN(4K) : AT(ADDR(.rodata) - KERNEL_VIRTUAL_BASE)
@@ -57,7 +41,7 @@ SECTIONS
         _rodata_start = .;
         *(.rodata .rodata.*)
         _rodata_end = .;
-    } :rodata
+    }
 
     /* Read-Write Initialized Data Section */
     .data ALIGN(4K) : AT(ADDR(.data) - KERNEL_VIRTUAL_BASE)
@@ -65,7 +49,7 @@ SECTIONS
         _data_start = .;
         *(.data .data.*)
         _data_end = .;
-    } :data
+    }
 
     /* Uninitialized Data & Kernel Stack Section */
     .bss ALIGN(4K) : AT(ADDR(.bss) - KERNEL_VIRTUAL_BASE)
@@ -74,7 +58,7 @@ SECTIONS
         *(COMMON)
         *(.bss .bss.*)
         _bss_end = .;
-    } :data
+    }
 
     _kernel_end = .;
 
@@ -85,3 +69,4 @@ SECTIONS
         *(.eh_frame)
     }
 }
+

@@ -149,3 +149,4 @@ static inline void pgalloc_tag_sub_pages(struct alloc_tag *tag, unsigned int nr)
 #endif /* CONFIG_MEM_ALLOC_PROFILING */
 
 #endif /* _LINUX_PGALLOC_TAG_H */
+

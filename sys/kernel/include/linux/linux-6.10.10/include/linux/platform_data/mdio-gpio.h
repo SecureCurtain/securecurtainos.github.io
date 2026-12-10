@@ -12,3 +12,4 @@ struct mdio_gpio_platform_data {
 };
 
 #endif /* __LINUX_MDIO_GPIO_PDATA_H */
+

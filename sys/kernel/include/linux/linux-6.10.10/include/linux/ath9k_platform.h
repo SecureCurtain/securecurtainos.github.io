@@ -49,3 +49,4 @@ struct ath9k_platform_data {
 };
 
 #endif /* _LINUX_ATH9K_PLATFORM_H */
+

@@ -139,3 +139,4 @@ static inline void acpi_pci_remove_bus(struct pci_bus *bus) { }
 #endif	/* CONFIG_ACPI */
 
 #endif	/* _PCI_ACPI_H_ */
+

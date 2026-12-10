@@ -42,3 +42,4 @@ static inline bool einj_cxl_is_initialized(void) { return false; }
 #endif /* CONFIG_ACPI_APEI_EINJ_CXL */
 
 #endif /* EINJ_CXL_H */
+

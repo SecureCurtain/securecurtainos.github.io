@@ -129,3 +129,4 @@ static inline bool pfn_t_special(pfn_t pfn)
 }
 #endif /* CONFIG_ARCH_HAS_PTE_SPECIAL */
 #endif /* _LINUX_PFN_T_H_ */
+

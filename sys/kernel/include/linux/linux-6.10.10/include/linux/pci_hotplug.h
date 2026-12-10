@@ -109,3 +109,4 @@ static inline bool hotplug_is_native(struct pci_dev *bridge)
 	return pciehp_is_native(bridge) || shpchp_is_native(bridge);
 }
 #endif
+

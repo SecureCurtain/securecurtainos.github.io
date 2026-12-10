@@ -99,3 +99,4 @@ struct hlist_node {
 };
 
 #endif /* _TOOLS_LINUX_TYPES_H_ */
+

@@ -1,7 +1,7 @@
-#include "mem_widget.h"
+﻿#include "mem_widget.h"
 #include "../../kernel/include/pmm.h"
-#include <stdio.h>
-#include <string.h>
+#include "kstring.h"
+
 
 extern void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color);
 extern void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t color);
@@ -33,7 +33,8 @@ void render_process_memory_footprint_widget(void) {
 
     // 3. Render Status Telemetry String Values
     char mem_summary_str[128];
-    snprintf(mem_summary_str, sizeof(mem_summary_str), 
+    ksnprintf(mem_summary_str, sizeof(mem_summary_str), 
              "Silicon Status: Hardware RAM Isolated | Locked Pages: 24 | Free Pages: 14201 | Protection: ENFORCED");
     gfx_draw_string(MEM_WDGT_X + 16, MEM_WDGT_Y + 86, mem_summary_str, 0x3CD070);
 }
+

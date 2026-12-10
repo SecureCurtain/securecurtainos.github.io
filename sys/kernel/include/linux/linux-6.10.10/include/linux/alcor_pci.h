@@ -278,3 +278,4 @@ u8 alcor_read8(struct alcor_pci_priv *priv, unsigned int addr);
 u32 alcor_read32(struct alcor_pci_priv *priv, unsigned int addr);
 u32 alcor_read32be(struct alcor_pci_priv *priv, unsigned int addr);
 #endif
+

@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 #include "core_allocator.h"
 
 #define BALANCER_MAGIC_TAG   0x4C42414C // "LBAL" binary tracking token

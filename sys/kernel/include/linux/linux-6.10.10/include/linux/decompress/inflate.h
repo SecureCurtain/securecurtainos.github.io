@@ -9,3 +9,4 @@ int gunzip(unsigned char *inbuf, long len,
 	   long *pos,
 	   void(*error_fn)(char *x));
 #endif
+

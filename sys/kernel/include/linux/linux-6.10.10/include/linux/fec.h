@@ -20,3 +20,4 @@ struct fec_platform_data {
 };
 
 #endif
+

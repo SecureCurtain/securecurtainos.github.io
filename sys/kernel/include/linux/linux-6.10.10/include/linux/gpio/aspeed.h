@@ -17,3 +17,4 @@ int aspeed_gpio_copro_set_ops(const struct aspeed_gpio_copro_ops *ops, void *dat
 
 
 #endif /* __GPIO_ASPEED_H */
+

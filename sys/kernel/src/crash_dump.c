@@ -1,8 +1,8 @@
-#include "crash_dump.h"
+﻿#include "crash_dump.h"
 #include "pm_core.h"
 #include "keyring.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static CrashDumpHeader g_crash_header;
 
@@ -17,7 +17,7 @@ static void crash_dump_crypto_transform(const uint8_t* in, uint8_t* out, uint32_
 }
 
 void init_crash_dump_stager(void) {
-    memset(&g_crash_header, 0, sizeof(CrashDumpHeader));
+    kmemset(&g_crash_header, 0, sizeof(CrashDumpHeader));
     g_crash_header.magic = CRASH_DUMP_MAGIC_TAG;
     g_crash_header.is_ciphertext_sealed = false;
 }
@@ -26,29 +26,29 @@ void __attribute__((noreturn)) execute_secure_kernel_crash_dump(uint32_t vector,
     // 1. Permanently freeze scheduling context loops and mask physical interrupts
     asm volatile("cli");
 
-    memset(&g_crash_header, 0, sizeof(CrashDumpHeader));
+    kmemset(&g_crash_header, 0, sizeof(CrashDumpHeader));
     g_crash_header.magic = CRASH_DUMP_MAGIC_TAG;
     g_crash_header.fault_exception_vector = vector;
     g_crash_header.timestamp_ms = get_system_uptime_ms();
-    memcpy(&g_crash_header.register_state, regs, sizeof(CpuRegisterSnapshot));
+    kmemcpy(&g_crash_header.register_state, regs, sizeof(CpuRegisterSnapshot));
 
     // 2. Pull the active transient system key bytes out of your secure keyring module
     uint8_t master_crypto_key[KEYRING_KEY_SIZE];
     extern SwapCryptoContext g_hibernation_crypto;
-    memcpy(master_crypto_key, g_hibernation_crypto.key_buffer, KEYRING_KEY_SIZE);
+    kmemcpy(master_crypto_key, g_hibernation_crypto.key_buffer, KEYRING_KEY_SIZE);
 
     // 3. Encrypt the raw CPU registry structures inline using the transient keys context
     uint8_t encrypted_output_block[sizeof(CrashDumpHeader)];
     crash_dump_crypto_transform((const uint8_t*)&g_crash_header, encrypted_output_block, sizeof(CrashDumpHeader), master_crypto_key);
 
     // Wipe key footprints instantly from the volatile working registers
-    memset(master_crypto_key, 0, KEYRING_KEY_SIZE);
+    kmemset(master_crypto_key, 0, KEYRING_KEY_SIZE);
 
     // 4. Serialize the ciphertext metadata block out to your dedicated crash storage partitions
     // (Occupies 1 clean block segment on your VFS hardware partitions)
     write_block_to_vfs_swap_node(CRASH_DUMP_SECTOR_START, encrypted_output_block);
 
-    printf("[Kernel Crash Dump]: Secure encrypted log serialized. Purging memory footprints...\\n");
+    printk("[Kernel Crash Dump]: Secure encrypted log serialized. Purging memory footprints...\\n");
 
     // Clear residual volatile memory spaces entirely to avoid cold-boot memory extractions
     extern void sys_secure_shred_page(uint64_t addr);
@@ -62,3 +62,4 @@ void __attribute__((noreturn)) execute_secure_kernel_crash_dump(uint32_t vector,
         asm volatile("hlt");
     }
 }
+

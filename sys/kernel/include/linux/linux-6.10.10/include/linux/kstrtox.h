@@ -148,3 +148,4 @@ extern unsigned long long simple_strtoull(const char *,char **,unsigned int);
 extern long long simple_strtoll(const char *,char **,unsigned int);
 
 #endif	/* _LINUX_KSTRTOX_H */
+

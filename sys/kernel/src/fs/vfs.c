@@ -69,7 +69,7 @@ static struct vfs_node *root_finddir(struct vfs_node *node, const char *name) {
 }
 
 void vfs_init(void) {
-    kprintf("[VFS] Initializing Virtual File System & Root Namespace...\n");
+    serial_puts("[VFS] Initializing Virtual File System & Root Namespace...\n");
 
     vfs_root = (struct vfs_node *)kmalloc(sizeof(struct vfs_node));
     if (!vfs_root) {
@@ -92,7 +92,7 @@ void vfs_init(void) {
     vfs_root->device = NULL;
 
     mount_count = 0;
-    kprintf("[VFS] Root node mounted (/).\n");
+    serial_puts("[VFS] Root node mounted (/).\n");
 }
 
 int vfs_mount(const char *path, struct vfs_node *fs_root) {
@@ -107,7 +107,9 @@ int vfs_mount(const char *path, struct vfs_node *fs_root) {
     mount_table[mount_count].fs_root = fs_root;
     mount_count++;
 
-    kprintf("[VFS] Mounted filesystem at: %s\n", path);
+    serial_puts("[VFS] Mounted filesystem at: ");
+    serial_puts(path);
+    serial_puts("\n");
     return 0;
 }
 
@@ -186,3 +188,4 @@ struct vfs_node *vfs_open(const char *path, int flags) {
 
     return current;
 }
+

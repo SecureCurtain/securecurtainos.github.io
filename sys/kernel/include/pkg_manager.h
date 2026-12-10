@@ -1,9 +1,9 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 #include "ipc.h" // Needed to route package manager states over secure handles
 
-// 🛡️ SECURITY: Standardized PACKAGE MANAGER IPC Command Identifiers
+// ðŸ›¡ï¸ SECURITY: Standardized PACKAGE MANAGER IPC Command Identifiers
 #define PKG_CMD_INSTALL          0x1601
 #define PKG_CMD_VERIFY_SIGNATURE 0x1602
 #define PKG_CMD_REMOVE           0x1603
@@ -21,7 +21,7 @@ typedef enum {
     PKG_TYPE_APT     = 2  // Debian/Ubuntu apt (.deb)
 } pkg_format_type_t;
 
-// 🛡️ STRUCTURED PACKAGE INSTALL REQUEST PACKET
+// ðŸ›¡ï¸ STRUCTURED PACKAGE INSTALL REQUEST PACKET
 // Encapsulates archive properties safely inside standard ipc_message_t envelopes
 typedef struct {
     char     package_name[PKG_NAME_MAX_LEN]; // Target application name string (e.g., "vlc", "firefox")
@@ -46,7 +46,7 @@ typedef struct {
 void init_package_manager_server(void);
 
 /**
- * 🛡️ SANDBOXED PACKAGE MANAGER SERVER MODULE
+ * ðŸ›¡ï¸ SANDBOXED PACKAGE MANAGER SERVER MODULE
  * Executes entirely within the unprivileged user-space 'pkg_manager_server.bin' 
  * process container. It safely verifies cryptographic headers, tokenizes names, and 
  * extracts binary streams without touching supervisor memory.

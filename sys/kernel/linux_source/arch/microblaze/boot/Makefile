@@ -33,3 +33,4 @@ $(obj)/simpleImage.$(DTB).unstrip: vmlinux FORCE
 
 $(obj)/simpleImage.$(DTB).strip: vmlinux FORCE
 	$(call if_changed,strip)
+

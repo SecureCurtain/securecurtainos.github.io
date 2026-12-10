@@ -69,3 +69,4 @@ void imx_dsp_free_channel(struct imx_dsp_ipc *ipc, int idx) { }
 
 #endif
 #endif /* _IMX_DSP_IPC_H */
+

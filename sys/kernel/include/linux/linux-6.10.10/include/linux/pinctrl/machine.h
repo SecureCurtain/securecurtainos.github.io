@@ -174,3 +174,4 @@ static inline void pinctrl_provide_dummies(void)
 }
 #endif /* !CONFIG_PINCTRL */
 #endif
+

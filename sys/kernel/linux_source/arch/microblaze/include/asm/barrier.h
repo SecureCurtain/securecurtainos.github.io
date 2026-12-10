@@ -11,3 +11,4 @@
 #include <asm-generic/barrier.h>
 
 #endif /* _ASM_MICROBLAZE_BARRIER_H */
+

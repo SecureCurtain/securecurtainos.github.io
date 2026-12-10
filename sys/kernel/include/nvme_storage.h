@@ -1,7 +1,7 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
+#include "stddef.h"
 
 #define NVME_MAGIC_TAG           0x4E564D45 // "NVME" binary tracking token
 #define NVME_SECTOR_SIZE         512
@@ -68,3 +68,4 @@ bool nvme_read_sectors_cached(uint64_t lba, uint32_t sector_count, uint8_t* out_
 bool nvme_write_sectors_cached(uint64_t lba, uint32_t sector_count, const uint8_t* in_buffer);
 void nvme_flush_dirty_cache_lines(void);
 void nvme_get_performance_telemetry(uint64_t* reads, uint64_t* writes, uint64_t* hits, uint64_t* misses);
+

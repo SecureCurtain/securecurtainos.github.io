@@ -1,8 +1,8 @@
-#include "nvme_storage.h"
+﻿#include "nvme_storage.h"
 #include "kstring.h"
 #include "vfs_journal.h"
 #include "security_audit.h"
-#include <stdio.h>
+#include "kstring.h"
 
 static NvmeControllerRegistry g_nvme;
 
@@ -25,7 +25,7 @@ void init_nvme_storage_subsystem(void) {
         g_nvme.lru_cache[i].is_dirty = false;
     }
 
-    printf("[NVMe Storage]: High-throughput PCIe NVMe Controller initialized with 4MB LRU Write-Back Cache.\\n");
+    printk("[NVMe Storage]: High-throughput PCIe NVMe Controller initialized with 4MB LRU Write-Back Cache.\\n");
     commit_security_audit_entry(0x0007, "NVME_STORAGE", "PCIe NVMe Controller & 4MB Block Cache Active");
 }
 
@@ -71,7 +71,7 @@ static NvmeCacheLine* nvme_find_or_allocate_cache_line(uint64_t aligned_lba) {
     return victim;
 }
 
-// 🛡️ HARDENED CROSS-BLOCK MULTI-SECTOR READ HANDLER
+// ðŸ›¡ï¸ HARDENED CROSS-BLOCK MULTI-SECTOR READ HANDLER
 bool nvme_read_sectors_cached(uint64_t lba, uint32_t sector_count, uint8_t* out_buffer) {
     if (!out_buffer || sector_count == 0 || sector_count > 4096) return false;
 
@@ -117,7 +117,7 @@ bool nvme_read_sectors_cached(uint64_t lba, uint32_t sector_count, uint8_t* out_
     return true;
 }
 
-// 🛡️ HARDENED CROSS-BLOCK MULTI-SECTOR WRITE HANDLER
+// ðŸ›¡ï¸ HARDENED CROSS-BLOCK MULTI-SECTOR WRITE HANDLER
 bool nvme_write_sectors_cached(uint64_t lba, uint32_t sector_count, const uint8_t* in_buffer) {
     if (!in_buffer || sector_count == 0 || sector_count > 4096) return false;
 
@@ -172,3 +172,4 @@ void nvme_get_performance_telemetry(uint64_t* reads, uint64_t* writes, uint64_t*
     if (hits)   *hits   = g_nvme.cache_hits;
     if (misses) *misses = g_nvme.cache_misses;
 }
+

@@ -54,3 +54,4 @@ enum drbd_state_info_bcast_reason {
 #include <linux/genl_magic_struct.h>
 
 #endif
+

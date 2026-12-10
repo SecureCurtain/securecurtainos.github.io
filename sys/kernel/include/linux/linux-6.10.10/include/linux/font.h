@@ -77,3 +77,4 @@ struct font_data {
 } __packed;
 
 #endif /* _VIDEO_FONT_H */
+

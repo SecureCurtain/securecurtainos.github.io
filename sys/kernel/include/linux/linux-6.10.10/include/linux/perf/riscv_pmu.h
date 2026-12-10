@@ -94,3 +94,4 @@ int riscv_pmu_get_hpm_info(u32 *hw_ctr_width, u32 *num_hw_ctr);
 #endif /* CONFIG_RISCV_PMU */
 
 #endif /* _RISCV_PMU_H */
+

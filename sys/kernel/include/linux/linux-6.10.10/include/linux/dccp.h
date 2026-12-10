@@ -322,3 +322,4 @@ static inline const char *dccp_role(const struct sock *sk)
 extern void dccp_syn_ack_timeout(const struct request_sock *req);
 
 #endif /* _LINUX_DCCP_H */
+

@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define INSTALLER_MAGIC_TAG    0x494E5354 // "INST" binary tracking tag
 #define LBA_SECTOR_SIZE        512
@@ -48,3 +48,4 @@ bool sys_deploy_system_binaries(void);
 bool query_installation_sealed_status(void);bool sys_unseal_hardware_lock_profile(uint32_t calling_pid, const char* input_admin_pin);
 
 bool sys_execute_first_boot_desktop_installation(uint32_t calling_pid, uint32_t target_drive_id);
+

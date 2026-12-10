@@ -23,3 +23,4 @@ int sbefifo_parse_status(struct device *dev, u16 cmd, __be32 *response,
 			 size_t resp_len, size_t *data_len);
 
 #endif /* LINUX_FSI_SBEFIFO_H */
+

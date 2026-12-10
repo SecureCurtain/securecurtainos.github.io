@@ -56,3 +56,4 @@ enum atmel_isc_ctrl_id {
 };
 
 #endif
+

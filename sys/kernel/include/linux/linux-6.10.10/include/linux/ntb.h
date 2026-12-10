@@ -1701,3 +1701,4 @@ static inline int ntbm_msi_request_irq(struct ntb_dev *ntb,
 }
 
 #endif
+

@@ -18,3 +18,4 @@ struct iommu_platform_data {
 	int (*set_pwrdm_constraint)(struct platform_device *pdev, bool request,
 				    u8 *pwrst);
 };
+

@@ -30,3 +30,4 @@ typedef struct _BIG_IOCTL32_Command_struct {
 
 #endif /* CONFIG_COMPAT */
 #endif  
+

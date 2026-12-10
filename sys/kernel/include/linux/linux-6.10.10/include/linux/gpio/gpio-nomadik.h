@@ -292,3 +292,4 @@ int __maybe_unused nmk_prcm_gpiocr_get_mode(struct pinctrl_dev *pctldev,
 #endif
 
 #endif /* __LINUX_GPIO_NOMADIK_H */
+

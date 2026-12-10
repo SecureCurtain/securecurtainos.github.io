@@ -65,20 +65,3 @@ void apic_init(void) {
     serial_puts("[APIC] LAPIC enabled with 100Hz periodic hardware timer.\n");
 }
 
-/* Precise timer delay function for hardware initialization */
-void pit_wait_ms(uint32_t ms) {
-    for (uint32_t i = 0; i < ms; i++) {
-        // Channel 0 mode 0, 1ms count = 1193 ticks (1.193182 MHz)
-        outb(0x43, 0x30); // channel 0, lobyte/hibyte, mode 0 (interrupt on terminal count)
-        outb(0x40, 0xA9); // low byte of 1193 (0x04A9)
-        outb(0x40, 0x04); // high byte of 1193
-        // Poll status until count completed
-        while (1) {
-            outb(0x43, 0xE2); // Read-back command for counter 0 status
-            uint8_t status = inb(0x40);
-            if (status & 0x80) { // Output pin high = timer expired
-                break;
-            }
-        }
-    }
-}

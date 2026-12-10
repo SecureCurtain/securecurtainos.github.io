@@ -30,3 +30,4 @@ struct mv_sata_platform_data {
 };
 
 #endif /* __LINUX_ATA_PLATFORM_H */
+

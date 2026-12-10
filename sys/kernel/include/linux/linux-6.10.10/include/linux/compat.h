@@ -985,3 +985,4 @@ static inline compat_uptr_t ptr_to_compat(void __user *uptr)
 }
 
 #endif /* _LINUX_COMPAT_H */
+

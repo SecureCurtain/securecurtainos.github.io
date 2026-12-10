@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define DLL_SHELF_MAX_SLOTS  32
 #define DLL_MAX_SYMBOLS      256
@@ -32,3 +32,4 @@ bool     sys_generate_assembly_trampoline_shelf(const char* raw_oem_dll_path, co
 bool     sys_translate_and_stage_oem_dll(const char* raw_oem_dll_path, const char* target_name);
 uint64_t sys_resolve_trampoline_dispatcher(uint32_t api_id);
 void     central_windows_personality_dispatcher(uint64_t api_id);
+

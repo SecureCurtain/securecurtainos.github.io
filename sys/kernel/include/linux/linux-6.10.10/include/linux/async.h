@@ -122,3 +122,4 @@ extern void async_synchronize_cookie_domain(async_cookie_t cookie,
 extern bool current_is_async(void);
 extern void async_init(void);
 #endif
+

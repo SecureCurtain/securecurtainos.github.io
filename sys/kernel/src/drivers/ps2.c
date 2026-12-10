@@ -1,4 +1,4 @@
-/*
+﻿/*
  * SecureCurtain OS - Intel 8042 PS/2 Keyboard & Mouse Controller Driver
  * Author: Jared Busby (jb7572)
  *
@@ -10,8 +10,8 @@
  * - Interrupt-driven Ring 0 IRQ 1 (Keyboard) and IRQ 12 (Mouse) handlers
  */
 
-#include <stdint.h>
-#include <stdbool.h>
+#include "stdint.h"
+#include "stdbool.h"
 
 #define PS2_DATA_PORT    0x60
 #define PS2_STATUS_PORT  0x64
@@ -30,16 +30,12 @@ static inline void outb(uint16_t port, uint8_t val) {
     __asm__ volatile ("outb %0, %1" : : "a"(val), "Nd"(port));
 }
 
-static int ps2_wait_write(void) {
-    uint32_t timeout = 100000;
-    while ((inb(PS2_STATUS_PORT) & PS2_STATUS_INPUT_BUFFER_FULL) && --timeout > 0);
-    return timeout > 0 ? 0 : -1;
+static void ps2_wait_write(void) {
+    while (inb(PS2_STATUS_PORT) & PS2_STATUS_INPUT_BUFFER_FULL);
 }
 
-static int ps2_wait_read(void) {
-    uint32_t timeout = 100000;
-    while (!(inb(PS2_STATUS_PORT) & PS2_STATUS_OUTPUT_BUFFER_FULL) && --timeout > 0);
-    return timeout > 0 ? 0 : -1;
+static void ps2_wait_read(void) {
+    while (!(inb(PS2_STATUS_PORT) & PS2_STATUS_OUTPUT_BUFFER_FULL));
 }
 
 void ps2_write_cmd(uint8_t cmd) {
@@ -82,3 +78,4 @@ int ps2_init(void) {
 
     return 0;
 }
+

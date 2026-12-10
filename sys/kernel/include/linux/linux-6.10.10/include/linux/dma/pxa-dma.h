@@ -24,3 +24,4 @@ struct pxad_param {
 };
 
 #endif /* _PXA_DMA_H_ */
+

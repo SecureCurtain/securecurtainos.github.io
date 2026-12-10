@@ -1,12 +1,12 @@
-#include "linux_tls.h"
-#include <stdio.h>
-#include <string.h>
+﻿#include "linux_tls.h"
+#include "kstring.h"
+
 
 static LinuxThreadTlsContext g_tls_registry[MAX_TRACKED_LINUX_THREADS];
 
 void init_linux_tls_subsystem(void) {
-    memset(g_tls_registry, 0, sizeof(g_tls_registry));
-    printf("[Kernel Subsystem]: Linux Thread-Local Storage & MSR_FS_BASE context switcher initialized.\\n");
+    kmemset(g_tls_registry, 0, sizeof(g_tls_registry));
+    printk("[Kernel Subsystem]: Linux Thread-Local Storage & MSR_FS_BASE context switcher initialized.\\n");
 }
 
 static LinuxThreadTlsContext* find_or_alloc_tls_entry(uint32_t pid) {
@@ -83,3 +83,4 @@ void sys_linux_restore_thread_tls(uint32_t pid) {
         }
     }
 }
+

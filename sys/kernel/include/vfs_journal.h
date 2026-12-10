@@ -1,7 +1,7 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
+#include "stddef.h"
 
 #define JOURNAL_MAGIC_TAG     0x4A4E4C44 // "JNLD" binary tracking token
 #define JOURNAL_MAX_RECORDS   64
@@ -36,3 +36,4 @@ uint32_t sys_vfs_journal_open_transaction(uint32_t target_sector, uint32_t count
 void     sys_vfs_journal_update_stage(uint32_t transaction_id, JournalTransactionStage stage);
 void     sys_vfs_execute_early_boot_journal_recovery(void);
 bool     sys_commit_filesystem_metadata_update(uint32_t target_lba, const uint8_t* metadata_buffer);
+

@@ -1,10 +1,10 @@
-/* SecureCurtain OS - Native Windows Persona Ring 3 Init Payload
+﻿/* SecureCurtain OS - Native Windows Persona Ring 3 Init Payload
  * Author: Jared Busby (jb7572)
  * Architecture: x86_64 Microsoft x64 Calling Convention & NT Syscall ABI
  */
 
-#include <stdint.h>
-#include <stddef.h>
+#include "stdint.h"
+#include "stddef.h"
 
 // Windows NT Status Codes
 #define STATUS_SUCCESS                   0x00000000L
@@ -76,3 +76,4 @@ void mainCRTStartup(void) {
 
     nt_terminate(STATUS_SUCCESS);
 }
+

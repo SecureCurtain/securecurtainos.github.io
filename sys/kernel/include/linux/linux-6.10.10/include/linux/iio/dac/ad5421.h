@@ -27,3 +27,4 @@ struct ad5421_platform_data {
 };
 
 #endif
+

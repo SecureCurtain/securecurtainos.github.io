@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 #include "memory.h"   // Needed to use vm_space_t token tracking handles
 #include "scheduler.h" // Needed to identify PERSONALITY profiles
 
@@ -8,7 +8,7 @@
 #define BINARY_ELF     1
 #define BINARY_PE      2
 
-// --- 🛡️ HARDENED ELF64 STRUCTS ---
+// --- ðŸ›¡ï¸ HARDENED ELF64 STRUCTS ---
 #define ELF_MAGIC_0 0x7F
 #define ELF_MAGIC_1 'E'
 #define ELF_MAGIC_2 'L'
@@ -44,7 +44,7 @@ typedef struct {
     uint64_t p_align;
 } __attribute__((packed)) elf64_phdr_t;
 
-// --- 🛡️ HARDENED PE64 STRUCTS ---
+// --- ðŸ›¡ï¸ HARDENED PE64 STRUCTS ---
 #define MZ_MAGIC     0x5A4D     // "MZ"
 #define PE_MAGIC     0x00004550 // "PE\\0\\0"
 
@@ -89,7 +89,7 @@ typedef struct {
     uint32_t pointer_to_linenumbers;
     uint16_t number_of_relocations;
     uint16_t number_of_linenumbers;
-    uint32_t characteristics;     // 🛡️ Security flag mappings (e.g., IMAGE_SCN_MEM_EXECUTE)
+    uint32_t characteristics;     // ðŸ›¡ï¸ Security flag mappings (e.g., IMAGE_SCN_MEM_EXECUTE)
 } __attribute__((packed)) pe64_section_header_t;
 
 typedef struct {
@@ -123,7 +123,7 @@ void* native_vfs_load_library(const char* path);
 void* native_get_symbol_address(void* handle, const char* symbol_name);
 
 /**
- * 🛡️ RUNTIME LOADER REDIRECTION ENGINE
+ * ðŸ›¡ï¸ RUNTIME LOADER REDIRECTION ENGINE
  * Parses a loaded PE image, iterates requested DLL dependencies, and hot-swaps IAT pointers
  * with custom proxy binaries loaded from the sandboxed microkernel VFS.
  */
@@ -137,7 +137,7 @@ void parse_and_hook_imports(void* image_base);
 int loader_identify_format(const uint8_t* buffer, size_t size);
 
 /**
- * 🛡️ BOUNDARY SANITIZED BINARY PARSER
+ * ðŸ›¡ï¸ BOUNDARY SANITIZED BINARY PARSER
  * Reads an untrusted executable buffer, parses headers with rigorous offset validation,
  * allocates memory pages, maps them into an isolated address space with strict W^X permissions,
  * and outputs the verified execution entry point.

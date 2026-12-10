@@ -19,3 +19,4 @@ void *__msan_memset(void *s, int c, size_t n);
 void *__msan_memmove(void *dest, const void *src, size_t len);
 
 #endif /* _LINUX_KMSAN_STRING_H */
+

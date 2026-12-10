@@ -1,7 +1,6 @@
-#include <stdint.h>
-#include <stddef.h>
-#include <string.h>
-#include <stdlib.h>
+﻿#include "stdint.h"
+#include "stddef.h"
+#include "kstring.h"
 #include "../network/hips_ipc.h"
 
 // System proxy links for user-space UI events (user32.dll style mechanics)
@@ -36,10 +35,10 @@ void parse_signature_file_contents(const char* text_buffer) {
         // Extract pattern string up to the trailing newline character
         const char* pattern_start = comma2 + 1;
         const char* newline = strchr(pattern_start, '\n');
-        size_t len = newline ? (size_t)(newline - pattern_start) : strlen(pattern_start);
+        size_t len = newline ? (size_t)(newline - pattern_start) : kstrlen(pattern_start);
         
         if (len >= MAX_SIGNATURE_LEN) len = MAX_SIGNATURE_LEN - 1;
-        memcpy(rule->pattern, pattern_start, len);
+        kmemcpy(rule->pattern, pattern_start, len);
         rule->pattern[len] = '\0';
         rule->pattern_len = (uint8_t)len;
 
@@ -73,3 +72,4 @@ void main_draw_hips_window(void) {
     // Draw visual drop zone element box on the application frame
     ui_draw_drop_box(50, 50, 400, 150, "DROP RULES.TXT FILE HERE TO UPDATE SIGNATURES");
 }
+

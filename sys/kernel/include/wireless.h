@@ -1,9 +1,9 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 #include "ipc.h" // Needed to route wireless packets over secure handles
 
-// 🛡️ SECURITY: Standardized WIRELESS IPC Command Identifiers for Server Isolation
+// ðŸ›¡ï¸ SECURITY: Standardized WIRELESS IPC Command Identifiers for Server Isolation
 #define WIFI_CMD_SCAN            0xA01
 #define WIFI_CMD_CONNECT         0xA02
 #define WIFI_CMD_DISCONNECT      0xA03
@@ -18,7 +18,7 @@
 #define WIFI_SSID_MAX_LEN        32
 #define WIFI_KEY_MAX_LEN         64
 
-// 🛡️ STRUCTURED WIRELESS CONNECT REQUEST PACKET
+// ðŸ›¡ï¸ STRUCTURED WIRELESS CONNECT REQUEST PACKET
 // Encapsulates network credentials safely inside standard ipc_message_t envelopes
 typedef struct {
     char     ssid[WIFI_SSID_MAX_LEN];     // Target network identifier string
@@ -37,7 +37,7 @@ typedef struct {
 void init_wireless_supplicant(void);
 
 /**
- * 🛡️ SANDBOXED WIRELESS SECURITY DAEMON MODULE
+ * ðŸ›¡ï¸ SANDBOXED WIRELESS SECURITY DAEMON MODULE
  * Executes entirely within the unprivileged user-space 'wpa_supplicant_server.bin' 
  * process container. It safely parses cryptographic handshakes, executes SAE math, 
  * and handles EAP authentication loops without touching supervisor memory.

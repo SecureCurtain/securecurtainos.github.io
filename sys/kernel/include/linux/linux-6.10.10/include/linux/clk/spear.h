@@ -35,3 +35,4 @@ static inline void spear1340_clk_init(void __iomem *misc_base) {}
 #endif
 
 #endif
+

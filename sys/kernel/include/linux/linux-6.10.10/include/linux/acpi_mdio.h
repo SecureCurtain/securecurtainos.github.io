@@ -31,3 +31,4 @@ acpi_mdiobus_register(struct mii_bus *mdio, struct fwnode_handle *fwnode)
 #endif
 
 #endif /* __LINUX_ACPI_MDIO_H */
+

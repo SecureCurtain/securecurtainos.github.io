@@ -64,3 +64,4 @@ int dca_sysfs_add_req(struct dca_provider *dca, struct device *dev, int slot);
 void dca_sysfs_remove_req(struct dca_provider *dca, int slot);
 
 #endif /* DCA_H */
+

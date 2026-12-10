@@ -300,3 +300,4 @@ extern int dmar_alloc_hwirq(int id, int node, void *arg);
 extern void dmar_free_hwirq(int irq);
 
 #endif /* __DMAR_H__ */
+

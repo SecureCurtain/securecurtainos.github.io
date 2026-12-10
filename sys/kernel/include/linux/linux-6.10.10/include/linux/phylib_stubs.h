@@ -66,3 +66,4 @@ static inline int phy_hwtstamp_set(struct phy_device *phydev,
 }
 
 #endif
+

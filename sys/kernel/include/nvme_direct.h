@@ -1,12 +1,12 @@
-// =========================================================================
+﻿// =========================================================================
 // ZERO-COPY NVMe PCIe DIRECT MEMORY ACCESS DRIVER HEADER
 // =========================================================================
 #ifndef SECURECURTAIN_NVME_DIRECT_H
 #define SECURECURTAIN_NVME_DIRECT_H
 
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
+#include "stdint.h"
+#include "stdbool.h"
+#include "stddef.h"
 
 #define NVME_MAGIC_TAG         0x4E564D45 // "NVME"
 #define NVME_MAX_QUEUE_DEPTH   64
@@ -52,7 +52,7 @@ typedef struct {
     uint16_t                 next_command_id;
     uint64_t                 total_sectors_read;
     uint64_t                 total_sectors_written;
-} NvmeControllerRegistry;
+} NvmeDirectControllerRegistry;
 
 // Core NVMe Driver API
 void init_nvme_direct_dma_driver(void);
@@ -61,3 +61,4 @@ bool sys_nvme_write_blocks_dma(uint64_t start_lba, uint16_t block_count, const v
 bool sys_nvme_is_ready(void);
 
 #endif // SECURECURTAIN_NVME_DIRECT_H
+

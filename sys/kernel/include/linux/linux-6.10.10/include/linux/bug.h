@@ -92,3 +92,4 @@ static inline __must_check bool check_data_corruption(bool v) { return v; }
 	}))
 
 #endif	/* _LINUX_BUG_H */
+

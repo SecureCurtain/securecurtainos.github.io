@@ -1,5 +1,5 @@
-#include <stdint.h>
-#include <stdbool.h>
+﻿#include "stdint.h"
+#include "stdbool.h"
 #include "thread.h"
 
 #define MAX_WAIT_OBJECTS 64
@@ -55,3 +55,4 @@ uint32_t kernel_nt_wait_for_multiple_objects(uint32_t count, nt_kernel_object_t*
         kernel_scheduler_yield(); // Relinquish CPU execution control frame
     }
 }
+

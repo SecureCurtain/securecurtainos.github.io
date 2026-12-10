@@ -38,3 +38,4 @@ static inline void gf_write_dma_addr(const dma_addr_t addr,
 
 
 #endif /* __LINUX_GOLDFISH_H */
+

@@ -79,3 +79,4 @@ flat_put_addr_at_rp(u32 __user *rp, u32 addr, u32 relval)
 #define	flat_get_relocate_addr(rel)	(rel & 0x7fffffff)
 
 #endif /* _ASM_MICROBLAZE_FLAT_H */
+

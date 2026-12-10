@@ -12,3 +12,4 @@ extern int isa_dma_bridge_buggy;
 #endif
 
 #endif /* __LINUX_ISA_DMA_H */
+

@@ -214,3 +214,4 @@ static __always_inline void instrument_memcpy_after(void *to, const void *from,
 })
 
 #endif /* _LINUX_INSTRUMENTED_H */
+

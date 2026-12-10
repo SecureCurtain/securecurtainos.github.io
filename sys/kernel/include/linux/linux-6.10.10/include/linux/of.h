@@ -1770,3 +1770,4 @@ static inline int of_overlay_notifier_unregister(struct notifier_block *nb)
 #endif
 
 #endif /* _LINUX_OF_H */
+

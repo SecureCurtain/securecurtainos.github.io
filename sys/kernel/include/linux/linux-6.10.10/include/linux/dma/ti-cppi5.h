@@ -1058,3 +1058,4 @@ static inline void cppi5_tr_csf_set(cppi5_tr_flags_t *flags, u32 csf)
 }
 
 #endif /* __TI_CPPI5_H__ */
+

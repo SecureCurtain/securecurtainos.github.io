@@ -25,3 +25,4 @@ static inline bool dm_verity_loadpin_is_bdev_trusted(struct block_device *bdev)
 #endif
 
 #endif /* __LINUX_DM_VERITY_LOADPIN_H */
+

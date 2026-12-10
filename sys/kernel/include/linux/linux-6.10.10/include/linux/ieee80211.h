@@ -5438,3 +5438,4 @@ static inline bool ieee80211_tid_to_link_map_size_ok(const u8 *data, size_t len)
 				 _len - ieee80211_mle_common_size(_data))
 
 #endif /* LINUX_IEEE80211_H */
+

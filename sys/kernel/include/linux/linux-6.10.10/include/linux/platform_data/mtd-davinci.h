@@ -86,3 +86,4 @@ struct davinci_nand_pdata {		/* platform_data */
 };
 
 #endif	/* __ARCH_ARM_DAVINCI_NAND_H */
+

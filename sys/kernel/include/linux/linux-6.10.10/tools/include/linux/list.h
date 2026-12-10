@@ -781,3 +781,4 @@ static inline void list_del_range(struct list_head *begin,
 	for (; pos != (head); pos = pos->next)
 
 #endif /* __TOOLS_LINUX_LIST_H */
+

@@ -173,3 +173,4 @@ unsigned long __rounddown_pow_of_two(unsigned long n)
  )
 
 #endif /* _TOOLS_LINUX_LOG2_H */
+

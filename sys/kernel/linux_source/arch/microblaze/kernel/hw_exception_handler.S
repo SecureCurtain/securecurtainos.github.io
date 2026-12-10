@@ -1092,3 +1092,4 @@ ex_tmp_data_loc_3:
 	.byte 0
 ex_reg_op:
 	.byte 0
+

@@ -15,3 +15,4 @@ struct mcf_esdhc_platform_data {
 };
 
 #endif /* __LINUX_PLATFORM_DATA_MCF_ESDHC_H__ */
+

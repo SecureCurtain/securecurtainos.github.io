@@ -1,7 +1,7 @@
-#include "usb4.h"
+﻿#include "usb4.h"
 #include "ipc.h"
 #include "auth.h" // Accesses token verification command flags
-#include <string.h>
+#include "kstring.h"
 
 // Forward declaration
 static int local_usb4_configure_path(uint8_t adapter_idx, uint16_t hop_id, uint32_t config_data);
@@ -42,7 +42,7 @@ static inline uint32_t nhi_read(uint32_t reg) {
 }
 
 void init_usb4_manager(void) {
-    memset(&g_usb4_mgr, 0, sizeof(secure_usb4_manager_t));
+    kmemset(&g_usb4_mgr, 0, sizeof(secure_usb4_manager_t));
     g_usb4_mgr.nhi_mmio = (volatile uint32_t*)USER_SPACE_USB4_NHI_ADDR;
     g_usb4_mgr.auth_server_proxy = 8; // Tied directly to your auth_server.bin handle
     g_usb4_mgr.path_count = 0;
@@ -51,7 +51,7 @@ void init_usb4_manager(void) {
 }
 
 /**
- * 🛡️ HARDWARE PATH CONFIGURATION SPACE WRITER
+ * ðŸ›¡ï¸ HARDWARE PATH CONFIGURATION SPACE WRITER
  * Sets up a virtual routing path descriptor inside the USB4 Host Router.
  * Executing this memory-mapped topology routing loop inside user space shields Ring 0.
  */
@@ -76,7 +76,7 @@ int handle_usb4_message(const ipc_message_t* msg, ipc_message_t* out_response) {
     if (!msg || !out_response) return -1;
     if (msg->message_type != USB4_CMD_ALLOC_DP_TUNNEL) return -1;
 
-    memset(out_response, 0, sizeof(ipc_message_t));
+    kmemset(out_response, 0, sizeof(ipc_message_t));
     out_response->message_type = msg->message_type;
     out_response->payload_length = sizeof(int32_t);
     int32_t* return_status = (int32_t*)out_response->payload;
@@ -88,13 +88,13 @@ int handle_usb4_message(const ipc_message_t* msg, ipc_message_t* out_response) {
 
     const usb4_ipc_tunnel_frame_t* tunnel = (const usb4_ipc_tunnel_frame_t*)msg->payload;
 
-    // 1. 🛡️ SESSION INTEGRITY HANDSHAKE
+    // 1. ðŸ›¡ï¸ SESSION INTEGRITY HANDSHAKE
     // Validate the session token with your unprivileged auth_server.bin module
     ipc_message_t auth_check_tx, auth_check_rx;
-    memset(&auth_check_tx, 0, sizeof(ipc_message_t));
+    kmemset(&auth_check_tx, 0, sizeof(ipc_message_t));
     auth_check_tx.message_type = AUTH_CMD_VALIDATE_TOKEN;
     auth_check_tx.payload_length = 32;
-    memcpy(auth_check_tx.payload, &tunnel->session_token, 1); // Extract matching single-byte user token alignment
+    kmemcpy(auth_check_tx.payload, &tunnel->session_token, 1); // Extract matching single-byte user token alignment
 
     int auth_status = ipc_send_message(g_usb4_mgr.auth_server_proxy, &auth_check_tx);
     if (auth_status != IPC_SUCCESS || ipc_receive_message(g_usb4_mgr.auth_server_proxy, &auth_check_rx) != IPC_SUCCESS) {
@@ -104,7 +104,7 @@ int handle_usb4_message(const ipc_message_t* msg, ipc_message_t* out_response) {
 
     auth_ipc_response_frame_t* auth_resp = (auth_ipc_response_frame_t*)auth_check_rx.payload;
 
-    // 2. 🛡️ REFACTORED USER AUTHORIZATION FILTER
+    // 2. ðŸ›¡ï¸ REFACTORED USER AUTHORIZATION FILTER
     // Check if the current user session belongs to the verified master "aaa" account (UID 1000)
     if (auth_resp->status_code != 0 || auth_resp->authorized_uid != 1000) {
         print_string("[SECURITY LOCKOUT] Unauthorized USB4 display connection blocked!", 31);
@@ -112,7 +112,7 @@ int handle_usb4_message(const ipc_message_t* msg, ipc_message_t* out_response) {
         return 0;
     }
 
-    // 3. 🛡️ ALLOCATION OVERFLOW PROTECTION BOUNDARY
+    // 3. ðŸ›¡ï¸ ALLOCATION OVERFLOW PROTECTION BOUNDARY
     if (g_usb4_mgr.path_count >= USB4_MAX_PATHS) {
         *return_status = -1; // Max virtual channels active
         return 0;
@@ -145,3 +145,4 @@ int handle_usb4_message(const ipc_message_t* msg, ipc_message_t* out_response) {
     *return_status = 0; // Success
     return 0;
 }
+

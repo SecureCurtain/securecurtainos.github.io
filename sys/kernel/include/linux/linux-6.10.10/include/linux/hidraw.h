@@ -49,3 +49,4 @@ static inline void hidraw_disconnect(struct hid_device *hid) { }
 #endif
 
 #endif
+

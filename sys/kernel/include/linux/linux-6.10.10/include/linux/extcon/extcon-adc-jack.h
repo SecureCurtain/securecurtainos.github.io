@@ -66,3 +66,4 @@ struct adc_jack_pdata {
 };
 
 #endif /* _EXTCON_ADC_JACK_H */
+

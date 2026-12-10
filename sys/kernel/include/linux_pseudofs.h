@@ -1,11 +1,11 @@
-// =========================================================================
+﻿// =========================================================================
 // LINUX SYNTHETIC PSEUDO-FS & NATIVE DESKTOP EMULATION LAYER HEADER
 // =========================================================================
 #ifndef SECURECURTAIN_LINUX_PSEUDOFS_H
 #define SECURECURTAIN_LINUX_PSEUDOFS_H
 
-#include <stdint.h>
-#include <stdbool.h>
+#include "stdint.h"
+#include "stdbool.h"
 
 void    init_linux_pseudofs(void);
 bool    is_linux_pseudofs_path(const char* path);
@@ -20,3 +20,4 @@ void    sys_desktop_power_shutdown(void);
 void    sys_desktop_power_reboot(void);
 
 #endif
+

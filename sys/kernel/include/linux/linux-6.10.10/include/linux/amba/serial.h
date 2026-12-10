@@ -235,3 +235,4 @@ struct amba_pl011_data {
 #endif
 
 #endif
+

@@ -25,3 +25,4 @@ static inline struct container_dev *to_container_dev(struct device *dev)
 }
 
 #endif /* _LINUX_CONTAINER_H */
+

@@ -11,3 +11,4 @@ typedef uintptr_t mbox_msg_t;
 #define omap_mbox_message(data) (u32)(mbox_msg_t)(data)
 
 #endif /* OMAP_MAILBOX_H */
+

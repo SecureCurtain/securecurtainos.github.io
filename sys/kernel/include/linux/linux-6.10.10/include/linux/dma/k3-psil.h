@@ -84,3 +84,4 @@ int psil_set_new_ep_config(struct device *dev, const char *name,
 			   struct psil_endpoint_config *ep_config);
 
 #endif /* K3_PSIL_H_ */
+

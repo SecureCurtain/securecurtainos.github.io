@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define MON_WIN_X      20
 #define MON_WIN_Y      20
@@ -41,3 +41,4 @@ void init_whole_system_telemetry_monitor(void);
 void render_whole_system_telemetry_monitor(void);
 void process_telemetry_monitor_mouse_clicks(uint32_t mx, uint32_t my);
 void sys_monitor_terminate_task(uint32_t target_pid);
+

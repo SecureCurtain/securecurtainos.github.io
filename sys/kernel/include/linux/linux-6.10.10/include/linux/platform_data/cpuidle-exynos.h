@@ -15,3 +15,4 @@ struct cpuidle_exynos_data {
 };
 
 #endif
+

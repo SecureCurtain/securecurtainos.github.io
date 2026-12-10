@@ -45,3 +45,4 @@ void kclist_add(struct kcore_list *new, void *addr, size_t size, int type)
 #endif
 
 #endif /* _LINUX_KCORE_H */
+

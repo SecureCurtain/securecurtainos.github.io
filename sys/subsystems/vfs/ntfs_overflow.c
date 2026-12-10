@@ -1,6 +1,6 @@
-#include <stddef.h>
-#include <stdbool.h>
-#include <string.h>
+﻿#include "stddef.h"
+#include "stdbool.h"
+#include "kstring.h"
 #include "ntfs_structures.h"
 #include "../win32/win32_string.h" // Holds your convert_utf16_to_utf8 string utility
 
@@ -52,7 +52,7 @@ uint64_t ntfs_parse_index_allocation_block(const uint8_t* buffer, const char* ta
             convert_utf16_to_utf8(entry->file_name, current_utf8_filename, entry->name_length);
 
             // Compare entry name against our desired path target string asset
-            int cmp_result = strcmp(target_name, current_utf8_filename);
+            int cmp_result = kstrcmp(target_name, current_utf8_filename);
             if (cmp_result == 0) {
                 return entry->indexed_file_mft; // Success: Found matching MFT path node reference!
             }
@@ -74,3 +74,4 @@ uint64_t ntfs_parse_index_allocation_block(const uint8_t* buffer, const char* ta
 
     return 0; // Not found on this block page layer
 }
+

@@ -21,3 +21,4 @@ struct max197_platform_data {
 };
 
 #endif /* _PDATA_MAX197_H */
+

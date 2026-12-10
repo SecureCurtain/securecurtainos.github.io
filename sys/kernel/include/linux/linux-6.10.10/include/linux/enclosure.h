@@ -133,3 +133,4 @@ int enclosure_for_each_device(int (*fn)(struct enclosure_device *, void *),
 			      void *data);
 
 #endif /* _LINUX_ENCLOSURE_H_ */
+

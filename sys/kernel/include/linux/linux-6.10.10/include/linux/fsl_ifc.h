@@ -901,3 +901,4 @@ static inline void ifc_out8(u8 val, void __iomem *addr)
 }
 
 #endif /* __ASM_FSL_IFC_H */
+

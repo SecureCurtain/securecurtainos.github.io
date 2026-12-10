@@ -26,14 +26,10 @@ static struct vfs_dirent current_dirent;
 /* Parse octal ASCII string into uint64_t */
 static uint64_t parse_octal(const char *str, size_t len) {
     uint64_t val = 0;
-    size_t i = 0;
-    while (i < len && (str[i] == ' ' || str[i] == '\t')) {
-        i++;
-    }
-    for (; i < len; i++) {
+    for (size_t i = 0; i < len; i++) {
         if (str[i] >= '0' && str[i] <= '7') {
             val = (val << 3) | (str[i] - '0');
-        } else {
+        } else if (str[i] == ' ' || str[i] == '\0') {
             break;
         }
     }
@@ -92,8 +88,7 @@ static struct vfs_node *initrd_finddir(struct vfs_node *node, const char *name) 
 }
 
 struct vfs_node *initrd_init(uintptr_t initrd_start_virt, size_t initrd_size) {
-    kprintf("[INITRD] Scanning In-Memory USTAR Boot Ramdisk Archive (0x%lx, %lu KB)...\n",
-            initrd_start_virt, (uint64_t)(initrd_size / 1024));
+    serial_puts("[INITRD] Scanning In-Memory USTAR Boot Ramdisk Archive...\n");
 
     file_count = 0;
     uintptr_t current = initrd_start_virt;
@@ -140,8 +135,14 @@ struct vfs_node *initrd_init(uintptr_t initrd_start_virt, size_t initrd_size) {
             f->node.finddir = is_dir ? initrd_finddir : NULL;
             f->node.device = f;
 
-            kprintf("  [+] Extracted: %s (Bytes: %u, Type: %s)\n",
-                    f->name, (uint32_t)fsize, is_dir ? "DIR" : "FILE");
+            serial_puts("  [+] Extracted: ");
+            serial_puts(f->name);
+            serial_puts(" (Bytes: ");
+            serial_putc('0' + ((fsize / 1000) % 10));
+            serial_putc('0' + ((fsize / 100) % 10));
+            serial_putc('0' + ((fsize / 10) % 10));
+            serial_putc('0' + (fsize % 10));
+            serial_puts(")\n");
 
             file_count++;
         }
@@ -170,7 +171,11 @@ struct vfs_node *initrd_init(uintptr_t initrd_start_virt, size_t initrd_size) {
     initrd_root.finddir = initrd_finddir;
     initrd_root.device = NULL;
 
-    kprintf("[INITRD] In-memory Ramdisk mounted. Total Payload Files: %u\n", (uint32_t)file_count);
+    serial_puts("[INITRD] In-memory Ramdisk mounted. Total Payload Files: ");
+    serial_putc('0' + (file_count / 10));
+    serial_putc('0' + (file_count % 10));
+    serial_puts("\n");
 
     return &initrd_root;
 }
+

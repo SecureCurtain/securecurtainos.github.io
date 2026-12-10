@@ -110,3 +110,4 @@ static inline bool icmpv6_is_err(int type)
 }
 
 #endif
+

@@ -36,3 +36,4 @@ struct i2c_mux_reg_platform_data {
 };
 
 #endif	/* __LINUX_PLATFORM_DATA_I2C_MUX_REG_H */
+

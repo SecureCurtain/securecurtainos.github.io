@@ -1,9 +1,9 @@
-// =============================================================================
+﻿// =============================================================================
 // HARDWARE INTERRUPT DESCRIPTOR TABLE ROUTING PASS & ISR HANDLERS
 // =============================================================================
 #include "kbd_shield.h"
-#include <stdint.h>
-#include <stdbool.h>
+#include "stdint.h"
+#include "stdbool.h"
 
 extern void sys_dispatch_workspace_keyboard_events(uint32_t scancode, char ascii_char);
 
@@ -26,3 +26,4 @@ void keyboard_handler_main(void) {
     volatile uint32_t* lapic_eoi = (volatile uint32_t*)(uintptr_t)0xFEE000B0;
     *lapic_eoi = 0;
 }
+

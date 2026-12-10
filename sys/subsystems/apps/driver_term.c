@@ -1,7 +1,7 @@
-#include "../../kernel/include/driver_translator.h"
+﻿#include "../../kernel/include/driver_translator.h"
 #include "../../kernel/include/rbac.h"
-#include <stdio.h>
-#include <string.h>
+#include "kstring.h"
+
 
 #define WINDOW_X  120
 #define WINDOW_Y  120
@@ -20,7 +20,7 @@ static char g_source_file_target[64] = "/vfs/home/downloads/oem_wifi.ko";
 
 // Main handler invoked when double-clicking a driver binary package frame
 void trigger_driver_installation_terminal_flow(const char* clicked_file_path) {
-    strncpy(g_source_file_target, clicked_file_path, 63);
+    kstrncpy(g_source_file_target, clicked_file_path, 63);
     
     // 1. Instantly parse and map foreign hardware structures inside the translation workspace
     g_has_analyzed_file = sys_analyze_and_convert_oem_driver(g_source_file_target, &g_term_conversion_workspace);
@@ -33,7 +33,7 @@ void render_driver_installer_terminal(void) {
     gfx_draw_string(WINDOW_X + 12, WINDOW_Y + 8, "Interactive OEM Hardware Driver Compiler & Sandbox Installer", 0xFFFFFF);
 
     char path_buf[128];
-    snprintf(path_buf, sizeof(path_buf), "Source Binary Asset: %s", g_source_file_target);
+    ksnprintf(path_buf, sizeof(path_buf), "Source Binary Asset: %s", g_source_file_target);
     gfx_draw_string(WINDOW_X + 20, WINDOW_Y + 44, path_buf, 0x8A9FB4);
 
     if (!g_has_analyzed_file) {
@@ -45,7 +45,7 @@ void render_driver_installer_terminal(void) {
     gfx_draw_string(WINDOW_X + 20, WINDOW_Y + 70, "TRANSLATION METRICS COMPILING SUCCESSFULLY:", 0x3CD070); // Green status line
     
     char format_buf[128];
-    snprintf(format_buf, sizeof(format_buf), "Detected Format: %s", 
+    ksnprintf(format_buf, sizeof(format_buf), "Detected Format: %s", 
              (g_term_conversion_workspace.foreign_format == DRIVER_FORMAT_LINUX_KO) ? "Linux Kernel Module (.ko)" : "Windows Driver Base (.sys)");
     gfx_draw_string(WINDOW_X + 20, WINDOW_Y + 92, format_buf, 0xDDDDDD);
 
@@ -53,7 +53,7 @@ void render_driver_installer_terminal(void) {
     gfx_draw_string(WINDOW_X + 20, WINDOW_Y + 120, "SYMBOL REMAPPING SUMMARY MATRIX LAYER:", 0x8A9FB4);
     for (uint32_t i = 0; i < g_term_conversion_workspace.mapped_symbol_count; i++) {
         char sym_buf[128];
-        snprintf(sym_buf, sizeof(sym_buf), "  -> Import [%s] remapped to secure proxy code [0x%016llX]", 
+        ksnprintf(sym_buf, sizeof(sym_buf), "  -> Import [%s] remapped to secure proxy code [0x%016llX]", 
                  g_term_conversion_workspace.symbol_table[i].oem_symbol_name,
                  (unsigned long long)g_term_conversion_workspace.symbol_table[i].native_proxy_handler);
         gfx_draw_string(WINDOW_X + 20, WINDOW_Y + 142 + (i * 18), sym_buf, 0xCCCCCC);
@@ -82,15 +82,16 @@ void process_driver_installer_terminal_clicks(uint32_t mx, uint32_t my) {
         // Enforce a strict RBAC privilege verification pass before writing system drivers
         if (rbac_verify_privilege(my_pid, PERM_UPDATE_BINARIES)) {
             sys_commit_translated_driver_to_vfs(&g_term_conversion_workspace, "/sys/drivers/hardware_device.bin");
-            printf("[Driver Installer]: Conversion successfully committed. Driver active on subsequent boot.\\n");
+            printk("[Driver Installer]: Conversion successfully committed. Driver active on subsequent boot.\\n");
         } else {
-            printf("[Driver Installer Privilege Error]: Operation blocked. Administrative credentials required.\\n");
+            printk("[Driver Installer Privilege Error]: Operation blocked. Administrative credentials required.\\n");
         }
         g_has_analyzed_file = false; // Reset terminal state
     }
     // Button 2: Abort and Deny Trigger
     else if (mx >= WINDOW_X + 180 && mx <= WINDOW_X + 320 && my >= WINDOW_Y + 296 && my <= WINDOW_Y + 322) {
-        printf("[Driver Installer]: Translation aborted. Unverified driver files discarded.\\n");
+        printk("[Driver Installer]: Translation aborted. Unverified driver files discarded.\\n");
         g_has_analyzed_file = false;
     }
 }
+

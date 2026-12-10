@@ -62,3 +62,4 @@ void iio_swt_group_init_type_name(struct iio_sw_trigger *t,
 }
 
 #endif /* __IIO_SW_TRIGGER */
+

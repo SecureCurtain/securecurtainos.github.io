@@ -38,3 +38,4 @@ decompress_fn decompress_method(const unsigned char *inbuf, long len,
 				const char **name);
 
 #endif
+

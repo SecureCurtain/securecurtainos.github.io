@@ -790,3 +790,4 @@ struct hl_component_versions {
 #define HL_FW_VERSIONS_FIT_SIZE	4096
 
 #endif /* HL_BOOT_IF_H */
+

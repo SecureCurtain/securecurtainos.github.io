@@ -20,3 +20,4 @@ struct irqtrace_events {
 #endif
 
 #endif /* _LINUX_IRQFLAGS_TYPES_H */
+

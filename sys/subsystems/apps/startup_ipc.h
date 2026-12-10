@@ -1,5 +1,5 @@
-#pragma once
-#include <stdint.h>
+﻿#pragma once
+#include "stdint.h"
 
 // Unique IPC Command IDs
 #define STARTUP_CMD_GET_ITEMS    0x801
@@ -24,3 +24,4 @@ typedef struct {
     uint64_t sender_pid;
     uint8_t  payload[sizeof(startup_item_t) * MAX_STARTUP_ITEMS];
 } startup_ipc_packet_t;
+

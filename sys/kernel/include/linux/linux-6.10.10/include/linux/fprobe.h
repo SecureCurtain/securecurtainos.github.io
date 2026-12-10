@@ -122,3 +122,4 @@ static inline void enable_fprobe(struct fprobe *fp)
 }
 
 #endif
+

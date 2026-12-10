@@ -320,3 +320,4 @@ static inline int fsverity_prepare_setattr(struct dentry *dentry,
 }
 
 #endif	/* _LINUX_FSVERITY_H */
+

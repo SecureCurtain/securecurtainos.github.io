@@ -229,3 +229,4 @@ struct class * __must_check class_create(const char *name);
 void class_destroy(const struct class *cls);
 
 #endif	/* _DEVICE_CLASS_H_ */
+

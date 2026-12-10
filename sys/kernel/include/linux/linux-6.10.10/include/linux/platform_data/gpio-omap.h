@@ -195,3 +195,4 @@ struct omap_gpio_platform_data {
 #endif /* __ASSEMBLER__ */
 
 #endif
+

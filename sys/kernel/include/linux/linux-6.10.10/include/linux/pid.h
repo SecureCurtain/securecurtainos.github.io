@@ -332,3 +332,4 @@ static inline int is_global_init(struct task_struct *tsk)
 }
 
 #endif /* _LINUX_PID_H */
+

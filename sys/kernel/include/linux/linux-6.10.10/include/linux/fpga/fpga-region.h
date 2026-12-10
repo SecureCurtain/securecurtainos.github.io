@@ -74,3 +74,4 @@ __fpga_region_register(struct device *parent, struct fpga_manager *mgr,
 void fpga_region_unregister(struct fpga_region *region);
 
 #endif /* _FPGA_REGION_H */
+

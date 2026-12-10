@@ -1,7 +1,7 @@
-#include "pipewire_audio.h"
+﻿#include "pipewire_audio.h"
 #include "../../kernel/include/kstring.h"
 #include "../../kernel/include/security_audit.h"
-#include <stdio.h>
+#include "kstring.h"
 
 static PipeWireAudioServerRegistry g_pw_server;
 
@@ -29,7 +29,7 @@ void init_pipewire_audio_server(void) {
     g_pw_server.hda_hardware_sink.buffer_size_bytes = PIPEWIRE_BUFFER_SAMPLES * 4;
     g_pw_server.hda_hardware_sink.stream_running = true;
 
-    printf("[PipeWire Core]: Low-latency audio processing graph initialized (48kHz/16-bit/Stereo, 512-sample quantum).\\n");
+    printk("[PipeWire Core]: Low-latency audio processing graph initialized (48kHz/16-bit/Stereo, 512-sample quantum).\\n");
     commit_security_audit_entry(0x0005, "PIPEWIRE_AUDIO", "PipeWire Sound Server & Intel HDA DMA Ring Online");
 }
 
@@ -64,7 +64,7 @@ uint32_t pw_create_audio_node(uint32_t pid, const char* name, uint32_t protocol_
         pw_create_node_link(node->node_id, 1);
     }
 
-    printf("[PipeWire Node]: Registered Node #%u '%s' (PID %u, Proto %u)\\n", node->node_id, node->name, pid, protocol_type);
+    printk("[PipeWire Node]: Registered Node #%u '%s' (PID %u, Proto %u)\\n", node->node_id, node->name, pid, protocol_type);
     return node_idx;
 }
 
@@ -82,11 +82,11 @@ bool pw_create_node_link(uint32_t src_node_id, uint32_t dst_node_id) {
     link->dst_port_id = 1;
     link->is_active = true;
 
-    printf("[PipeWire Link]: Bound Node %u -> Node %u (Link #%u)\\n", src_node_id, dst_node_id, link->link_id);
+    printk("[PipeWire Link]: Bound Node %u -> Node %u (Link #%u)\\n", src_node_id, dst_node_id, link->link_id);
     return true;
 }
 
-// 🛡️ HARDENED QUANTUM BUFFER VALIDATOR
+// ðŸ›¡ï¸ HARDENED QUANTUM BUFFER VALIDATOR
 void pw_submit_pcm_stream_quantum(uint32_t node_id, const int16_t* pcm_data, uint32_t sample_frames) {
     if (!pcm_data || node_id == 0 || node_id > g_pw_server.total_nodes) return;
     
@@ -169,3 +169,4 @@ int32_t pw_bridge_alsa_pcm_writei(uint32_t client_pid, const void* buffer, uint3
 int32_t pw_bridge_pulseaudio_stream_write(uint32_t client_pid, const uint8_t* data, size_t bytes) {
     return pw_bridge_win32_waveout_write(client_pid, data, (uint32_t)bytes);
 }
+

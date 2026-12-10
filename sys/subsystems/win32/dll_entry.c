@@ -1,6 +1,6 @@
-#include <stdint.h>
-#include <stddef.h>
-#include <stdbool.h>
+﻿#include "stdint.h"
+#include "stddef.h"
+#include "stdbool.h"
 
 /**
  * Standard PE/COFF dynamic link library entry point for Win32.
@@ -55,3 +55,4 @@ void native_ipc_call_with_response(uint32_t target_pid, uint32_t cmd, void* send
         : "rcx", "r11", "memory"
     );
 }
+

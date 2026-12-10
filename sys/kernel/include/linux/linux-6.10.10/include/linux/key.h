@@ -520,3 +520,4 @@ extern void key_init(void);
 #endif /* CONFIG_KEYS */
 #endif /* __KERNEL__ */
 #endif /* _LINUX_KEY_H */
+

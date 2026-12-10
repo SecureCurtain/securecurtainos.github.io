@@ -86,3 +86,4 @@
 #define FTM_PS_MAX		7
 
 #endif
+

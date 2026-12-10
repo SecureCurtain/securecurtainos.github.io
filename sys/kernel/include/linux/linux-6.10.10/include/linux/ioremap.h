@@ -28,3 +28,4 @@ static inline bool is_ioremap_addr(const void *x)
 #endif
 
 #endif /* _LINUX_IOREMAP_H */
+

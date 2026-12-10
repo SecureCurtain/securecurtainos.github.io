@@ -27,3 +27,4 @@ static inline bool is_stm32_lptim_trigger(struct iio_trigger *trig)
 }
 #endif
 #endif
+

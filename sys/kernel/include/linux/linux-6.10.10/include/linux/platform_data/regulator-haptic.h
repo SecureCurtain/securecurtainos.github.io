@@ -24,3 +24,4 @@ struct regulator_haptic_data {
 };
 
 #endif /* _REGULATOR_HAPTIC_H */
+

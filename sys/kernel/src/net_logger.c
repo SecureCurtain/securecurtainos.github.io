@@ -1,10 +1,10 @@
-#include "net_logger.h"
+﻿#include "net_logger.h"
 #include "keyring.h"
 #include "sandbox.h"
 #include "rbac.h"
 #include "security_panic.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static EncryptedNetLoggerRegistry g_net_logger;
 
@@ -22,19 +22,19 @@ static void net_logger_crypto_transform(const uint8_t* input, uint8_t* output, u
 }
 
 void init_encrypted_net_logger(uint32_t physical_keyring_slot) {
-    memset(&g_net_logger, 0, sizeof(EncryptedNetLoggerRegistry));
+    kmemset(&g_net_logger, 0, sizeof(EncryptedNetLoggerRegistry));
     g_net_logger.magic = NET_LOG_MAGIC_TAG;
     g_net_logger.current_write_sector_offset = 4000; // Map dedicated log sector block range
     g_net_logger.keyring_slot_reference = physical_keyring_slot;
     g_net_logger.is_actively_capturing = true;
-    printf("[Kernel Net Logger]: Encrypted network packet log partition online.\\n");
+    printk("[Kernel Net Logger]: Encrypted network packet log partition online.\\n");
 }
 
 void sys_net_log_capture_packet(PacketDirection dir, const uint8_t* raw_packet, uint32_t length) {
     if (!g_net_logger.is_actively_capturing || length > NET_LOG_MAX_PACKET_SIZE || length == 0) return;
 
     NetLogRecord clear_record;
-    memset(&clear_record, 0, sizeof(NetLogRecord));
+    kmemset(&clear_record, 0, sizeof(NetLogRecord));
     clear_record.magic = NET_LOG_MAGIC_TAG;
     clear_record.timestamp_ms = get_system_uptime_ms();
     clear_record.packet_length = length;
@@ -43,7 +43,7 @@ void sys_net_log_capture_packet(PacketDirection dir, const uint8_t* raw_packet, 
     uint8_t net_crypto_key[KEYRING_KEY_SIZE];
     retrieve_sealed_key_bytes(g_net_logger.keyring_slot_reference, 0, net_crypto_key);
     net_logger_crypto_transform(raw_packet, clear_record.encrypted_frame_data, length, net_crypto_key);
-    memset(net_crypto_key, 0, KEYRING_KEY_SIZE);
+    kmemset(net_crypto_key, 0, KEYRING_KEY_SIZE);
 
     uint32_t structural_sector = g_net_logger.current_write_sector_offset;
     for (uint32_t s = 0; s < 4; s++) { // Write out 4 standard 512-byte LBA slots
@@ -67,8 +67,9 @@ bool sys_read_decrypted_packet_log(uint32_t record_index, uint32_t calling_pid, 
 
     uint8_t net_crypto_key[KEYRING_KEY_SIZE];
     retrieve_sealed_key_bytes(g_net_logger.keyring_slot_reference, 0, net_crypto_key);
-    memcpy(out_clear_record, &staging_record, sizeof(NetLogRecord));
+    kmemcpy(out_clear_record, &staging_record, sizeof(NetLogRecord));
     net_logger_crypto_transform(staging_record.encrypted_frame_data, out_clear_record->encrypted_frame_data, staging_record.packet_length, net_crypto_key);
-    memset(net_crypto_key, 0, KEYRING_KEY_SIZE);
+    kmemset(net_crypto_key, 0, KEYRING_KEY_SIZE);
     return true;
 }
+

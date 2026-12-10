@@ -51,3 +51,4 @@ static inline void module_cfi_finalize(const Elf_Ehdr *hdr,
 #endif
 
 #endif /* _LINUX_CFI_H */
+

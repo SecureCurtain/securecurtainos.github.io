@@ -22,3 +22,4 @@ static inline void s3c64xx_clk_init(struct device_node *np,
 #endif /* CONFIG_S3C64XX_COMMON_CLK */
 
 #endif /* __LINUX_CLK_SAMSUNG_H_ */
+

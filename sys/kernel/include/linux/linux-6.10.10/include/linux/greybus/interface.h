@@ -83,3 +83,4 @@ void gb_interface_mailbox_event(struct gb_interface *intf, u16 result,
 int gb_interface_request_mode_switch(struct gb_interface *intf);
 
 #endif /* __INTERFACE_H */
+

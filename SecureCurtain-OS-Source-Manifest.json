@@ -1,0 +1,46 @@
+{
+  "project": "SecureCurtain OS Bare-Metal Kernel & Toolchain",
+  "author": "System Administrator",
+  "version": "1.0.0-PROD",
+  "targetArchitecture": "x86_64 (Freestanding / Long Mode)",
+  "kernelEntry": "0xFFFFFFFF80000000",
+  "pillars": {
+    "bootstrapping": [
+      "sys/kernel/arch/x86_64/boot.asm (Multiboot2 + Long Mode)",
+      "sys/kernel/arch/x86_64/linker.ld (Higher-half ELF64)",
+      "sys/boot/uefi/bootx64.c (UEFI GOP PE32+ Loader)"
+    ],
+    "core": [
+      "sys/kernel/src/mm/pmm.c (Physical Memory Bitmap Allocator)",
+      "sys/kernel/src/mm/vmm.c (4-level PML4 Paging & #PF Handler)",
+      "sys/kernel/src/mm/heap.c (kmalloc/kfree Slab Allocator)",
+      "sys/kernel/src/core/idt.c (256 Interrupt Gates & ISR Stubs)",
+      "sys/kernel/src/core/tss.c (TSS Stack Switching IST1/IST2)",
+      "sys/kernel/src/core/apic.c (LAPIC/IOAPIC & Timers)",
+      "sys/kernel/src/core/smp.c (SMP Multi-Core Bringup & IPIs)",
+      "sys/kernel/src/core/syscall.c (x86_64 Syscall ABI IA32_LSTAR)"
+    ],
+    "drivers": [
+      "sys/kernel/src/drivers/pci.c (PCIe ECAM & 0xCF8/0xCFC)",
+      "sys/kernel/src/drivers/nvme.c (NVMe Admin/IO Queues & DMA)",
+      "sys/kernel/src/drivers/ahci.c (SATA AHCI HBA Controller)",
+      "sys/kernel/src/drivers/xhci.c (USB 3.0 Host Controller Interface)",
+      "sys/kernel/src/drivers/ps2.c (Intel 8042 PS/2 Keyboard/Mouse)",
+      "sys/kernel/src/drivers/net/e1000.c (Intel Gigabit e1000 PCIe NIC)",
+      "sys/kernel/src/linux/ (Linux Driver Server Subsystem)",
+      "sys/kernel/src/security/tpm2.c (TPM 2.0 TIS MMIO & PCR-7 Sealing)"
+    ],
+    "toolchain": [
+      "Makefile (Kernel & ISO Build System)",
+      "scripts/build_kernel.sh (Automated Compilation Harness)",
+      "scripts/fetch_system_dependencies.py (lwIP, mbedTLS, Kernel Source)",
+      "scripts/Dockerfile.builder (Self-Contained Hermetic Build Container)"
+    ]
+  },
+  "compileInstructions": [
+    "1. sudo apt-get install -y gcc-x86-64-linux-gnu nasm xorriso grub-pc-bin grub-efi-amd64-bin qemu-system-x86 ovmf",
+    "2. make all",
+    "3. make iso",
+    "4. qemu-system-x86_64 -cdrom SecureCurtain-MultiTool-LiveUSB-x86_64.iso -m 4G -smp 4 -enable-kvm"
+  ]
+}

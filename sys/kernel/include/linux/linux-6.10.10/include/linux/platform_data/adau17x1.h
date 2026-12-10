@@ -106,3 +106,4 @@ struct adau1781_platform_data {
 };
 
 #endif
+

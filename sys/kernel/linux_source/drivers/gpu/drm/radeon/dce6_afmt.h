@@ -50,3 +50,4 @@ void dce6_dp_audio_set_dto(struct radeon_device *rdev,
 			   struct radeon_crtc *crtc, unsigned int clock);
 
 #endif                         /* __DCE6_AFMT_H__ */
+

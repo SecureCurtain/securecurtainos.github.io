@@ -191,3 +191,4 @@ void framer_notify_status_change(struct framer *framer)
 	__devm_framer_provider_of_register((dev), THIS_MODULE, (xlate))
 
 #endif /* __DRIVERS_PROVIDER_FRAMER_H */
+

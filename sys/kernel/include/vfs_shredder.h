@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define VFS_SHREDDER_MAGIC_TAG 0x56534852 // "VSHR" binary tracking tag
 #define MAX_SECTORS_PER_FILE   256

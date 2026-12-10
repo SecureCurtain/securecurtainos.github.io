@@ -17,3 +17,4 @@ struct intel_mid_wdt_pdata {
 };
 
 #endif /*__INTEL_MID_WDT_H__*/
+

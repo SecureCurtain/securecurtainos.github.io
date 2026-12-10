@@ -1,5 +1,5 @@
-#include <stddef.h>
-#include <stdint.h>
+﻿#include "stddef.h"
+#include "stdint.h"
 
 typedef void* HWND;
 typedef struct { HWND hwnd; uint32_t message; uintptr_t wParam; uintptr_t lParam; } MSG;
@@ -26,3 +26,4 @@ long __attribute__((stdcall)) DispatchMessageW(const MSG* lpMsg) {
     // Forwards the message payload back out to the internal application's main drawing routine
     return 0;
 }
+

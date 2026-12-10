@@ -1,13 +1,13 @@
-#include "gop_mux.h"
+﻿#include "gop_mux.h"
 #include "sandbox.h"
 #include "security_panic.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static GopMultiplexerRegistry g_gop_mux;
 
 void init_uefi_gop_multiplexer(uint64_t physical_fb_base_addr, uint32_t hw_w, uint32_t hw_h) {
-    memset(&g_gop_mux, 0, sizeof(GopMultiplexerRegistry));
+    kmemset(&g_gop_mux, 0, sizeof(GopMultiplexerRegistry));
     g_gop_mux.magic = GOP_MUX_MAGIC_TAG;
     g_gop_mux.physical_linear_framebuffer_addr = physical_fb_base_addr;
     g_gop_mux.detected_hardware_width = hw_w;
@@ -17,16 +17,16 @@ void init_uefi_gop_multiplexer(uint64_t physical_fb_base_addr, uint32_t hw_w, ui
     // HARDWARE UP-SCALING SCALE RATIO CALCULATION MATRIX (2026 PROFILER)
     if (hw_w == 1280 || hw_h == 720) {
         g_gop_mux.scale_ratio_fixed_point = 85; // 1280 / 3840 = ~0.333x fixed-point scale factor fraction
-        printf("[GOP Mux]: Budget 720p Monitor Detected (1280x720). Activating 0.33x high-visibility scaling maps.\\n");
+        printk("[GOP Mux]: Budget 720p Monitor Detected (1280x720). Activating 0.33x high-visibility scaling maps.\\n");
     } else if (hw_w == 1920) {
         g_gop_mux.scale_ratio_fixed_point = 128; // 1920 / 3840 = 0.5x scale factor matrix step
-        printf("[GOP Mux]: 1K Monitor Detected (1920x1080). Activating 0.5x down-scaling translation loops.\\n");
+        printk("[GOP Mux]: 1K Monitor Detected (1920x1080). Activating 0.5x down-scaling translation loops.\\n");
     } else if (hw_w == 2560) {
         g_gop_mux.scale_ratio_fixed_point = 170; // 2560 / 3840 = 0.66x scale factor matrix step
-        printf("[GOP Mux]: 2K Monitor Detected (2560x1440). Activating 0.66x down-scaling translation loops.\\n");
+        printk("[GOP Mux]: 2K Monitor Detected (2560x1440). Activating 0.66x down-scaling translation loops.\\n");
     } else {
         g_gop_mux.scale_ratio_fixed_point = 256; // 3840x2160 native unscaled baseline parameters
-        printf("[GOP Mux]: 4K Monitor Detected (3840x2160). Maintaining pristine unscaled graphics outputs.\\n");
+        printk("[GOP Mux]: 4K Monitor Detected (3840x2160). Maintaining pristine unscaled graphics outputs.\\n");
     }
 }
 
@@ -90,3 +90,4 @@ bool sys_gop_blit_pixel_stream(uint32_t aperture_id, uint32_t pid, uint32_t loca
     }
     return false;
 }
+

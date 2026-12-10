@@ -1,7 +1,7 @@
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
-#include <string.h>
+﻿#include "stdint.h"
+#include "stdbool.h"
+#include "stddef.h"
+#include "kstring.h"
 #include "ntfs_structures.h"
 
 /**
@@ -135,7 +135,7 @@ size_t ntfs_parse_mft_resident_data(const uint8_t* mft_buffer, uint8_t* out_data
                     bytes_to_copy = max_size;
                 }
 
-                memcpy(out_data, raw_payload_ptr, bytes_to_copy);
+                kmemcpy(out_data, raw_payload_ptr, bytes_to_copy);
                 return bytes_to_copy;
             } 
             else {
@@ -149,4 +149,5 @@ size_t ntfs_parse_mft_resident_data(const uint8_t* mft_buffer, uint8_t* out_data
 
     return 0;
 }
+
 

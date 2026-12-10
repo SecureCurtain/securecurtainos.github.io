@@ -145,3 +145,4 @@ static inline int get_cpu_cacheinfo_id(int cpu, int level)
 #endif
 
 #endif /* _LINUX_CACHEINFO_H */
+

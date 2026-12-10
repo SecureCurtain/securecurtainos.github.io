@@ -262,3 +262,4 @@ static inline struct device_node *of_nvmem_layout_get_container(struct nvmem_dev
 #endif /* CONFIG_NVMEM && CONFIG_OF */
 
 #endif  /* ifndef _LINUX_NVMEM_PROVIDER_H */
+

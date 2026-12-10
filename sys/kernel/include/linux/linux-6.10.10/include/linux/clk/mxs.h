@@ -9,3 +9,4 @@
 int mxs_saif_clkmux_select(unsigned int clkmux);
 
 #endif
+

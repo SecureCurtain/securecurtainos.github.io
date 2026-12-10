@@ -338,3 +338,4 @@ static inline int am35xx_clk_legacy_init(void) { return -ENXIO; }
 
 
 #endif
+

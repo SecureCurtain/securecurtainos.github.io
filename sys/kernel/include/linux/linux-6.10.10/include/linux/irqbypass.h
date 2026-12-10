@@ -85,3 +85,4 @@ int irq_bypass_register_consumer(struct irq_bypass_consumer *);
 void irq_bypass_unregister_consumer(struct irq_bypass_consumer *);
 
 #endif /* IRQBYPASS_H */
+

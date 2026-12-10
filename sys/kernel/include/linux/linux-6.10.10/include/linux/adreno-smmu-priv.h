@@ -70,3 +70,4 @@ struct adreno_smmu_priv {
 };
 
 #endif /* __ADRENO_SMMU_PRIV_H */
+

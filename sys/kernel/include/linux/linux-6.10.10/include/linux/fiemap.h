@@ -19,3 +19,4 @@ int fiemap_fill_next_extent(struct fiemap_extent_info *info, u64 logical,
 			    u64 phys, u64 len, u32 flags);
 
 #endif /* _LINUX_FIEMAP_H 1 */
+

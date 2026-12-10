@@ -1,11 +1,11 @@
-#include "user_tree.h"
+﻿#include "user_tree.h"
 #include "user_space.h"
 #include "rbac.h"
 #include "security_audit.h"
 #include "security_panic.h"
 #include "sandbox.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static MultiTenantControlRegistry g_user_manager;
 
@@ -14,7 +14,7 @@ extern uint64_t get_system_uptime_ms(void);
 // Simple one-way hashing function to securely store case-sensitive alpha-numeric PIN structures inside the kernel
 static void calculate_pin_hash_matrix(const char* pin, uint8_t* out_hash) {
     uint32_t hash_state = 0x811C9DC5;
-    uint32_t len = strlen(pin);
+    uint32_t len = kstrlen(pin);
 
     for (uint32_t i = 0; i < 32; i++) {
         char c = (i < len) ? pin[i] : (char)(i + 0x3F);
@@ -25,12 +25,12 @@ static void calculate_pin_hash_matrix(const char* pin, uint8_t* out_hash) {
 }
 
 void init_user_space_subsystem(void) {
-    memset(&g_user_manager, 0, sizeof(MultiTenantControlRegistry));
+    kmemset(&g_user_manager, 0, sizeof(MultiTenantControlRegistry));
     g_user_manager.magic = USER_SPACE_MAGIC_TAG;
     g_user_manager.registered_users_count = 0;
     g_user_manager.active_session_uid = 0;
 
-    printf("[Kernel User Space]: Multi-tenant boundary isolation framework operational.\\n");
+    printk("[Kernel User Space]: Multi-tenant boundary isolation framework operational.\\n");
 
     // Establish default SuperAdmin profile baseline configuration during setup
     // Custom case-sensitive alpha-numeric administrative execution confirmation PIN: "aB3xPin" (5 characters long)
@@ -45,15 +45,15 @@ bool sys_register_new_user(const char* name, uint32_t tier, const char* setup_pi
     UserProfileNode* user = &g_user_manager.user_registry[idx];
 
     user->uid = idx + 5000;
-    strncpy(user->username, name, 31);
+    kstrncpy(user->username, name, 31);
     user->privilege_tier = tier;
     user->is_logged_in = false;
     user->is_locked_out = false;
     user->consecutive_violations_count = 0;
     
-    uint32_t pin_len = strlen(setup_pin);
+    uint32_t pin_len = kstrlen(setup_pin);
     if (tier == 3 && (pin_len < 2 || pin_len > 8)) {
-        printf("[User Setup Error]: Administrative approval PIN must remain 2-to-8 characters long.\\n");
+        printk("[User Setup Error]: Administrative approval PIN must remain 2-to-8 characters long.\\n");
         return false; // Rejects improper length configurations
     }
 
@@ -88,7 +88,7 @@ bool verify_vfs_file_access_clearance(uint32_t calling_pid, const char* target_f
     if (caller_tier == 3) return true;
 
     // RULE 2: Standard users are completely blind to files owned by alternate profiles
-    if (strcmp(active_user->username, target_file_owner_name) != 0 && file_tier > caller_tier) {
+    if (kstrcmp(active_user->username, target_file_owner_name) != 0 && file_tier > caller_tier) {
         active_user->consecutive_violations_count++;
 
         if (active_user->consecutive_violations_count == 1) {
@@ -97,7 +97,7 @@ bool verify_vfs_file_access_clearance(uint32_t calling_pid, const char* target_f
             show_ui_alert("WARNING: Unauthorized File Query. This operation has been logged. A subsequent attempt will lock your session.");
             
             char alert_log[256];
-            snprintf(alert_log, sizeof(alert_log), "SECURITY POLICY DISCREPANCY: User %s attempted reading file owned by %s", active_user->username, target_file_owner_name);
+            ksnprintf(alert_log, sizeof(alert_log), "SECURITY POLICY DISCREPANCY: User %s attempted reading file owned by %s", active_user->username, target_file_owner_name);
             commit_security_audit_entry(EVENT_AUTH_FAILURE, "USER_ISOLATION", alert_log);
             return false;
         } 
@@ -107,9 +107,9 @@ bool verify_vfs_file_access_clearance(uint32_t calling_pid, const char* target_f
             active_user->is_logged_in = false;
 
             char lockout_log[256];
-            snprintf(lockout_log, sizeof(lockout_log), "CRITICAL: Account %s isolated and locked out due to repeat access violations.", active_user->username);
+            ksnprintf(lockout_log, sizeof(lockout_log), "CRITICAL: Account %s isolated and locked out due to repeat access violations.", active_user->username);
             commit_security_audit_entry(EVENT_AUTH_FAILURE, "USER_ISOLATION", lockout_log);
-            printf("[USER SHIELD]: %s\\n", lockout_log);
+            printk("[USER SHIELD]: %s\\n", lockout_log);
 
             // Terminate user session and instantly slide the secure login lockout frame overlay back in place
             extern void lock_system_display(void);
@@ -145,7 +145,7 @@ bool sys_validate_superadmin_pin(uint32_t pid, const char* input_pin) {
     }
 
     if (mismatch_accumulator == 0) {
-        printf("[User Space Core]: Secondary multi-factor administrative PIN matched successfully. Transaction allowed.\\n");
+        printk("[User Space Core]: Secondary multi-factor administrative PIN matched successfully. Transaction allowed.\\n");
         return true;
     }
 
@@ -156,9 +156,9 @@ bool sys_validate_superadmin_pin(uint32_t pid, const char* input_pin) {
 bool sys_user_login_session(const char* name, uint32_t pid) {
     for (uint32_t i = 0; i < g_user_manager.registered_users_count; i++) {
         UserProfileNode* user = &g_user_manager.user_registry[i];
-        if (strcmp(user->username, name) == 0) {
+        if (kstrcmp(user->username, name) == 0) {
             if (user->is_locked_out) {
-                printf("[Login Error]: Account %s is disabled. Administrative reset switch verification required.\\n", name);
+                printk("[Login Error]: Account %s is disabled. Administrative reset switch verification required.\\n", name);
                 return false;
             }
             user->is_logged_in = true;
@@ -178,8 +178,9 @@ void sys_user_logout_session(uint32_t uid) {
         UserProfileNode* user = &g_user_manager.user_registry[i];
         if (user->uid == uid) {
             user->is_logged_in = false;
-            printf("[User Space Core]: Session for UID %d terminated and home directory encrypted.\\n", uid);
+            printk("[User Space Core]: Session for UID %d terminated and home directory encrypted.\\n", uid);
             break;
         }
     }
 }
+

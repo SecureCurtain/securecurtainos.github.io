@@ -185,3 +185,4 @@ static inline void *nubus_slot_addr(int slot)
 }
 
 #endif /* LINUX_NUBUS_H */
+

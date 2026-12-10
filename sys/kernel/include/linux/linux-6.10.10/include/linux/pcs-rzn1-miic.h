@@ -16,3 +16,4 @@ struct phylink_pcs *miic_create(struct device *dev, struct device_node *np);
 void miic_destroy(struct phylink_pcs *pcs);
 
 #endif /* __LINUX_PCS_MIIC_H */
+

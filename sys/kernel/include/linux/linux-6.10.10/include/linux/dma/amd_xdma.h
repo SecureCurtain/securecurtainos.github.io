@@ -14,3 +14,4 @@ void xdma_disable_user_irq(struct platform_device *pdev, u32 irq_num);
 int xdma_get_user_irq(struct platform_device *pdev, u32 user_irq_index);
 
 #endif /* _DMAENGINE_AMD_XDMA_H */
+

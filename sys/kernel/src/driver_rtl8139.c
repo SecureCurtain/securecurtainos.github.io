@@ -46,3 +46,4 @@ void register_rtl8139_driver_over_ipc(ipc_handle_t network_server_handle) {
     // Fire the package across to the abstract network server stack!
     ipc_send_message(network_server_handle, &msg);
 }
+

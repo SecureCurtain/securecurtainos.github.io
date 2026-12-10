@@ -2,3 +2,4 @@
 #define _TOOLS_PERF_LINUX_SCHED_CLOCK_H
 
 #endif  /* _TOOLS_PERF_LINUX_SCHED_CLOCK_H */
+

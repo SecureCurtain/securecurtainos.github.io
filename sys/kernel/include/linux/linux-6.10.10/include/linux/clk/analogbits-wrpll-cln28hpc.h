@@ -77,3 +77,4 @@ unsigned long wrpll_calc_output_rate(const struct wrpll_cfg *c,
 				     unsigned long parent_rate);
 
 #endif /* __LINUX_CLK_ANALOGBITS_WRPLL_CLN28HPC_H */
+

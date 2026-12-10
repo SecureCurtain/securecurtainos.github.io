@@ -683,3 +683,4 @@ static inline bool dma_fence_is_container(struct dma_fence *fence)
 }
 
 #endif /* __LINUX_DMA_FENCE_H */
+

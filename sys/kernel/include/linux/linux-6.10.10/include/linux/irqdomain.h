@@ -646,3 +646,4 @@ static inline struct irq_domain *irq_find_matching_fwnode(
 #endif /* !CONFIG_IRQ_DOMAIN */
 
 #endif /* _LINUX_IRQDOMAIN_H */
+

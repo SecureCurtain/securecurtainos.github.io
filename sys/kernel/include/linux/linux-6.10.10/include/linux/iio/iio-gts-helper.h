@@ -204,3 +204,4 @@ int iio_gts_avail_scales_for_time(struct iio_gts *gts, int time,
 				  const int **vals, int *type, int *length);
 
 #endif
+

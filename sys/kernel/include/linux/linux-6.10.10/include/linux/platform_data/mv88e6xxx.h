@@ -17,3 +17,4 @@ struct dsa_mv88e6xxx_pdata {
 };
 
 #endif
+

@@ -180,3 +180,4 @@ static inline struct icc_node_data *of_icc_get_from_provider(const struct of_pha
 #endif /* CONFIG_INTERCONNECT */
 
 #endif /* __LINUX_INTERCONNECT_PROVIDER_H */
+

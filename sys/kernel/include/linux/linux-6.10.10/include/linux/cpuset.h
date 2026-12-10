@@ -287,3 +287,4 @@ static inline bool read_mems_allowed_retry(unsigned int seq)
 #endif /* !CONFIG_CPUSETS */
 
 #endif /* _LINUX_CPUSET_H */
+

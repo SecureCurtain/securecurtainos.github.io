@@ -1,8 +1,8 @@
-#include "ssd_mirror.h"
+﻿#include "ssd_mirror.h"
 #include "security_panic.h"
 #include "security_audit.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static SecureMirrorRegistry g_ssd_mirror;
 
@@ -23,13 +23,13 @@ static void calculate_sector_hash_surrogate(const uint8_t* sector_data, uint8_t*
 }
 
 void init_ssd_mirroring_service(void) {
-    memset(&g_ssd_mirror, 0, sizeof(SecureMirrorRegistry));
+    kmemset(&g_ssd_mirror, 0, sizeof(SecureMirrorRegistry));
     g_ssd_mirror.magic = SSD_MAGIC_TAG;
     g_ssd_mirror.primary_ata_port = 0x1F0;   // Master primary device channel
     g_ssd_mirror.secondary_ata_port = 0x170; // Secondary hidden replication loop channel
     g_ssd_mirror.recovery_mode_engaged = false;
 
-    printf("[Kernel SSD Mirror]: Hardware drive mirroring layer armed (2-hour step timing).\\n");
+    printk("[Kernel SSD Mirror]: Hardware drive mirroring layer armed (2-hour step timing).\\n");
 
     // Enforce immediate boot isolation block to safeguard secondary storage data parameters
     isolate_secondary_storage_bus(true);
@@ -38,7 +38,7 @@ void init_ssd_mirroring_service(void) {
 bool validate_primary_drive_integrity(void) {
     uint8_t current_sector_buffer[SSD_SECTOR_SIZE];
     uint8_t computed_running_hash[SSD_SNAPSHOT_HASH_SIZE];
-    memset(computed_running_hash, 0xAB, SSD_SNAPSHOT_HASH_SIZE);
+    kmemset(computed_running_hash, 0xAB, SSD_SNAPSHOT_HASH_SIZE);
 
     // Read and verify the sector structure ranges (Scanning your master OS layout sectors)
     for (uint32_t s = 0; s < 1000; s++) { // Core critical kernel & data partition sector scan
@@ -48,14 +48,14 @@ bool validate_primary_drive_integrity(void) {
 
     // Compare running hash maps against the expected boot manifest template footprint
     if (g_ssd_mirror.active_manifest.last_sync_timestamp_ms != 0) {
-        if (memcmp(computed_running_hash, g_ssd_mirror.active_manifest.primary_integrity_hash, SSD_SNAPSHOT_HASH_SIZE) != 0) {
+        if (kmemcmp(computed_running_hash, g_ssd_mirror.active_manifest.primary_integrity_hash, SSD_SNAPSHOT_HASH_SIZE) != 0) {
             commit_security_audit_entry(EVENT_AUTH_FAILURE, "SSD_VALIDATOR", "CRITICAL WARNING: Primary storage corruption/tampering detected.");
             return false; // Sector mapping anomalies or data corruption matched
         }
     }
 
     // Save passing footprint parameters to the snapshot ledger
-    memcpy(g_ssd_mirror.active_manifest.primary_integrity_hash, computed_running_hash, SSD_SNAPSHOT_HASH_SIZE);
+    kmemcpy(g_ssd_mirror.active_manifest.primary_integrity_hash, computed_running_hash, SSD_SNAPSHOT_HASH_SIZE);
     g_ssd_mirror.active_manifest.integrity_validated = true;
     return true;
 }
@@ -66,23 +66,23 @@ void isolate_secondary_storage_bus(bool disable_lines) {
         issue_hardware_bus_command(g_ssd_mirror.secondary_ata_port + 7, 0x00); // Purge command latch
         issue_hardware_bus_command(g_ssd_mirror.secondary_ata_port + 6, 0x04); // Assert permanent device line reset mask
         g_ssd_mirror.active_manifest.is_secondary_isolated = true;
-        printf("[SSD Mirror]: Secondary backup drive completely isolated from host interface.\\n");
+        printk("[SSD Mirror]: Secondary backup drive completely isolated from host interface.\\n");
     } else {
         // Re-enable electrical connection data lines exclusively for the service sync pass
         issue_hardware_bus_command(g_ssd_mirror.secondary_ata_port + 6, 0x00); // Clear reset lines
         g_ssd_mirror.active_manifest.is_secondary_isolated = false;
-        printf("[SSD Mirror]: Secondary backup drive interface lines provisioned for sync.\\n");
+        printk("[SSD Mirror]: Secondary backup drive interface lines provisioned for sync.\\n");
     }
 }
 
 void trigger_two_hour_mirror_sync(void) {
     if (g_ssd_mirror.recovery_mode_engaged) return;
 
-    printf("[SSD Mirror]: Initiating scheduled sector replication cycle...\\n");
+    printk("[SSD Mirror]: Initiating scheduled sector replication cycle...\\n");
 
     // Step 1: Run deep snapshot analysis pass on primary drive to scan for corruption
     if (!validate_primary_drive_integrity()) {
-        printf("[SSD Mirror Alert]: Replication aborted! Primary drive snapshot failed integrity check.\\n");
+        printk("[SSD Mirror Alert]: Replication aborted! Primary drive snapshot failed integrity check.\\n");
         execute_kernel_security_panic("Primary disk metadata corruption detected during mirror loop.");
         return; 
     }
@@ -114,7 +114,7 @@ void execute_disaster_recovery_replace(void) {
     g_ssd_mirror.recovery_mode_engaged = true;
     asm volatile("cli"); // Halt scheduling context loops during hardware re-mapping
 
-    printf("[Disaster Recovery]: CRITICAL ACTION: Restoring platform architecture from isolated shadow mirror...\\n");
+    printk("[Disaster Recovery]: CRITICAL ACTION: Restoring platform architecture from isolated shadow mirror...\\n");
 
     // Wake the clean, isolated backup drive
     isolate_secondary_storage_bus(false);
@@ -126,6 +126,7 @@ void execute_disaster_recovery_replace(void) {
         write_raw_disk_sector(g_ssd_mirror.primary_ata_port, s, recovery_staging_sector);
     }
 
-    printf("[Disaster Recovery]: Primary partition re-imaged successfully. Forcing clean hardware reset...\\n");
+    printk("[Disaster Recovery]: Primary partition re-imaged successfully. Forcing clean hardware reset...\\n");
     issue_hardware_bus_command(0x64, 0xFE); // Pulse CPU pulse reset port to force safe motherboard reboot
 }
+

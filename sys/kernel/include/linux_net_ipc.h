@@ -1,9 +1,9 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
+#include "stdbool.h"
 
-// 🛡️ COPYLEFT LICENSE ISOLATION & IPC MAGIC IDENTIFIERS
+// ðŸ›¡ï¸ COPYLEFT LICENSE ISOLATION & IPC MAGIC IDENTIFIERS
 #define LINUX_NET_IPC_MAGIC        0x4E455450 // "NETP" Network IPC Protocol
 #define LINUX_NET_IPC_VERSION      0x0100     // Version 1.0
 

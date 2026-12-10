@@ -73,3 +73,4 @@ struct dma_fence *__dma_fence_unwrap_merge(unsigned int num_fences,
 	})
 
 #endif
+

@@ -136,3 +136,4 @@
 #undef FAN_ALL_OUTGOING_EVENTS
 
 #endif /* _LINUX_FANOTIFY_H */
+

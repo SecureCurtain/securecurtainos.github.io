@@ -58,3 +58,4 @@ static inline void capimsg_setu32(void *m, int off, __u32 val)
 #define	CAPIMSG_SETDATALEN(m, len)	capimsg_setu16(m, 16, len)
 
 #endif				/* __CAPIUTIL_H__ */
+

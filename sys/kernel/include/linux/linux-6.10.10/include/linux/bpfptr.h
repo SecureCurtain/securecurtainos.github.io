@@ -87,3 +87,4 @@ static inline long strncpy_from_bpfptr(char *dst, bpfptr_t src, size_t count)
 }
 
 #endif /* _LINUX_BPFPTR_H */
+

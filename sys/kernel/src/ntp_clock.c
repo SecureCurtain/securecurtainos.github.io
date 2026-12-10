@@ -1,4 +1,4 @@
-// =========================================================================
+﻿// =========================================================================
 // HIGH-PRECISION NTP DISCIPLINED CLOCK ENGINE IMPLEMENTATION
 // =========================================================================
 #include "ntp_clock.h"
@@ -6,7 +6,7 @@
 #include "sys_timer.h"
 #include "security_audit.h"
 #include "kstring.h"
-#include <stdio.h>
+
 
 static NtpClockDiscipliningRegistry g_clock;
 
@@ -52,8 +52,8 @@ void init_ntp_clock_disciplining_subsystem(void) {
     // Baseline fallback: 2026-08-23 03:36:00 UTC (1787456160000 ms)
     g_clock.disciplined_epoch_ms = 1787456160000ULL;
 
-    printf("[Kernel Clock]: High-Precision NTP Clock Disciplining Engine initialized with 5 server pools.\\n");
-    printf("[Kernel Clock]: Configured rate-limiting guard: 30-minute polite query intervals.\\n");
+    printk("[Kernel Clock]: High-Precision NTP Clock Disciplining Engine initialized with 5 server pools.\\n");
+    printk("[Kernel Clock]: Configured rate-limiting guard: 30-minute polite query intervals.\\n");
 }
 
 bool sys_ntp_construct_client_query(NtpPacket* out_packet, uint64_t current_tsc) {
@@ -129,7 +129,7 @@ bool sys_ntp_process_server_response(const NtpPacket* resp, size_t len, uint64_t
     ksnprintf(log_buf, sizeof(log_buf), "NTP Sync: Disciplined against %s (Stratum %u). Offset: %lld ms, RTT: %u ms",
               s->hostname, s->stratum, offset_ms, (uint32_t)rtt_ms);
     commit_security_audit_entry(0x0002, "NTP_CLOCK_DISCIPLINE", log_buf);
-    printf("[Kernel Clock]: %s\\n", log_buf);
+    printk("[Kernel Clock]: %s\\n", log_buf);
 
     return true;
 }
@@ -221,3 +221,4 @@ void sys_get_formatted_iso8601_utc(char* out_buf, size_t buf_size) {
 
     ksnprintf(out_buf, buf_size, "%u-%02u-%02uT%02u:%02u:%02u.%03uZ", y, m, d, hours, minutes, seconds, ms);
 }
+

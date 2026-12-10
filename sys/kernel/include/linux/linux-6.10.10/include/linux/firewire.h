@@ -539,3 +539,4 @@ void fw_iso_resource_manage(struct fw_card *card, int generation,
 extern struct workqueue_struct *fw_workqueue;
 
 #endif /* _LINUX_FIREWIRE_H */
+

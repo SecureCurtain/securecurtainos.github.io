@@ -32,3 +32,4 @@ struct lm8323_platform_data {
 };
 
 #endif /* __LINUX_LM8323_H */
+

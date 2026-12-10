@@ -129,3 +129,4 @@ static inline void gb_connection_set_data(struct gb_connection *connection,
 }
 
 #endif /* __CONNECTION_H */
+

@@ -1,6 +1,6 @@
-#include "../../kernel/include/installer_tool.h"
-#include <stdio.h>
-#include <stdbool.h>
+﻿#include "../../kernel/include/installer_tool.h"
+#include "kstring.h"
+#include "stdbool.h"
 
 #define INST_TERM_X 80
 #define INST_TERM_Y 80
@@ -38,3 +38,4 @@ void render_installer_terminal_wizard(void) {
     gfx_draw_filled_rect(INST_TERM_X + 24, INST_TERM_Y + 160, 180, 24, 0x227744);
     gfx_draw_string(INST_TERM_X + 36, INST_TERM_Y + 166, "[ DEPLOY ARCHITECTURE ]", 0xFFFFFF);
 }
+

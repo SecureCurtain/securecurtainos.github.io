@@ -341,3 +341,4 @@ static inline bool bpf_mprog_supported(enum bpf_prog_type type)
 	}
 }
 #endif /* __BPF_MPROG_H */
+

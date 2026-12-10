@@ -1,4 +1,4 @@
-#include <stdint.h>
+﻿#include "stdint.h"
 
 #define ERROR_SUCCESS 0
 
@@ -27,3 +27,4 @@ int __attribute__((stdcall)) GetUserNameW(uint16_t* lpBuffer, uint32_t* pcbBuffe
     *pcbBuffer = 5;
     return 1;
 }
+

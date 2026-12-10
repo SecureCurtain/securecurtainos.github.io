@@ -113,3 +113,4 @@ static __inline__ __be16 hdlc_type_trans(struct sk_buff *skb,
 }
 
 #endif /* __HDLC_H */
+

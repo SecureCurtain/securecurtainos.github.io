@@ -269,3 +269,4 @@ static inline int hte_get_clk_src_info(const struct hte_ts_desc *desc,
 #endif /* !CONFIG_HTE */
 
 #endif
+

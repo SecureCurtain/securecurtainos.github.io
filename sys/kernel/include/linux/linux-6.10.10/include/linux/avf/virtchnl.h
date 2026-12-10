@@ -1639,3 +1639,4 @@ virtchnl_vc_validate_vf_msg(struct virtchnl_version_info *ver, u32 v_opcode,
 	return 0;
 }
 #endif /* _VIRTCHNL_H_ */
+

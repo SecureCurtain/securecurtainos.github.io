@@ -14,3 +14,4 @@ struct lv5207lp_platform_data {
 };
 
 #endif
+

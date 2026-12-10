@@ -1,4 +1,4 @@
-/* SecureCurtain OS - Windows PE32+ (COFF / Portable Executable 64-bit) Header
+﻿/* SecureCurtain OS - Windows PE32+ (COFF / Portable Executable 64-bit) Header
  * Author: Jared Busby (jb7572)
  * Purpose: Windows Persona Dual-Execution Support
  * Target: x86_64 Long Mode
@@ -7,8 +7,8 @@
 #ifndef _SECURECURTAIN_PE_H
 #define _SECURECURTAIN_PE_H
 
-#include <stdint.h>
-#include <stddef.h>
+#include "stdint.h"
+#include "stddef.h"
 
 #define IMAGE_DOS_SIGNATURE                0x5A4D      // "MZ"
 #define IMAGE_NT_SIGNATURE                 0x00004550  // "PE\0\0"
@@ -158,3 +158,4 @@ typedef struct {
 #define IMAGE_ORDINAL_FLAG64 0x8000000000000000ULL
 
 #endif /* _SECURECURTAIN_PE_H */
+

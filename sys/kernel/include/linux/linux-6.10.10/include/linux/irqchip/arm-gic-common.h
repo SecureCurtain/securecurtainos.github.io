@@ -21,3 +21,4 @@ int gicv2m_init(struct fwnode_handle *parent_handle,
 		struct irq_domain *parent);
 
 #endif /* __LINUX_IRQCHIP_ARM_GIC_COMMON_H */
+

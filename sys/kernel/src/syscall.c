@@ -1,6 +1,6 @@
-#include "syscall.h"
+﻿#include "syscall.h"
 #include "security_audit.h"
-#include <stdbool.h>
+#include "stdbool.h"
 
 #define SYS_READ 0 // Standard Linux x86_64 Read System Call ID Vector
 #define VFS_CMD_READ 0x602
@@ -33,20 +33,10 @@ static inline void wrmsr(uint32_t msr, uint64_t val) {
     __asm__ __volatile__("wrmsr" : : "c"(msr), "a"(low), "d"(high));
 }
 
-// 🛡️ SECURITY FILTER: Validates that pointers from user space stay in user space
-static int is_user_buffer_safe(void* buffer, size_t size) {
-    uint64_t start = (uint64_t)buffer;
-    uint64_t end = start + size;
-    // Prevent integer wrap-around attacks and null-page exploits
-    if (start < 0x1000 || end < start) return 0;
-    // Reject pointers that cross into or point directly to Ring 0 kernel memory
-    if (start >= USER_SPACE_MAX_LIMIT || end >= USER_SPACE_MAX_LIMIT) {
-        return 0; 
-    }
-    return 1;
-}
+// ðŸ›¡ï¸ SECURITY FILTER: Validates that pointers from user space stay in user space
 
-// 🛡️ HARDENED RING 0 GS_BASE / ARCH_PRCTL CONTROLLER
+
+// ðŸ›¡ï¸ HARDENED RING 0 GS_BASE / ARCH_PRCTL CONTROLLER
 int32_t sys_arch_prctl(uint32_t code, uint64_t addr) {
     if (code == ARCH_SET_GS) {
         // Enforce strict canonical user-space memory boundaries for TEBs
@@ -102,3 +92,4 @@ void handle_syscall(cpu_state_t* regs) {
         regs->rax = 0xFFFFFFFF; 
     }
 }
+

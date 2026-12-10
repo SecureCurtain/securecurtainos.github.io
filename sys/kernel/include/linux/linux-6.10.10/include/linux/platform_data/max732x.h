@@ -9,3 +9,4 @@ struct max732x_platform_data {
 	unsigned	gpio_base;
 };
 #endif /* __LINUX_I2C_MAX732X_H */
+

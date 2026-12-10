@@ -75,3 +75,4 @@ static inline int imx_sc_pm_cpu_start(struct imx_sc_ipc *ipc, u32 resource,
 }
 #endif
 #endif /* _SC_MISC_API_H */
+

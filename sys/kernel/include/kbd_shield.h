@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define KBD_SHIELD_MAGIC_TAG  0x4B424453 // "KBDS" tracking token
 #define KBD_DATA_PORT         0x60
@@ -21,3 +21,4 @@ typedef struct {
 void init_hardware_keyboard_shield(void);
 uint8_t sys_kbd_shield_intercept_isr_scancode(void);
 char sys_kbd_translate_scancode_to_ascii(uint8_t scancode);
+

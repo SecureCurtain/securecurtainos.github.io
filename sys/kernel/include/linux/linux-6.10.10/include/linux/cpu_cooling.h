@@ -71,3 +71,4 @@ static inline void cpuidle_cooling_register(struct cpuidle_driver *drv)
 #endif /* CONFIG_CPU_IDLE_THERMAL */
 
 #endif /* __CPU_COOLING_H__ */
+

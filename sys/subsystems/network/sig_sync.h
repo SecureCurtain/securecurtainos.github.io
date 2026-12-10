@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define SIG_SYNC_MAGIC_TAG   0x53535943 // "SSYC" binary tracking token
 #define SYNC_MAX_URL_LEN     128
@@ -33,3 +33,4 @@ void init_automated_policy_synchronizer(void);
 void run_policy_synchronizer_daemon_loop(void);
 bool execute_mbedtls_feed_fetch(uint32_t feed_idx);
 void sys_parse_and_inject_to_kernel(uint8_t type, const char* raw_buffer, uint32_t len);
+

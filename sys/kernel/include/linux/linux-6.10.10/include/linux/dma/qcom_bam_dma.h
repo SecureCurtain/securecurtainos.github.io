@@ -69,3 +69,4 @@ bam_prep_ce(struct bam_cmd_element *bam_ce, u32 addr,
 	bam_prep_ce_le32(bam_ce, addr, cmd, cpu_to_le32(data));
 }
 #endif
+

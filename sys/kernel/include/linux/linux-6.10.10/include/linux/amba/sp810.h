@@ -60,3 +60,4 @@ static inline void sysctl_soft_reset(void __iomem *base)
 }
 
 #endif /* __AMBA_SP810_H */
+

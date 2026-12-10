@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define POWER_FAULT_MAGIC_TAG  0x50575246 // "PWRF" binary tracking tag
 

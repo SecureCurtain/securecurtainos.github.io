@@ -30,3 +30,4 @@ struct ep93xx_keypad_platform_data {
 #define EP93XX_MATRIX_COLS		(8)
 
 #endif	/* __KEYPAD_EP93XX_H */
+

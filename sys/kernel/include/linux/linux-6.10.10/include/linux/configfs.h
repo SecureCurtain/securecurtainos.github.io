@@ -268,3 +268,4 @@ static inline void configfs_undepend_item_unlocked(struct config_item *target)
 }
 
 #endif /* _CONFIGFS_H_ */
+

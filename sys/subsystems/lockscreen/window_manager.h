@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define WM_MAGIC_TAG         0x574D4752 // "WMGR" binary tracking token
 #define WM_MAX_WINDOWS       8
@@ -34,3 +34,4 @@ void render_desktop_window_decorations(void);
 void process_window_manager_mouse_down(uint32_t mx, uint32_t my);
 void process_window_manager_mouse_move(uint32_t mx, uint32_t my);
 void process_window_manager_mouse_up(void);
+

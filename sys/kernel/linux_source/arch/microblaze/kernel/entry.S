@@ -1309,3 +1309,4 @@ microblaze_trap_handlers:
 	.word ret_from_trap; .word TRAP_return     ; .word type_SYSCALL_PREEMPT
 	/* End of table */
 	.word 0               ; .word 0               ; .word 0
+

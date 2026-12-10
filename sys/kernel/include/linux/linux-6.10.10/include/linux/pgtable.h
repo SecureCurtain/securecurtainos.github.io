@@ -1957,3 +1957,4 @@ pgprot_t vm_get_page_prot(unsigned long vm_flags)			\
 EXPORT_SYMBOL(vm_get_page_prot);
 
 #endif /* _LINUX_PGTABLE_H */
+

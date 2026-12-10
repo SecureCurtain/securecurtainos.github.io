@@ -1358,3 +1358,4 @@ cpumap_print_list_to_buf(char *buf, const struct cpumask *mask,
 #define CPULIST_FILE_MAX_BYTES  (((NR_CPUS * 7)/2 > PAGE_SIZE) ? (NR_CPUS * 7)/2 : PAGE_SIZE)
 
 #endif /* __LINUX_CPUMASK_H */
+

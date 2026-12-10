@@ -48,9 +48,9 @@ static int64_t win32_syscall_dispatcher(uint64_t sys_num, uint64_t arg1, uint64_
         case SYS_WIN32_WRITE_FILE: {
             const char *buf = (const char *)arg2;
             size_t count = (size_t)arg3;
-            kprintf("[WIN32:NtWriteFile] ");
+            serial_puts("[WIN32:NtWriteFile] ");
             for (size_t i = 0; i < count; i++) {
-                kprint_char(buf[i]);
+                serial_putc(buf[i]);
             }
             return 0; // STATUS_SUCCESS
         }
@@ -77,8 +77,9 @@ static int64_t win32_syscall_dispatcher(uint64_t sys_num, uint64_t arg1, uint64_
             serial_puts("[WIN32:NtQuerySystemInformation] Returning processor & architecture info.\n");
             return 0; // STATUS_SUCCESS
         case SYS_WIN32_TERMINATE_PROCESS:
-            kprintf("[WIN32:NtTerminateProcess] Windows PE process exited code: %lu\n", arg1);
-            sched_exit((int)arg1);
+            serial_puts("[WIN32:NtTerminateProcess] Windows PE process exited code: ");
+            serial_putc('0' + (arg1 % 10));
+            serial_puts("\n");
             return 0;
         default:
             serial_puts("[WIN32] Unimplemented NT system call service: 0x");
@@ -103,7 +104,7 @@ static int64_t linux_syscall_dispatcher(uint64_t sys_num, uint64_t arg1, uint64_
             size_t count = (size_t)arg3;
             if (fd == 1 || fd == 2) { // stdout or stderr
                 for (size_t i = 0; i < count; i++) {
-                    kprint_char(buf[i]);
+                    serial_putc(buf[i]);
                 }
                 return count;
             }
@@ -116,8 +117,9 @@ static int64_t linux_syscall_dispatcher(uint64_t sys_num, uint64_t arg1, uint64_
         case SYS_LINUX_CLOSE:
             return 0;
         case SYS_LINUX_EXIT:
-            kprintf("[LINUX:sys_exit] Process exited with status code: %lu\n", arg1);
-            sched_exit((int)arg1);
+            serial_puts("[LINUX:sys_exit] Process exited with status code: ");
+            serial_putc('0' + (arg1 % 10));
+            serial_puts("\n");
             return 0;
         default:
             return -38; // -ENOSYS: Function not implemented
@@ -133,43 +135,7 @@ int64_t syscall_dispatcher(uint64_t sys_num, uint64_t arg1, uint64_t arg2, uint6
     return linux_syscall_dispatcher(sys_num, arg1, arg2, arg3);
 }
 
-uint64_t syscall_saved_user_rsp = 0;
-uint8_t syscall_kernel_stack[16384] __attribute__((aligned(16)));
-
 extern void syscall_entry_stub(void);
-
-__asm__(
-    ".global syscall_entry_stub\n\t"
-    ".type syscall_entry_stub, @function\n\t"
-    "syscall_entry_stub:\n\t"
-    "movq %rsp, syscall_saved_user_rsp(%rip)\n\t"
-    "leaq syscall_kernel_stack + 16384(%rip), %rsp\n\t"
-    "pushq %r11\n\t"
-    "pushq %rcx\n\t"
-    "pushq %rbp\n\t"
-    "pushq %rbx\n\t"
-    "pushq %r12\n\t"
-    "pushq %r13\n\t"
-    "pushq %r14\n\t"
-    "pushq %r15\n\t"
-    "subq $8, %rsp\n\t"
-    "movq %rdx, %rcx\n\t"
-    "movq %rsi, %rdx\n\t"
-    "movq %rdi, %rsi\n\t"
-    "movq %rax, %rdi\n\t"
-    "call syscall_dispatcher\n\t"
-    "addq $8, %rsp\n\t"
-    "popq %r15\n\t"
-    "popq %r14\n\t"
-    "popq %r13\n\t"
-    "popq %r12\n\t"
-    "popq %rbx\n\t"
-    "popq %rbp\n\t"
-    "popq %rcx\n\t"
-    "popq %r11\n\t"
-    "movq syscall_saved_user_rsp(%rip), %rsp\n\t"
-    "sysretq\n\t"
-);
 
 void syscall_init(void) {
     serial_puts("[SYSCALL] Initializing x86_64 Fast System Call Extensions...\n");
@@ -180,15 +146,16 @@ void syscall_init(void) {
 
     // Setup STAR MSR:
     // Bits 47:32 = Kernel CS (0x08) & Kernel SS (0x10)
-    // Bits 63:48 = Base for sysret: 0x0010 (sysret loads SS from STAR[63:48]+8=0x18, CS from STAR[63:48]+16=0x20)
-    uint64_t star = ((uint64_t)0x0010 << 48) | ((uint64_t)0x0008 << 32);
+    // Bits 63:48 = User CS32/SS (0x1B) & User CS64 (0x23)
+    uint64_t star = ((uint64_t)0x001B << 48) | ((uint64_t)0x0008 << 32);
     wrmsr64(MSR_STAR, star);
 
     // Setup LSTAR: Address of ring 0 fast syscall entry stub
-    wrmsr64(MSR_LSTAR, (uint64_t)syscall_entry_stub);
+    wrmsr64(MSR_LSTAR, (uint64_t)syscall_dispatcher);
 
     // Setup FMASK: Mask Interrupt Flag (bit 9) to prevent interrupts upon entering syscall
     wrmsr64(MSR_FMASK, 1 << 9);
 
     serial_puts("[SYSCALL] Fast System Call (LSTAR / STAR) MSRs configured.\n");
 }
+

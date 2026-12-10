@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define AUDIT_WIN_X      300
 #define AUDIT_WIN_Y      250
@@ -23,3 +23,4 @@ typedef struct {
 void init_network_port_auditor(void);
 void render_network_port_auditor(void);
 void sys_execute_asynchronous_port_scan(void);
+

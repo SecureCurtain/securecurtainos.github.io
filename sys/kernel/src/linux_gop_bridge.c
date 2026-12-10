@@ -1,9 +1,9 @@
-#include "linux_gop_bridge.h"
+﻿#include "linux_gop_bridge.h"
 #include "gop_mux.h"
 #include "sandbox.h"
 #include "security_audit.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static LinuxGopBridgeRegistry g_linux_gop_bridge;
 
@@ -11,21 +11,21 @@ extern uint32_t sys_scale_coordinate_value(uint32_t native_value);
 extern bool     sys_gop_blit_pixel_stream(uint32_t aperture_id, uint32_t pid, uint32_t local_x, uint32_t local_y, uint32_t pixel_color);
 
 void init_linux_gop_bridge_subsystem(void) {
-    memset(&g_linux_gop_bridge, 0, sizeof(LinuxGopBridgeRegistry));
+    kmemset(&g_linux_gop_bridge, 0, sizeof(LinuxGopBridgeRegistry));
     g_linux_gop_bridge.magic = LINUX_GOP_MAGIC_TAG;
     g_linux_gop_bridge.is_wayland_server_bound = false;
     g_linux_gop_bridge.active_desktop_enclave_pid = 0;
     
-    printf("[Linux GOP Bridge]: SecureCurtain Native Desktop compatibility environment operational.\\n");
+    printk("[Linux GOP Bridge]: SecureCurtain Native Desktop compatibility environment operational.\\n");
 }
 
 int32_t sys_intercept_linux_open_call(uint32_t pid, const char* path_string) {
     // Intercept when the KDE KWin desktop manager looks for standard Linux GPU devices
-    if (strcmp(path_string, "/dev/dri/card0") == 0 || strcmp(path_string, "/dev/dri/renderD128") == 0) {
+    if (kstrcmp(path_string, "/dev/dri/card0") == 0 || kstrcmp(path_string, "/dev/dri/renderD128") == 0) {
         g_linux_gop_bridge.active_desktop_enclave_pid = pid;
         g_linux_gop_bridge.is_wayland_server_bound = true;
         
-        printf("[Linux Bridge]: Intercepted KDE KWin graphics initialization on path -> %s\\n", path_string);
+        printk("[Linux Bridge]: Intercepted KDE KWin graphics initialization on path -> %s\\n", path_string);
         return VIRTUAL_DRI_FD; // Return our localized virtual file descriptor slot
     }
     return -1; // Fallback to standard VFS file mappings
@@ -51,7 +51,7 @@ int32_t sys_intercept_linux_ioctl_call(uint32_t pid, int32_t fd, uint32_t reques
         dumb_buffer_args->handle = 1;    // Allocated virtual graphics buffer identifier handle
         dumb_buffer_args->offset = 0;
         
-        printf("[Linux Bridge]: Allocated virtual 32-bit graphics dumb buffer for native desktop compositor.\\n");
+        printk("[Linux Bridge]: Allocated virtual 32-bit graphics dumb buffer for native desktop compositor.\\n");
         commit_security_audit_entry(0x0002, "LINUX_GOP_BRIDGE", "SecureCurtain Native Desktop: Graphics dumb buffer allocated successfully via translated Linux IOCTL.");
         return 0; // Success code returned straight to KWin
     }
@@ -78,3 +78,4 @@ void sys_linux_gop_bridge_flush_framebuffer(const uint32_t* desktop_software_fra
         }
     }
 }
+

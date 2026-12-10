@@ -11,3 +11,4 @@ struct sgi_w1_platform_data {
 };
 
 #endif /* PLATFORM_DATA_SGI_W1_H */
+

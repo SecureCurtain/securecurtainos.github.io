@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define NET_AUTH_MAGIC_TAG    0x4E415448 // "NATH" binary tracking tag
 #define MAX_TICKET_SIZE       1024

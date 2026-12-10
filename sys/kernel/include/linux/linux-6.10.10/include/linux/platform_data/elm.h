@@ -53,3 +53,4 @@ static inline int elm_config(struct device *dev, enum bch_ecc bch_type,
 #endif /* CONFIG_MTD_NAND_OMAP_BCH */
 
 #endif /* __ELM_H */
+

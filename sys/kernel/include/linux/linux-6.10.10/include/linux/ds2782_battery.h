@@ -7,3 +7,4 @@ struct ds278x_platform_data {
 };
 
 #endif
+

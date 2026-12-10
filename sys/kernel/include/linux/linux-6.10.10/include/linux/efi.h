@@ -1367,3 +1367,4 @@ void efivars_generic_ops_register(void);
 void efivars_generic_ops_unregister(void);
 
 #endif /* _LINUX_EFI_H */
+

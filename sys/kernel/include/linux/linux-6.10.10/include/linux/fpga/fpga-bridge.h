@@ -90,3 +90,4 @@ __fpga_bridge_register(struct device *parent, const char *name,
 void fpga_bridge_unregister(struct fpga_bridge *br);
 
 #endif /* _LINUX_FPGA_BRIDGE_H */
+

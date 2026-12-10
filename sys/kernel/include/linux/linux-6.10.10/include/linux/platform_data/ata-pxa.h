@@ -18,3 +18,4 @@ struct pata_pxa_pdata {
 };
 
 #endif	/* __MACH_PATA_PXA_H__ */
+

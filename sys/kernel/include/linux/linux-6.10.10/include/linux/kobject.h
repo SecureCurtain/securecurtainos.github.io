@@ -220,3 +220,4 @@ __printf(2, 3)
 int add_uevent_var(struct kobj_uevent_env *env, const char *format, ...);
 
 #endif /* _KOBJECT_H_ */
+

@@ -129,3 +129,4 @@ static inline void component_match_add(struct device *parent,
 }
 
 #endif
+

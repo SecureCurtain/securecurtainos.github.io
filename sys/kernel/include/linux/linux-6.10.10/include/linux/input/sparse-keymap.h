@@ -57,3 +57,4 @@ bool sparse_keymap_report_event(struct input_dev *dev, unsigned int code,
 				unsigned int value, bool autorelease);
 
 #endif /* _SPARSE_KEYMAP_H */
+

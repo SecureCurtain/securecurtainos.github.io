@@ -1,19 +1,13 @@
-#include "../apps/net_panel_gui.c"
+﻿#include "../apps/net_panel_gui.h"
 #include "../apps/user_admin_panel.h"
 #include "../apps/sys_monitor_gui.h"
 #include "config_panel.h"
 #include "lock_screen.h"
-#include <stdint.h>
-#include <stdio.h>
-#include <stdbool.h>
-
-typedef struct {
-    uint32_t minutes_to_lock;
-    uint32_t minutes_to_sleep;
-    uint32_t minutes_to_hybrid;
-    uint32_t minutes_to_hibernate;
-    uint32_t minutes_to_poweroff;
-} PowerConfig;
+#include "stdint.h"
+extern void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color);
+extern void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t color);
+#include "kstring.h"
+#include "stdbool.h"
 
 extern PowerConfig g_pm_settings;
 extern void lock_system_display(void);
@@ -37,7 +31,7 @@ void handle_config_panel_adjustments(uint32_t target_setting_id, uint32_t new_ti
         case 3: g_pm_settings.minutes_to_hibernate = new_timeout_value; break;
         case 4: g_pm_settings.minutes_to_poweroff = new_timeout_value; break;
     }
-    printf("[Power Panel Config]: Configuration Node adjusted (ID: %d -> %d Min)\\n", target_setting_id, new_timeout_value);
+    printk("[Power Panel Config]: Configuration Node adjusted (ID: %d -> %d Min)\\n", target_setting_id, new_timeout_value);
 }
 
 void process_panel_action_buttons(uint32_t action_id) {
@@ -86,7 +80,7 @@ void render_config_panel_gui_frame(void) {
         uint32_t handle_offset = (current_values[i] > 120) ? 120 : current_values[i];
         gfx_draw_filled_rect(wx + 280 + handle_offset, start_y + (i * 36) - 2, 8, 12, 0x4A90E2);
         char val_buf[32];
-        snprintf(val_buf, sizeof(val_buf), "%d Mins", current_values[i]);
+        ksnprintf(val_buf, sizeof(val_buf), "%d Mins", current_values[i]);
         gfx_draw_string(wx + 415, start_y + (i * 36), val_buf, 0x00FF00);
     }
 
@@ -139,17 +133,17 @@ static int32_t g_active_slider_id = -1;
 
 void process_dashboard_panel_menu_clicks(uint32_t mx, uint32_t my) {
     if (mx >= wx + 20 && mx <= wx + 160 && my >= wy + 300 && my <= wy + 324) {
-        printf("[Dashboard Router]: Invoking network configuration profile overlay view.\\n");
+        printk("[Dashboard Router]: Invoking network configuration profile overlay view.\\n");
         g_is_network_panel_visible = !g_is_network_panel_visible;
         request_ui_composition_refresh();
     }
     if (mx >= wx + 180 && mx <= wx + 320 && my >= wy + 300 && my <= wy + 324) {
-        printf("[Dashboard Router]: Invoking master administrative user management cockpit overlay view.\\n");
+        printk("[Dashboard Router]: Invoking master administrative user management cockpit overlay view.\\n");
         g_is_user_mgmt_panel_visible = !g_is_user_mgmt_panel_visible;
         request_ui_composition_refresh();
     }
     if (mx >= wx + 340 && mx <= wx + 500 && my >= wy + 300 && my <= wy + 324) {
-        printf("[Dashboard Router]: Initializing oversized whole-system diagnostic telemetry suite window.\\n");
+        printk("[Dashboard Router]: Initializing oversized whole-system diagnostic telemetry suite window.\\n");
         g_is_telemetry_monitor_visible = !g_is_telemetry_monitor_visible;
         request_ui_composition_refresh();
     }
@@ -225,3 +219,4 @@ void process_config_panel_mouse(uint32_t message_type, uint32_t mouse_x, uint32_
         g_active_slider_id = -1;
     }
 }
+

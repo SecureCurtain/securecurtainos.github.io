@@ -1,6 +1,6 @@
-#include "pci.h"
+﻿#include "pci.h"
 #include "ipc.h"
-#include <string.h>
+#include "kstring.h"
 
 // Forward declaration
 static void local_scan_pcie_bus(uint64_t ecam_base_vaddr);
@@ -16,14 +16,14 @@ static size_t              g_pci_device_count = 0;
 extern void print_string(const char* str, int row);
 
 void init_pci_manager(void) {
-    memset(g_pci_device_table, 0, sizeof(g_pci_device_table));
+    kmemset(g_pci_device_table, 0, sizeof(g_pci_device_table));
     g_pci_device_count = 0;
 
     print_string("[OK] Sandboxed PCI Bus Manager: ECAM Hardware Register Discovery Online.", 27);
 }
 
 /**
- * 🛡️ HARDENED ECAM HARDWARE SCANNER CORE
+ * ðŸ›¡ï¸ HARDENED ECAM HARDWARE SCANNER CORE
  * Loops through the computed physical matrix offsets to safely probe individual device headers.
  * Executing this memory-mapped hardware discovery loop inside user space shields Ring 0.
  */
@@ -33,7 +33,7 @@ static void local_scan_pcie_bus(uint64_t ecam_base_vaddr) {
         for (uint32_t device = 0; device < PCI_MAX_DEVICES; device++) {
             for (uint32_t function = 0; function < PCI_MAX_FUNCTIONS; function++) {
                 
-                // 2. 🛡️ SECURITY FIXED: Overflow-Resilient Pointer Arithmetic Matrix Formula
+                // 2. ðŸ›¡ï¸ SECURITY FIXED: Overflow-Resilient Pointer Arithmetic Matrix Formula
                 // Computes the absolute target memory-mapped register address for the current device slot
                 uint64_t device_offset = ((bus << 20) | (device << 15) | (function << 12));
                 uintptr_t target_reg_vaddr = (uintptr_t)(ecam_base_vaddr + device_offset);
@@ -48,7 +48,7 @@ static void local_scan_pcie_bus(uint64_t ecam_base_vaddr) {
                     continue;
                 }
 
-                // 3. 🛡️ ALLOCATION OVERFLOW PROTECTION BOUNDARY
+                // 3. ðŸ›¡ï¸ ALLOCATION OVERFLOW PROTECTION BOUNDARY
                 if (g_pci_device_count >= MAX_TRACKED_PCI_DEVICES) {
                     print_string("[WARN] PCI device allocation capacity full. Dropping remainder.", 28);
                     return;
@@ -82,13 +82,13 @@ static void local_scan_pcie_bus(uint64_t ecam_base_vaddr) {
 int handle_pci_manager_message(const ipc_message_t* msg, ipc_message_t* out_response) {
     if (!msg || !out_response) return -1;
 
-    memset(out_response, 0, sizeof(ipc_message_t));
+    kmemset(out_response, 0, sizeof(ipc_message_t));
     out_response->message_type = msg->message_type;
     out_response->payload_length = sizeof(int32_t);
     int32_t* return_status = (int32_t*)out_response->payload;
 
     // --------------------------------------------------------------------------
-    // 🛡️ INTERCEPT ROUTE: AUTHORIZED AUTOMATED BUS DISCOVERY SCAN
+    // ðŸ›¡ï¸ INTERCEPT ROUTE: AUTHORIZED AUTOMATED BUS DISCOVERY SCAN
     // --------------------------------------------------------------------------
     if (msg->message_type == PCI_CMD_SCAN_BUS) {
         // Enforce absolute identity validation checks via Sender PID.
@@ -104,7 +104,7 @@ int handle_pci_manager_message(const ipc_message_t* msg, ipc_message_t* out_resp
         
         out_response->payload_length = sizeof(int32_t) + (g_pci_device_count * sizeof(pci_device_record_t));
         uint8_t* table_dest = out_response->payload + sizeof(int32_t);
-        memcpy(table_dest, g_pci_device_table, g_pci_device_count * sizeof(pci_device_record_t));
+        kmemcpy(table_dest, g_pci_device_table, g_pci_device_count * sizeof(pci_device_record_t));
 
         *return_status = 0; // Success
         return 0;
@@ -112,3 +112,4 @@ int handle_pci_manager_message(const ipc_message_t* msg, ipc_message_t* out_resp
 
     return -1;
 }
+

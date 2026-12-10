@@ -36,3 +36,4 @@ struct mcf_edma_platform_data {
 };
 
 #endif /* __LINUX_PLATFORM_DATA_MCF_EDMA_H__ */
+

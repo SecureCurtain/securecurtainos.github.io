@@ -275,3 +275,4 @@ static inline ktime_t cros_ec_get_time_ns(void)
 }
 
 #endif /* __LINUX_CROS_EC_PROTO_H */
+

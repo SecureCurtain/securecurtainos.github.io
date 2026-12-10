@@ -335,3 +335,4 @@ void net_dim(struct dim *dim, struct dim_sample end_sample);
 void rdma_dim(struct dim *dim, u64 completions);
 
 #endif /* DIM_H */
+

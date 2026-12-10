@@ -281,3 +281,4 @@ static inline void *bvec_virt(struct bio_vec *bvec)
 }
 
 #endif /* __LINUX_BVEC_H */
+

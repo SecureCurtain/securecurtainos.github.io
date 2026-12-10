@@ -28,3 +28,4 @@ struct mcs_platform_data {
 };
 
 #endif	/* __LINUX_MCS_H */
+

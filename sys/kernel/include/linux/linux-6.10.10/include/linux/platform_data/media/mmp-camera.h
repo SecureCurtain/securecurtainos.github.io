@@ -23,3 +23,4 @@ struct mmp_camera_platform_data {
 	int lane;		/* ccic used lane number; 0 means DVP mode */
 	int lane_clk;
 };
+

@@ -9,3 +9,4 @@
 #include <asm-generic/seccomp.h>
 
 #endif	/* _ASM_MICROBLAZE_SECCOMP_H */
+

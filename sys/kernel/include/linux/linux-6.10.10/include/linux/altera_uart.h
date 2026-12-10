@@ -14,3 +14,4 @@ struct altera_uart_platform_uart {
 };
 
 #endif /* __ALTUART_H */
+

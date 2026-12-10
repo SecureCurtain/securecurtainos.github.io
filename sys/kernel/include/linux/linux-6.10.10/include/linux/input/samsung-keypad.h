@@ -37,3 +37,4 @@ struct samsung_keypad_platdata {
 };
 
 #endif /* __SAMSUNG_KEYPAD_H */
+

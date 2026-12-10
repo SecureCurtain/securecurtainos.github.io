@@ -82,3 +82,4 @@ static inline int request_ihex_firmware(const struct firmware **fw,
 	return 0;
 }
 #endif /* __LINUX_IHEX_H__ */
+

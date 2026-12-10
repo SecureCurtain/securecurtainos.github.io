@@ -1,13 +1,13 @@
-// =========================================================================
+﻿// =========================================================================
 // ZERO-COPY NVMe PCIe DIRECT MEMORY ACCESS DRIVER IMPLEMENTATION
 // =========================================================================
 #include "nvme_direct.h"
 #include "security_panic.h"
 #include "security_audit.h"
 #include "kstring.h"
-#include <stdio.h>
 
-static NvmeControllerRegistry g_nvme;
+
+static NvmeDirectControllerRegistry g_nvme;
 
 // 4096-byte aligned Submission & Completion Queue memory rings in Ring 0 RAM
 static NvmeSubmissionQueueEntry g_nvme_sq[NVME_MAX_QUEUE_DEPTH] __attribute__((aligned(4096)));
@@ -40,7 +40,7 @@ static inline void nvme_write64(uint32_t offset, uint64_t val) {
 }
 
 void init_nvme_direct_dma_driver(void) {
-    kmemset(&g_nvme, 0, sizeof(NvmeControllerRegistry));
+    kmemset(&g_nvme, 0, sizeof(NvmeDirectControllerRegistry));
     g_nvme.magic = NVME_MAGIC_TAG;
     g_nvme.bar0_mmio_base = 0xFEB00000; // Standard PCIe NVMe BAR0 MMIO map location
     g_nvme.cq_phase_bit = 1;
@@ -51,7 +51,7 @@ void init_nvme_direct_dma_driver(void) {
 
     // Reset and initialize queues
     g_nvme.controller_ready = true;
-    printf("[Kernel NVMe]: PCIe Gen4 NVMe Direct Zero-Copy DMA Driver armed.\\n");
+    printk("[Kernel NVMe]: PCIe Gen4 NVMe Direct Zero-Copy DMA Driver armed.\\n");
 }
 
 bool sys_nvme_read_blocks_dma(uint64_t start_lba, uint16_t block_count, void* dest_physical_addr) {
@@ -103,3 +103,4 @@ bool sys_nvme_write_blocks_dma(uint64_t start_lba, uint16_t block_count, const v
 bool sys_nvme_is_ready(void) {
     return g_nvme.controller_ready;
 }
+

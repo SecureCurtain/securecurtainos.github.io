@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define RBAC_MAGIC_TAG       0x52424143 // "RBAC" binary tracking tag
 #define MAX_ROLES_REGISTERED 8

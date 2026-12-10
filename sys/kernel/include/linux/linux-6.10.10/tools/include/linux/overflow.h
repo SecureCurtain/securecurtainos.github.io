@@ -142,3 +142,4 @@ static inline __must_check size_t __ab_c_size(size_t n, size_t size, size_t c)
 		    sizeof(*(p)))
 
 #endif /* __LINUX_OVERFLOW_H */
+

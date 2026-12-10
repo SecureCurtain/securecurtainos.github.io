@@ -18,3 +18,4 @@ int pds_client_adminq_cmd(struct pds_auxiliary_dev *padev,
 			  union pds_core_adminq_comp *resp,
 			  u64 flags);
 #endif /* _PDSC_AUXBUS_H_ */
+

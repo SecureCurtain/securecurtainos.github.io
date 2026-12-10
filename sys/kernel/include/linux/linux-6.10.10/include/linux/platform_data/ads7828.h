@@ -24,3 +24,4 @@ struct ads7828_platform_data {
 };
 
 #endif /* _PDATA_ADS7828_H */
+

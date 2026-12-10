@@ -155,20 +155,11 @@ static struct load_result load_elf64(const uint8_t *data, size_t size) {
             uint8_t *frame_virt = (uint8_t *)(KERNEL_VIRTUAL_BASE + phys);
             for (size_t b = 0; b < PAGE_SIZE; b++) frame_virt[b] = 0;
 
-            uint64_t seg_start = vaddr;
-            uint64_t seg_end = vaddr + filesz;
-            uint64_t page_start_addr = p;
-            uint64_t page_end_addr = p + PAGE_SIZE;
-
-            uint64_t intersect_start = (seg_start > page_start_addr) ? seg_start : page_start_addr;
-            uint64_t intersect_end = (seg_end < page_end_addr) ? seg_end : page_end_addr;
-
-            if (intersect_start < intersect_end) {
-                size_t copy_len = intersect_end - intersect_start;
-                size_t dest_offset = intersect_start - page_start_addr;
-                size_t src_offset = offset + (intersect_start - seg_start);
+            if (p >= vaddr && (p - vaddr) < filesz) {
+                size_t copy_off = p - vaddr;
+                size_t copy_len = (filesz - copy_off < PAGE_SIZE) ? (filesz - copy_off) : PAGE_SIZE;
                 for (size_t b = 0; b < copy_len; b++) {
-                    frame_virt[dest_offset + b] = data[src_offset + b];
+                    frame_virt[b] = data[offset + copy_off + b];
                 }
             }
         }
@@ -260,21 +251,12 @@ static struct load_result load_pe32plus(const uint8_t *data, size_t size) {
             uint8_t *frame_virt = (uint8_t *)(KERNEL_VIRTUAL_BASE + phys);
             for (size_t b = 0; b < PAGE_SIZE; b++) frame_virt[b] = 0;
 
-            uint64_t seg_start = sec_vaddr;
-            uint64_t seg_end = sec_vaddr + sec_raw_size;
-            uint64_t page_start_addr = p;
-            uint64_t page_end_addr = p + PAGE_SIZE;
-
-            uint64_t intersect_start = (seg_start > page_start_addr) ? seg_start : page_start_addr;
-            uint64_t intersect_end = (seg_end < page_end_addr) ? seg_end : page_end_addr;
-
-            if (intersect_start < intersect_end) {
-                size_t copy_len = intersect_end - intersect_start;
-                size_t dest_offset = intersect_start - page_start_addr;
-                size_t src_offset = sec_raw_off + (intersect_start - seg_start);
-                for (size_t b = 0; b < copy_len; b++) {
-                    if (src_offset + b < size) {
-                        frame_virt[dest_offset + b] = data[src_offset + b];
+            if (p >= sec_vaddr && (p - sec_vaddr) < sec_raw_size) {
+                size_t off = p - sec_vaddr;
+                size_t len = (sec_raw_size - off < PAGE_SIZE) ? (sec_raw_size - off) : PAGE_SIZE;
+                for (size_t b = 0; b < len; b++) {
+                    if (sec_raw_off + off + b < size) {
+                        frame_virt[b] = data[sec_raw_off + off + b];
                     }
                 }
             }
@@ -336,7 +318,7 @@ struct load_result loader_load_binary(const uint8_t *binary_data, size_t binary_
 static void userland_task_trampoline(void) {
     struct task *curr = sched_get_current();
     if (curr && curr->is_user_mode) {
-        ring3_jump(curr->user_entry_point, curr->user_rsp);
+        ring3_jump((uint64_t)curr->entry_point, curr->user_rsp);
     }
     sched_exit(0);
 }
@@ -349,16 +331,6 @@ struct process *process_spawn(const char *path, os_personality_t persona_hint) {
     serial_puts("\n");
 
     struct vfs_node *node = vfs_open(path, 0);
-    if (!node && path && path[0] != '/') {
-        char fallback_path[128] = "/initrd/";
-        size_t fi = 8;
-        for (size_t pi = 0; path[pi] && fi < sizeof(fallback_path) - 1; pi++) {
-            fallback_path[fi++] = path[pi];
-        }
-        fallback_path[fi] = '\0';
-        node = vfs_open(fallback_path, 0);
-    }
-
     if (!node) {
         serial_puts("[PROC] Error: Executable file not found in VFS: ");
         serial_puts(path);
@@ -409,8 +381,7 @@ struct process *process_spawn(const char *path, os_personality_t persona_hint) {
         t->personality = lr.personality;
         t->is_user_mode = true;
         t->user_rsp = lr.user_rsp;
-        t->user_entry_point = lr.entry_point;
-        // Note: t->entry_point intentionally remains userland_task_trampoline so task_trampoline invokes it!
+        t->entry_point = (task_entry_t)lr.entry_point;
         p->pid = t->pid;
         p->main_thread = t;
     }
@@ -430,3 +401,4 @@ struct process *process_spawn(const char *path, os_personality_t persona_hint) {
 void process_init(void) {
     serial_puts("[PROC] Initializing Process Manager & Dual-Persona Ring 3 Subsystem...\n");
 }
+

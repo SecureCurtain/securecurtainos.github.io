@@ -14,3 +14,4 @@ struct pid_namespace;
 extern struct pid_namespace init_pid_ns;
 
 #endif /* _LINUX_PID_TYPES_H */
+

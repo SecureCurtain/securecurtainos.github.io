@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define REG_WIN_X       400
 #define REG_WIN_Y       300
@@ -27,3 +27,4 @@ void render_secure_key_registration_utility(void);
 void process_key_registration_mouse_clicks(uint32_t mx, uint32_t my);
 void process_key_registration_keyboard_input(uint32_t scancode, char ascii_char);
 bool sys_commit_key_to_hardware_vault(uint32_t calling_pid, uint8_t type, const char* key_string);
+

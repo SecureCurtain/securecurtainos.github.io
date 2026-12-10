@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define ED_WIN_X        100
 #define ED_WIN_Y        100
@@ -26,3 +26,4 @@ void render_secure_text_editor(void);
 bool sys_editor_save_file_atomic(uint32_t calling_pid, const char* path);
 void process_text_editor_keyboard_input(uint32_t scancode, char ascii_char);
 void sys_editor_execute_inline_yaml_scan(uint32_t line_index);
+

@@ -77,3 +77,4 @@ static void __exit __buffer##_exit(void) \
 module_exit(__buffer##_exit);
 
 #endif /* _INTEL_TH_H_ */
+

@@ -158,3 +158,4 @@ unsigned long gic_get_sgir_physaddr(void);
 
 #endif /* __ASSEMBLY */
 #endif
+

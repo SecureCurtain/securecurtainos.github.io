@@ -96,3 +96,4 @@ extern int fs_overflowgid;
 #define high_16_bits(x)	(((x) & 0xFFFF0000) >> 16)
 
 #endif /* _LINUX_HIGHUID_H */
+

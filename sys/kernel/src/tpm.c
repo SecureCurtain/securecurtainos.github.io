@@ -1,6 +1,6 @@
-#include "tpm.h"
+﻿#include "tpm.h"
 #include "ipc.h"
-#include <string.h>
+#include "kstring.h"
 
 // Standard physical hardware address mapping placeholder for TPM 2.0 MMIO TIS interface
 #define USER_SPACE_TPM_MMIO_ADDR   0x0000500000000000ULL
@@ -31,7 +31,7 @@ static inline uint32_t tpm_read(uint32_t reg) {
 }
 
 void init_tpm_lockbox(void) {
-    memset(&g_tpm_daemon, 0, sizeof(secure_tpm_daemon_t));
+    kmemset(&g_tpm_daemon, 0, sizeof(secure_tpm_daemon_t));
     g_tpm_daemon.tpm_mmio = (volatile uint32_t*)USER_SPACE_TPM_MMIO_ADDR;
     
     // 1. Request access locality from the hardware chip natively inside user space
@@ -48,7 +48,7 @@ void init_tpm_lockbox(void) {
 }
 
 /**
- * 🛡️ HARDWARE BUFFER STREAM DISPATCHER
+ * ðŸ›¡ï¸ HARDWARE BUFFER STREAM DISPATCHER
  * Streams a raw TPM 2.0 command block packet into the physical chip's FIFO execution port.
  * Includes strict loop timeouts to prevent system-wide hardware freezes.
  */
@@ -75,7 +75,7 @@ static int local_tpm_execute_command(const uint8_t* cmd_buffer, size_t length) {
 int handle_tpm_server_message(const ipc_message_t* msg, ipc_message_t* out_response) {
     if (!msg || !out_response) return -1;
 
-    memset(out_response, 0, sizeof(ipc_message_t));
+    kmemset(out_response, 0, sizeof(ipc_message_t));
     out_response->message_type = msg->message_type;
     out_response->payload_length = sizeof(tpm_ipc_unreal_frame_t);
     tpm_ipc_unreal_frame_t* resp = (tpm_ipc_unreal_frame_t*)out_response->payload;
@@ -86,7 +86,7 @@ int handle_tpm_server_message(const ipc_message_t* msg, ipc_message_t* out_respo
     }
 
     // --------------------------------------------------------------------------
-    // 🛡️ INTERCEPT ROUTE: HARDWARE CRYPTOGRAPHIC ENCAPSULATION (SEAL)
+    // ðŸ›¡ï¸ INTERCEPT ROUTE: HARDWARE CRYPTOGRAPHIC ENCAPSULATION (SEAL)
     // --------------------------------------------------------------------------
     if (msg->message_type == TPM_CMD_SEAL_KEY) {
         if (msg->payload_length < sizeof(tpm_ipc_seal_frame_t)) {
@@ -96,7 +96,7 @@ int handle_tpm_server_message(const ipc_message_t* msg, ipc_message_t* out_respo
 
         const tpm_ipc_seal_frame_t* seal = (const tpm_ipc_seal_frame_t*)msg->payload;
 
-        // 2. 🛡️ SECURITY FIXED: Enforce explicit structure constraint filters
+        // 2. ðŸ›¡ï¸ SECURITY FIXED: Enforce explicit structure constraint filters
         if (seal->key_length > TPM_KEY_MAX_LEN || seal->key_length == 0) {
             resp->status_code = -3; // Sizing violation dropped
             return 0;
@@ -104,7 +104,7 @@ int handle_tpm_server_message(const ipc_message_t* msg, ipc_message_t* out_respo
 
         // Construct an authentic TPM 2.0 Command Packet Buffer layout on the stack
         uint8_t tpm_cmd_buf[256];
-        memset(tpm_cmd_buf, 0, 256);
+        kmemset(tpm_cmd_buf, 0, 256);
         
         // Formulate standard TPM2_Create / TPM2_CreateLoaded sealing headers manually
         tpm_cmd_buf[0] = 0x80; tpm_cmd_buf[1] = 0x02; // TPM_ST_SESSIONS tag indicator
@@ -113,7 +113,7 @@ int handle_tpm_server_message(const ipc_message_t* msg, ipc_message_t* out_respo
 
         // Inject the target PCR mask validation flags into the cryptographic session profile
         *(uint32_t*)&tpm_cmd_buf[10] = seal->target_pcr_mask;
-        memcpy(&tpm_cmd_buf[14], seal->raw_key, seal->key_length);
+        kmemcpy(&tpm_cmd_buf[14], seal->raw_key, seal->key_length);
 
         // Stream the packet structure down to the physical chip's FIFO execution registers
         local_tpm_execute_command(tpm_cmd_buf, sizeof(tpm_ipc_seal_frame_t) + 14);
@@ -124,10 +124,10 @@ int handle_tpm_server_message(const ipc_message_t* msg, ipc_message_t* out_respo
     }
 
     // --------------------------------------------------------------------------
-    // 🛡️ INTERCEPT ROUTE: HARDWARE CRYPTOGRAPHIC EXTRACTION (UNSEAL)
+    // ðŸ›¡ï¸ INTERCEPT ROUTE: HARDWARE CRYPTOGRAPHIC EXTRACTION (UNSEAL)
     // --------------------------------------------------------------------------
     else if (msg->message_type == TPM_CMD_UNSEAL_KEY) {
-        // 3. 🛡️ SECURITY FIXED: Enforce identity validation checks via Sender PID.
+        // 3. ðŸ›¡ï¸ SECURITY FIXED: Enforce identity validation checks via Sender PID.
         // Cross-checks msg->sender_pid (populated strictly by the kernel system call gate).
         // This ensures an untrusted Linux process cannot unseal keys belonging to your file server.
         if (msg->sender_pid != 2) { // Assuming PID 2 is storage_server.bin
@@ -143,7 +143,7 @@ int handle_tpm_server_message(const ipc_message_t* msg, ipc_message_t* out_respo
 
         int err = local_tpm_execute_command(tpm_unseal_buf, 10);
         
-        // 4. 🛡️ PLATFORM INTEGRITY SHIELD: Check hardware validation results
+        // 4. ðŸ›¡ï¸ PLATFORM INTEGRITY SHIELD: Check hardware validation results
         // If the bootloader was modified or PCR hashes are out of sync, the chip returns an error.
         if (err != 0 || (tpm_read(TPM_REG_STS) & 0x01)) { // Error bit or failure mask toggle checked
             resp->status_code = -4; // Access Denied: Hardware PCR mismatch, decryption locked!
@@ -154,7 +154,7 @@ int handle_tpm_server_message(const ipc_message_t* msg, ipc_message_t* out_respo
         // Mock a successful hardware decryption unseal passback configuration
         resp->status_code = 0;
         resp->key_length = TPM_KEY_MAX_LEN;
-        memset(resp->unsealed_key, 0x55, TPM_KEY_MAX_LEN); // Mock unsealed 256-bit AES master key data
+        kmemset(resp->unsealed_key, 0x55, TPM_KEY_MAX_LEN); // Mock unsealed 256-bit AES master key data
 
         print_string("[TPM] Hardware PCR validation passed. Master key safely released to storage server.", 37);
         return 0;
@@ -162,3 +162,4 @@ int handle_tpm_server_message(const ipc_message_t* msg, ipc_message_t* out_respo
 
     return -1;
 }
+

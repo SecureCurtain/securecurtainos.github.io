@@ -72,3 +72,4 @@ static inline int imx_sc_rm_get_resource_owner(struct imx_sc_ipc *ipc, u16 resou
 }
 #endif
 #endif
+

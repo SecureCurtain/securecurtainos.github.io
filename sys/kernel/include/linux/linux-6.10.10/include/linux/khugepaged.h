@@ -66,3 +66,4 @@ static inline bool current_is_khugepaged(void)
 #endif /* CONFIG_TRANSPARENT_HUGEPAGE */
 
 #endif /* _LINUX_KHUGEPAGED_H */
+

@@ -28,3 +28,4 @@ static inline int lirc_prog_query(const union bpf_attr *attr,
 #endif
 
 #endif /* _BPF_LIRC_H */
+

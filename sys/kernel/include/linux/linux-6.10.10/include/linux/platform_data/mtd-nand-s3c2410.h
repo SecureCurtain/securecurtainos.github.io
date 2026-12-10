@@ -68,3 +68,4 @@ struct s3c2410_platform_nand {
 extern void s3c_nand_set_platdata(struct s3c2410_platform_nand *nand);
 
 #endif /*__MTD_NAND_S3C2410_H */
+

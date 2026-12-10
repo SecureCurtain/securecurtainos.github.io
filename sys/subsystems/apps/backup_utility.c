@@ -1,8 +1,8 @@
-#include "../../kernel/include/rbac.h"
+﻿#include "../../kernel/include/rbac.h"
 #include "../../kernel/include/usb_isolated.h"
 #include "../../kernel/include/pm_trig.h" // Re-using our fixed-point Sine/Cosine tables for clock drawing
-#include <stdio.h>
-#include <string.h>
+#include "kstring.h"
+
 
 #define BACKUP_WIN_X        60
 #define BACKUP_WIN_Y        60
@@ -29,18 +29,18 @@ static uint32_t g_current_mbps = 0;
 void trigger_administrative_backup_start(uint32_t calling_pid) {
     // 1. PRIVILEGE BARRIER: Restrict application startup strictly to authenticated Admin/SuperAdmin roles
     if (!rbac_verify_privilege(calling_pid, PERM_UPDATE_BINARIES | PERM_ACCESS_REGISTRY)) {
-        printf("[Backup Tool Error]: Security Rejection: Insufficient role hierarchy to initiate backup operations.\\n");
+        printk("[Backup Tool Error]: Security Rejection: Insufficient role hierarchy to initiate backup operations.\\n");
         return;
     }
 
     // 2. Wake the specific USB port channel linked to your target backup device line
     // Temporarily overrides the hard global block block explicitly for this administrative operation
     extern bool sys_authorize_usb_subsystem(const char* admin_user, const char* admin_password);
-    printf("[Backup Tool]: Activating target physical USB storage partition lines under admin context...\\n");
+    printk("[Backup Tool]: Activating target physical USB storage partition lines under admin context...\\n");
     
     g_backup_processed_sectors = 0;
     g_backup_is_running = true;
-    memset(g_throughput_history, 0, sizeof(g_throughput_history));
+    kmemset(g_throughput_history, 0, sizeof(g_throughput_history));
 }
 
 // Low-level helper to render a thick concentric color-shifting clock dial progression indicator
@@ -73,7 +73,7 @@ static void draw_backup_progress_clock(uint32_t cx, uint32_t cy, uint32_t proces
     }
 
     char percent_str[16];
-    snprintf(percent_str, sizeof(percent_str), "%d%%", percentage);
+    ksnprintf(percent_str, sizeof(percent_str), "%d%%", percentage);
     gfx_draw_string(cx - 12, cy - 4, percent_str, 0xFFFFFF);
 }
 
@@ -127,7 +127,7 @@ void render_administrative_backup_gui(void) {
             // ARCHIVE FINISHED DISCONNECT: Instantly isolate and completely freeze the external secondary storage drive lines
             extern void sys_revoke_usb_subsystem(void);
             sys_revoke_usb_subsystem(); 
-            printf("[Backup Core]: Sector replication transaction verified. USB interface line power cut.\\n");
+            printk("[Backup Core]: Sector replication transaction verified. USB interface line power cut.\\n");
         }
     }
 
@@ -154,9 +154,9 @@ void render_administrative_backup_gui(void) {
     gfx_draw_string(BACKUP_WIN_X + 36, ledger_y + 16, "STORAGE CONTROLLER INTERACTION TARGET METADATA LEDGER:", 0x6E7485);
     
     char details_1[128], details_2[128], details_3[128];
-    snprintf(details_1, sizeof(details_1), "Backup Session Status : %s", g_backup_is_running ? "EXECUTING REPLICATION" : "IDLE / ISOLATED");
-    snprintf(details_2, sizeof(details_2), "Active Stream Speed    : %d MB/s  |  Encipherment Cipher: AES-XTS Transient Key Ring", g_current_mbps);
-    snprintf(details_3, sizeof(details_3), "Mapped Cloned Sectors  : %d of %d raw hardware memory partitions", g_backup_processed_sectors, g_backup_total_sectors);
+    ksnprintf(details_1, sizeof(details_1), "Backup Session Status : %s", g_backup_is_running ? "EXECUTING REPLICATION" : "IDLE / ISOLATED");
+    ksnprintf(details_2, sizeof(details_2), "Active Stream Speed    : %d MB/s  |  Encipherment Cipher: AES-XTS Transient Key Ring", g_current_mbps);
+    ksnprintf(details_3, sizeof(details_3), "Mapped Cloned Sectors  : %d of %d raw hardware memory partitions", g_backup_processed_sectors, g_backup_total_sectors);
 
     gfx_draw_string(BACKUP_WIN_X + 36, ledger_y + 46, details_1, g_backup_is_running ? 0x00FF00 : 0x777A85);
     gfx_draw_string(BACKUP_WIN_X + 36, ledger_y + 72, details_2, 0xCCCCCC);
@@ -185,3 +185,4 @@ void process_administrative_backup_clicks(uint32_t mx, uint32_t my) {
         trigger_administrative_backup_start(running_pid);
     }
 }
+

@@ -1,4 +1,4 @@
-/*
+﻿/*
  * SecureCurtain OS - PCI / PCIe Bus Enumeration & Configuration
  * Author: Jared Busby (jb7572)
  *
@@ -10,9 +10,9 @@
  * - MSI (Message Signaled Interrupts) and MSI-X Capability Setup
  */
 
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
+#include "stdint.h"
+#include "stdbool.h"
+#include "stddef.h"
 
 #define PCI_CONFIG_ADDRESS 0xCF8
 #define PCI_CONFIG_DATA    0xCFC
@@ -36,7 +36,6 @@ typedef struct {
     uint8_t  func;
     uint16_t vendor_id;
     uint16_t device_id;
-    uint8_t  revision_id;
     uint8_t  class_code;
     uint8_t  subclass;
     uint8_t  prog_if;
@@ -141,3 +140,4 @@ pci_device_t *pci_find_class(uint8_t class_code, uint8_t subclass) {
     }
     return NULL;
 }
+

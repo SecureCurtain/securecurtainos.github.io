@@ -15,3 +15,4 @@ int cros_usbpd_register_notify(struct notifier_block *nb);
 void cros_usbpd_unregister_notify(struct notifier_block *nb);
 
 #endif  /* __LINUX_PLATFORM_DATA_CROS_USBPD_NOTIFY_H */
+

@@ -431,3 +431,4 @@
 #define BCM54XX_ECD_LENGTH_RESULTS_INVALID	0xffff
 
 #endif /* _LINUX_BRCMPHY_H */
+

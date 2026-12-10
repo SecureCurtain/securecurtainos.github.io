@@ -128,3 +128,4 @@ static inline void devm_of_platform_depopulate(struct device *dev) { }
 #endif
 
 #endif	/* _LINUX_OF_PLATFORM_H */
+

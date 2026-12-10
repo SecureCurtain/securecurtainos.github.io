@@ -1,7 +1,7 @@
-#include "bluetooth_audio.h"
+﻿#include "bluetooth_audio.h"
 #include "ipc.h"
 #include "auth.h"
-#include <string.h>
+#include "kstring.h"
 
 // Forward declaration
 static void local_parse_inbound_bt_packet(const uint8_t* hci_frame, size_t length);
@@ -25,7 +25,7 @@ static secure_bt_audio_server_t g_bt_server;
 extern void print_string(const char* str, int row);
 
 void init_bluetooth_audio_server(void) {
-    memset(&g_bt_server, 0, sizeof(secure_bt_audio_server_t));
+    kmemset(&g_bt_server, 0, sizeof(secure_bt_audio_server_t));
     g_bt_server.bt_mmio = (volatile uint32_t*)USER_SPACE_BT_MMIO_ADDR;
     g_bt_server.auth_server_proxy = 8; // Tied directly to your auth_server.bin handle
     g_bt_server.is_paired = 0;
@@ -34,9 +34,9 @@ void init_bluetooth_audio_server(void) {
 }
 
 /**
- * 🛡️ HARDENED WIRELESS INBOUND PACKET TRAP
+ * ðŸ›¡ï¸ HARDENED WIRELESS INBOUND PACKET TRAP
  * Processes raw asynchronous packets arriving from the Bluetooth hardware chip.
- * 🛡️ SECURITY CRITICAL: Explicitly drops all data profiles to enforce "audio-out only" isolation.
+ * ðŸ›¡ï¸ SECURITY CRITICAL: Explicitly drops all data profiles to enforce "audio-out only" isolation.
  */
 static void local_parse_inbound_bt_packet(const uint8_t* hci_frame, size_t length) {
     if (length < 4) return;
@@ -45,7 +45,7 @@ static void local_parse_inbound_bt_packet(const uint8_t* hci_frame, size_t lengt
     // Standard Bluetooth assignments: 0x0001 = SDP, 0x0003 = RFCOMM (Data/Serial), 0x0019 = AVCTP (Audio Control)
     uint16_t l2cap_psm = *(uint16_t*)&hci_frame[2];
 
-    // 1. 🛡️ STRICT INBOUND DATA LOCK: Block cross-subsystem network or file bridging
+    // 1. ðŸ›¡ï¸ STRICT INBOUND DATA LOCK: Block cross-subsystem network or file bridging
     if (l2cap_psm == 0x0003 || l2cap_psm == 0x0005 || l2cap_psm == 0x000F) {
         // Intercepted a Serial, Object Push, or Network bridging profile allocation request.
         // Forcefully drop the packet frame and reset the channel link immediately.
@@ -64,13 +64,13 @@ static void local_parse_inbound_bt_packet(const uint8_t* hci_frame, size_t lengt
 int handle_bluetooth_audio_message(const ipc_message_t* msg, ipc_message_t* out_response) {
     if (!msg || !out_response) return -1;
 
-    memset(out_response, 0, sizeof(ipc_message_t));
+    kmemset(out_response, 0, sizeof(ipc_message_t));
     out_response->message_type = msg->message_type;
     out_response->payload_length = sizeof(int32_t);
     int32_t* return_status = (int32_t*)out_response->payload;
 
     // --------------------------------------------------------------------------
-    // 🛡️ INTERCEPT ROUTE: HARDENED PAIRING VALIDATION HANDSHAKE
+    // ðŸ›¡ï¸ INTERCEPT ROUTE: HARDENED PAIRING VALIDATION HANDSHAKE
     // --------------------------------------------------------------------------
     if (msg->message_type == BT_CMD_PAIR_DEVICE) {
         if (msg->payload_length < sizeof(bt_ipc_pair_frame_t)) {
@@ -82,10 +82,10 @@ int handle_bluetooth_audio_message(const ipc_message_t* msg, ipc_message_t* out_
 
         // Query your unprivileged auth_server.bin to validate the presented token
         ipc_message_t auth_check_tx, auth_check_rx;
-        memset(&auth_check_tx, 0, sizeof(ipc_message_t));
+        kmemset(&auth_check_tx, 0, sizeof(ipc_message_t));
         auth_check_tx.message_type = AUTH_CMD_VALIDATE_TOKEN;
         auth_check_tx.payload_length = 32;
-        memcpy(auth_check_tx.payload, &pair->session_token, 1);
+        kmemcpy(auth_check_tx.payload, &pair->session_token, 1);
 
         int auth_status = ipc_send_message(g_bt_server.auth_server_proxy, &auth_check_tx);
         if (auth_status != IPC_SUCCESS || ipc_receive_message(g_bt_server.auth_server_proxy, &auth_check_rx) != IPC_SUCCESS) {
@@ -95,7 +95,7 @@ int handle_bluetooth_audio_message(const ipc_message_t* msg, ipc_message_t* out_
 
         auth_ipc_response_frame_t* auth_resp = (auth_ipc_response_frame_t*)auth_check_rx.payload;
 
-        // 2. 🛡️ REFACTORED ADMIN PRIVILEGE CHECK: Restrict pairing options to "aaa"
+        // 2. ðŸ›¡ï¸ REFACTORED ADMIN PRIVILEGE CHECK: Restrict pairing options to "aaa"
         // Prevents an unprivileged rogue background guest binary from connecting a backdoor device.
         if (auth_resp->status_code != 0 || auth_resp->authorized_uid != 1000) {
             *return_status = -4; // Access Denied
@@ -104,7 +104,7 @@ int handle_bluetooth_audio_message(const ipc_message_t* msg, ipc_message_t* out_
         }
 
         // Commit the verified headphone MAC address safely into our user-space daemon fields
-        memcpy(g_bt_server.paired_mac, pair->target_mac_addr, BT_MAC_ADDR_LEN);
+        kmemcpy(g_bt_server.paired_mac, pair->target_mac_addr, BT_MAC_ADDR_LEN);
         g_bt_server.is_paired = 1;
 
         print_string("[BT CORE] Audio headset paired successfully. Unidirectional link armed.", 33);
@@ -113,7 +113,7 @@ int handle_bluetooth_audio_message(const ipc_message_t* msg, ipc_message_t* out_
     }
 
     // --------------------------------------------------------------------------
-    // 🛡️ INTERCEPT ROUTE: UNIDIRECTIONAL A2DP AUDIO OUTBOUND STREAMING
+    // ðŸ›¡ï¸ INTERCEPT ROUTE: UNIDIRECTIONAL A2DP AUDIO OUTBOUND STREAMING
     // --------------------------------------------------------------------------
     else if (msg->message_type == BT_CMD_STREAM_A2DP) {
         if (!g_bt_server.is_paired) {
@@ -141,3 +141,4 @@ int handle_bluetooth_audio_message(const ipc_message_t* msg, ipc_message_t* out_
 
     return -1;
 }
+

@@ -165,3 +165,4 @@ int qcom_adc5_decimation_from_dt(u32 value, const unsigned int *decimation);
 int qcom_vadc_decimation_from_dt(u32 value);
 
 #endif /* QCOM_VADC_COMMON_H */
+

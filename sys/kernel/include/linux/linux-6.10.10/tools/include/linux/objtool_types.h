@@ -55,3 +55,4 @@ struct unwind_hint {
 #define UNWIND_HINT_TYPE_RESTORE	7
 
 #endif /* _LINUX_OBJTOOL_TYPES_H */
+

@@ -72,3 +72,4 @@ void bsg_job_put(struct bsg_job *job);
 int __must_check bsg_job_get(struct bsg_job *job);
 
 #endif
+

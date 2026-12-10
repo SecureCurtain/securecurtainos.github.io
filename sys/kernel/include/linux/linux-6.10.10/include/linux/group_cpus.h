@@ -12,3 +12,4 @@
 struct cpumask *group_cpus_evenly(unsigned int numgrps);
 
 #endif
+

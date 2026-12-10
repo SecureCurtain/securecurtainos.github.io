@@ -24,3 +24,4 @@ struct ks8842_platform_data {
 };
 
 #endif
+

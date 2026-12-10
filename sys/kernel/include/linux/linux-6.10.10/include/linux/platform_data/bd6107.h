@@ -13,3 +13,4 @@ struct bd6107_platform_data {
 };
 
 #endif
+

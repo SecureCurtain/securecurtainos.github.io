@@ -1,8 +1,7 @@
-#include "net_gate.h"
+﻿#include "net_gate.h"
 #include "security_audit.h"
-#include <string.h>
-#include <stdio.h>
-#include <stdlib.h>
+#include "kstring.h"
+
 
 #define MAX_NETWORK_PASSKEYS 64
 
@@ -60,7 +59,7 @@ uint64_t sys_request_network_access_passkey(uint32_t calling_pid) {
     return sys_issue_network_passkey_capability(calling_pid, CAP_NET_AUDIT | CAP_NET_BIND);
 }
 
-// 🛡️ ZERO-TRUST CAPABILITY VERIFICATION: Eliminates hardcoded bypasses & static tokens
+// ðŸ›¡ï¸ ZERO-TRUST CAPABILITY VERIFICATION: Eliminates hardcoded bypasses & static tokens
 bool sys_verify_network_passkey_capability(uint32_t pid, uint64_t passkey_token, uint32_t required_cap) {
     if (pid == 0 || passkey_token == 0) return false;
 
@@ -94,3 +93,4 @@ bool sys_revoke_network_passkey_capability(uint32_t pid) {
     }
     return false;
 }
+

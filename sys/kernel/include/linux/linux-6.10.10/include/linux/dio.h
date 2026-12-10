@@ -274,3 +274,4 @@ static inline void dio_set_drvdata (struct dio_dev *d, void *data)
 
 #endif /* __KERNEL__ */
 #endif /* ndef _LINUX_DIO_H */
+

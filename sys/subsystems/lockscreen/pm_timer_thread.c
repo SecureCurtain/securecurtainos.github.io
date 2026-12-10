@@ -1,6 +1,5 @@
-#include <stdint.h>
-#include <stdbool.h>
-#include <unistd.h> // For sleep/usleep system wrappers
+﻿#include "stdint.h"
+#include "stdbool.h"
 #include "lock_screen.h"
 #include "pm_core.h"
 #include "../../kernel/include/ssd_mirror.h"
@@ -52,7 +51,7 @@ void power_monitoring_thread_entry(void) {
 
         // Suspend execution block for 1 second (1000ms) to conserve CPU cycles
         // Maps down to your microkernel's native sleep/yield system calls
-        sleep(1); 
+        { uint64_t _t0 = get_system_uptime_ms(); while (get_system_uptime_ms() - _t0 < 1000) { __asm__ volatile("pause"); } } 
     }
 }
 
@@ -60,3 +59,4 @@ void power_monitoring_thread_entry(void) {
 void terminate_power_monitoring_thread(void) {
     g_run_timer_loop = false;
 }
+

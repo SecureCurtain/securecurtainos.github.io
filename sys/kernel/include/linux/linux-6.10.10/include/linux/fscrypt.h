@@ -1120,3 +1120,4 @@ static inline void fscrypt_finalize_bounce_page(struct page **pagep)
 }
 
 #endif	/* _LINUX_FSCRYPT_H */
+

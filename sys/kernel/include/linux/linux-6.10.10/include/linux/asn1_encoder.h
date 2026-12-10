@@ -30,3 +30,4 @@ asn1_encode_boolean(unsigned char *data, const unsigned char *end_data,
 		    bool val);
 
 #endif
+

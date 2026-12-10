@@ -1,7 +1,7 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
+#include "stdbool.h"
 #include "linux_net_ipc.h"
 
 // Microkernel-side Socket Layer Maximums
@@ -67,3 +67,9 @@ bool     sys_net_bridge_query_ifconfig(net_interface_telemetry_t* out_telemetry)
 bool     sys_net_is_socket(int32_t sockfd);
 int32_t  sys_net_getsockname(int32_t sockfd, void* addr, uint32_t* addrlen);
 int32_t  sys_net_getpeername(int32_t sockfd, void* addr, uint32_t* addrlen);
+
+bool hips_inspect_payload(uint32_t src_ip, const uint8_t* payload, uint32_t len);
+
+#ifndef NET_ERR_NOT_CONNECTED
+#define NET_ERR_NOT_CONNECTED NET_ERR_NOT_CONN
+#endif

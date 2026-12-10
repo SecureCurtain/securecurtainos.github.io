@@ -57,3 +57,4 @@ static inline void iph_set_totlen(struct iphdr *iph, unsigned int len)
 	iph->tot_len = len <= IP_MAX_MTU ? htons(len) : 0;
 }
 #endif	/* _LINUX_IP_H */
+

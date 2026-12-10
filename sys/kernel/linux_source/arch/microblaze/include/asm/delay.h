@@ -83,3 +83,4 @@ extern void __bad_ndelay(void);		/* deliberately undefined */
 #define muldiv(a, b, c)		(((a)*(b))/(c))
 
 #endif /* _ASM_MICROBLAZE_DELAY_H */
+

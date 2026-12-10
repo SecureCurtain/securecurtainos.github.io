@@ -1,3 +1,4 @@
+section .text
             bits 64
 global syscall_entry_asm
 extern handle_syscall
@@ -75,4 +76,5 @@ syscall_entry_asm:
 
     ; Swap back to the user context tracking base before exiting
     swapgs                      
-    sysretq
+    o64 sysret
+

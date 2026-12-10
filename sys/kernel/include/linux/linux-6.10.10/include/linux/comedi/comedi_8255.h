@@ -52,3 +52,4 @@ int subdev_8255_cb_init(struct comedi_device *dev, struct comedi_subdevice *s,
 unsigned long subdev_8255_regbase(struct comedi_subdevice *s);
 
 #endif
+

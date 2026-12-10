@@ -511,3 +511,4 @@ static inline bool hwmon_is_bad_char(const char ch)
 }
 
 #endif
+

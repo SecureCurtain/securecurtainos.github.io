@@ -1,10 +1,10 @@
-#include "user_tree.h"
+﻿#include "user_tree.h"
 #include "sandbox.h"
 #include "rbac.h"
 #include "security_panic.h"
 #include "security_audit.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 extern int32_t vfs_open(const char* path, const char* mode);
 extern void    vfs_close(int32_t fd);
@@ -20,26 +20,26 @@ static void kernel_vfs_mkdir_stub(const char* absolute_path) {
 }
 
 void init_user_space_tree_provisioner(void) {
-    printf("[Kernel User Tree]: Multi-personality path environment provisioner active.\\n");
+    printk("[Kernel User Tree]: Multi-personality path environment provisioner active.\\n");
 }
 
 bool sys_provision_user_space_directories(uint32_t uid, const char* username) {
-    if (!username || strlen(username) >= 32) return false;
+    if (!username || kstrlen(username) >= 32) return false;
 
     char base_path[256];
-    printf("[User Tree]: Provisioning isolated filesystem structure for profile: %s (UID:%d)\\n", username, uid);
+    printk("[User Tree]: Provisioning isolated filesystem structure for profile: %s (UID:%d)\\n", username, uid);
 
     // =========================================================================
     // PROVISIONING THE CRITICAL WINDOWS ENVIRONMENT FILE PATHS
     // =========================================================================
-    snprintf(base_path, sizeof(base_path), "/vfs/home/%s/windows_space/C_Drive", username);
+    ksnprintf(base_path, sizeof(base_path), "/vfs/home/%s/windows_space/C_Drive", username);
     kernel_vfs_mkdir_stub(base_path);
 
     char win_p1[256], win_p2[256], win_p3[256], win_p4[256];
-    snprintf(win_p1, sizeof(win_p1), "%s/Windows/System32", base_path);
-    snprintf(win_p2, sizeof(win_p2), "%s/ProgramFiles", base_path);
-    snprintf(win_p3, sizeof(win_p3), "%s/Users/Administrator/AppData/Roaming", base_path);
-    snprintf(win_p4, sizeof(win_p4), "%s/Users/Administrator/Documents", base_path);
+    ksnprintf(win_p1, sizeof(win_p1), "%s/Windows/System32", base_path);
+    ksnprintf(win_p2, sizeof(win_p2), "%s/ProgramFiles", base_path);
+    ksnprintf(win_p3, sizeof(win_p3), "%s/Users/Administrator/AppData/Roaming", base_path);
+    ksnprintf(win_p4, sizeof(win_p4), "%s/Users/Administrator/Documents", base_path);
 
     kernel_vfs_mkdir_stub(win_p1);
     kernel_vfs_mkdir_stub(win_p2); // Reference for Windows application installations (%ProgramFiles%)
@@ -49,14 +49,14 @@ bool sys_provision_user_space_directories(uint32_t uid, const char* username) {
     // =========================================================================
     // PROVISIONING THE CRITICAL LINUX FHS ENVIRONMENT FILE PATHS
     // =========================================================================
-    snprintf(base_path, sizeof(base_path), "/vfs/home/%s/linux_space", username);
+    ksnprintf(base_path, sizeof(base_path), "/vfs/home/%s/linux_space", username);
     kernel_vfs_mkdir_stub(base_path);
 
     char lin_p1[256], lin_p2[256], lin_p3[256], lin_p4[256];
-    snprintf(lin_p1, sizeof(lin_p1), "%s/bin", base_path);
-    snprintf(lin_p2, sizeof(lin_p2), "%s/usr/local/bin", base_path);
-    snprintf(lin_p3, sizeof(lin_p3), "%s/home/operator/.config", base_path);
-    snprintf(lin_p4, sizeof(lin_p4), "%s/home/operator/Documents", base_path);
+    ksnprintf(lin_p1, sizeof(lin_p1), "%s/bin", base_path);
+    ksnprintf(lin_p2, sizeof(lin_p2), "%s/usr/local/bin", base_path);
+    ksnprintf(lin_p3, sizeof(lin_p3), "%s/home/operator/.config", base_path);
+    ksnprintf(lin_p4, sizeof(lin_p4), "%s/home/operator/Documents", base_path);
 
     kernel_vfs_mkdir_stub(lin_p1);
     kernel_vfs_mkdir_stub(lin_p2); // Target directory for unpaved upstream network packaging modules
@@ -64,7 +64,7 @@ bool sys_provision_user_space_directories(uint32_t uid, const char* username) {
     kernel_vfs_mkdir_stub(lin_p4); // Target path satisfying user data and document generation scripts
 
     char log_desc[256];
-    snprintf(log_desc, sizeof(log_desc), "User Tree: Environment path maps successfully generated for operator profile: %s", username);
+    ksnprintf(log_desc, sizeof(log_desc), "User Tree: Environment path maps successfully generated for operator profile: %s", username);
     commit_security_audit_entry(0x0004, "USER_TREE", log_desc);
     return true;
 }
@@ -75,7 +75,7 @@ bool verify_application_path_sandbox_tier(uint32_t calling_pid, const char* acce
     // like a Windows program trying to maliciously inject files into private Linux space configurations
     if (strstr(accessed_vfs_path, "windows_space") != NULL && strstr(accessed_vfs_path, "linux_space") != NULL) {
         char exception_log[256];
-        snprintf(exception_log, sizeof(exception_log), "PATH PROTECTION VIOLATION: PID %d attempted cross-personality file tamper on path -> %s", calling_pid, accessed_vfs_path);
+        ksnprintf(exception_log, sizeof(exception_log), "PATH PROTECTION VIOLATION: PID %d attempted cross-personality file tamper on path -> %s", calling_pid, accessed_vfs_path);
         commit_security_audit_entry(0x0003, "PATH_SHIELD", exception_log);
         
         // Trigger instant sandbox queue eviction to neutralize path exploitation loop
@@ -91,7 +91,7 @@ bool verify_application_path_sandbox_tier(uint32_t calling_pid, const char* acce
 // SHARED MULTI-PERSONALITY DESKTOP ENVIRONMENT ROUTER
 // =========================================================================
 void sys_provision_shared_desktop_environment_variables(uint32_t target_pid, uint8_t personality_type) {
-    printf("[User Tree]: Provisioning shared SecureCurtain Native Desktop desktop routing environment for PID %d\\n", target_pid);
+    printk("[User Tree]: Provisioning shared SecureCurtain Native Desktop desktop routing environment for PID %d\\n", target_pid);
 
     // 1. All personalities must be pointed to the central Wayland runtime directory socket
     // This allows them to see the running native desktop service session
@@ -106,14 +106,15 @@ void sys_provision_shared_desktop_environment_variables(uint32_t target_pid, uin
         // through the unprivileged proxy layer to render seamlessly on the desktop
         sandbox_inject_environment_variable(target_pid, "DISPLAY", ":0"); // standard X11/XWayland server port mapping
         sandbox_inject_environment_variable(target_pid, "GDK_BACKEND", "x11");
-        printf("[User Tree]: Windows subsystem bound cleanly to the native desktop bridge.\\n");
+        printk("[User Tree]: Windows subsystem bound cleanly to the native desktop bridge.\\n");
     } 
     else if (personality_type == 2) { // PERSONALITY_LINUX
         // Instruct Linux binaries to pass their windows straight to the native desktop
         sandbox_inject_environment_variable(target_pid, "GDK_BACKEND", "wayland");
         sandbox_inject_environment_variable(target_pid, "QT_QPA_PLATFORM", "wayland");
-        printf("[User Tree]: Linux subsystem bound cleanly to native desktop Wayland channels.\\n");
+        printk("[User Tree]: Linux subsystem bound cleanly to native desktop Wayland channels.\\n");
     }
 
     commit_security_audit_entry(0x0002, "DESKTOP_ROUTER", "Shared Environment: App sandbox workspace environment paths successfully mapped to central SecureCurtain Native Desktop service.");
 }
+

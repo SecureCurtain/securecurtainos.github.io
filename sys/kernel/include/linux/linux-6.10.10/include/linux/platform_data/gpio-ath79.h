@@ -14,3 +14,4 @@ struct ath79_gpio_platform_data {
 };
 
 #endif
+

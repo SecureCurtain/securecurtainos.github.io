@@ -851,3 +851,4 @@ done:
 	if (radeon_dp_link_train_finish(&dp_info))
 		return;
 }
+

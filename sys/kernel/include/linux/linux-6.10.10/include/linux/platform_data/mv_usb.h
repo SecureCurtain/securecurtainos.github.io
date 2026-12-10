@@ -38,3 +38,4 @@ struct mv_usb_platform_data {
 	int	(*set_vbus)(unsigned int vbus);
 };
 #endif
+

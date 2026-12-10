@@ -1,5 +1,5 @@
-#include <stdint.h>
-#include <stddef.h>
+﻿#include "stdint.h"
+#include "stddef.h"
 #include "gdt_idt.h"   
 #include "scheduler.h" 
 #include "ipc.h"       // Imported to leverage secure message routing handles
@@ -11,7 +11,7 @@
 
 #define KEYBOARD_DATA_PORT 0x60
 
-// 🛡️ SECURITY CONFIGURATION: Define target user-space server handle targets
+// ðŸ›¡ï¸ SECURITY CONFIGURATION: Define target user-space server handle targets
 // Instead of raw pointers, we route to validated IPC handles assigned at boot.
 static ipc_handle_t g_input_router_handle = 3; 
 
@@ -84,7 +84,7 @@ void kernel_isr_mouse_handler(void) {
 }
 
 void init_hardware_interrupts(void) {
-    // 🛡️ SECURITY FIXED: Synchronize parameter configurations to use our 5-argument layout.
+    // ðŸ›¡ï¸ SECURITY FIXED: Synchronize parameter configurations to use our 5-argument layout.
     // The final parameter '1' forces the hardware onto the isolated TSS IST-1 Emergency Stack frame.
     set_idt_gate(32, (uint64_t)irq0_timer_stub, 0x08, 0x8E, 1);
     set_idt_gate(33, (uint64_t)irq1_keyboard_stub, 0x08, 0x8E, 1);
@@ -107,7 +107,7 @@ void core_hardware_interrupt_handler(uint64_t irq_number, uint64_t memory_stack_
         // Read raw data from the motherboard bus immediately to clear the hardware state
         uint8_t scancode = inb(KEYBOARD_DATA_PORT);
         
-        // 🛡️ SECURITY REMOVED: Do not parse scancodes or match layouts inside Ring 0 kernel territory.
+        // ðŸ›¡ï¸ SECURITY REMOVED: Do not parse scancodes or match layouts inside Ring 0 kernel territory.
         // Package the raw information and push it directly to user space.
         msg.payload[0] = (uint8_t)irq_number;
         msg.payload[1] = scancode;
@@ -132,3 +132,4 @@ void core_hardware_interrupt_handler(uint64_t irq_number, uint64_t memory_stack_
     }
     outb(PIC1_COMMAND_PORT, PIC_EOI);
 }
+

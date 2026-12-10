@@ -34,3 +34,4 @@ struct sja1000_platform_data {
 };
 
 #endif	/* !_CAN_PLATFORM_SJA1000_H */
+

@@ -76,3 +76,4 @@ struct device *attribute_container_find_class_device(struct attribute_container 
 struct device_attribute **attribute_container_classdev_to_attrs(const struct device *classdev);
 
 #endif
+

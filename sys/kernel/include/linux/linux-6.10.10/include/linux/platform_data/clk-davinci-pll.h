@@ -19,3 +19,4 @@ struct davinci_pll_platform_data {
 };
 
 #endif /* __LINUX_PLATFORM_DATA_CLK_DAVINCI_PLL_H__ */
+

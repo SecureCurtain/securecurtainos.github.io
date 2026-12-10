@@ -22,3 +22,4 @@ struct hellcreek_platform_data {
 };
 
 #endif /* _HIRSCHMANN_HELLCREEK_H_ */
+

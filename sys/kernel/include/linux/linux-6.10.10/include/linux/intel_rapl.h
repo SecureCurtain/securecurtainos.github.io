@@ -221,3 +221,4 @@ static inline void rapl_package_remove_pmu(struct rapl_package *rp) { }
 #endif
 
 #endif /* __INTEL_RAPL_H__ */
+

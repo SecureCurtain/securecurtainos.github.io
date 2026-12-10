@@ -1,7 +1,7 @@
-#include "tunnel.h"
+﻿#include "tunnel.h"
 #include "pm_core.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static uint32_t g_tunnel_virtual_ip = 0;
 static uint32_t g_tunnel_peer_phys_ip = 0;
@@ -14,7 +14,7 @@ void init_network_tunnel_interface(uint32_t virtual_ip, uint32_t physical_peer_i
     g_tunnel_virtual_ip = virtual_ip;
     g_tunnel_peer_phys_ip = physical_peer_ip;
     g_tunnel_tx_sequence = 0;
-    printf("[Kernel Tunnel]: Cryptographic point-to-point interface online (V-IP: 10.0.0.1)\\n");
+    printk("[Kernel Tunnel]: Cryptographic point-to-point interface online (V-IP: 10.0.0.1)\\n");
 }
 
 void encapsulate_and_encrypt_tunnel_stream(const uint8_t* plaintext_ip_packet, uint32_t length) {
@@ -25,7 +25,7 @@ void encapsulate_and_encrypt_tunnel_stream(const uint8_t* plaintext_ip_packet, u
     header.magic = TUNNEL_MAGIC_ENCAP;
     header.sequence = g_tunnel_tx_sequence++;
     header.payload_length = length;
-    memset(header.initialization_vector, 0xAB, 16); // Set a clean initialization vector
+    kmemset(header.initialization_vector, 0xAB, 16); // Set a clean initialization vector
 
     // 2. Perform Ring 0 encryption mixing on the raw IP packet stream 
     //    Leverages our core transient session key blocks to shield the transmission
@@ -37,8 +37,8 @@ void encapsulate_and_encrypt_tunnel_stream(const uint8_t* plaintext_ip_packet, u
 
     // 3. Assemble unified wire frame payload
     uint8_t raw_wire_buffer[2500];
-    memcpy(raw_wire_buffer, &header, sizeof(TunnelHeader));
-    memcpy(raw_wire_buffer + sizeof(TunnelHeader), encryption_staging_space, length);
+    kmemcpy(raw_wire_buffer, &header, sizeof(TunnelHeader));
+    kmemcpy(raw_wire_buffer + sizeof(TunnelHeader), encryption_staging_space, length);
 
     // 4. Route via the physical hardware network driver to the remote endpoint peer
     send_physical_network_packet(g_tunnel_peer_phys_ip, raw_wire_buffer, sizeof(TunnelHeader) + length);
@@ -48,7 +48,7 @@ void decapsulate_and_decrypt_tunnel_stream(const uint8_t* incoming_raw_packet, u
     if (length < sizeof(TunnelHeader)) return;
 
     TunnelHeader header;
-    memcpy(&header, incoming_raw_packet, sizeof(TunnelHeader));
+    kmemcpy(&header, incoming_raw_packet, sizeof(TunnelHeader));
 
     // Validate the custom encapsulation header magic identity
     if (header.magic != TUNNEL_MAGIC_ENCAP) return;
@@ -66,3 +66,4 @@ void decapsulate_and_decrypt_tunnel_stream(const uint8_t* incoming_raw_packet, u
     // Pass the decrypted plaintext packet straight to your kernel's local virtual network stack
     inject_packet_into_local_loopback(cleartext_staging_space, header.payload_length);
 }
+

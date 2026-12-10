@@ -60,3 +60,4 @@ static inline int aperture_remove_all_conflicting_devices(const char *name)
 }
 
 #endif
+

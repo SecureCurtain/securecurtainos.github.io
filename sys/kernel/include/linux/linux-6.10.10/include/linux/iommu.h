@@ -1618,3 +1618,4 @@ static inline void iopf_group_response(struct iopf_group *group,
 }
 #endif /* CONFIG_IOMMU_IOPF */
 #endif /* __LINUX_IOMMU_H */
+

@@ -1,9 +1,9 @@
-#include "anti_debug.h"
+﻿#include "anti_debug.h"
 #include "sandbox.h"
 #include "security_panic.h"
 #include "security_audit.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static AntiDebugRegistry g_anti_debug_vault;
 
@@ -15,10 +15,10 @@ static inline uint64_t read_hardware_tsc(void) {
 }
 
 void init_anti_debug_tracer(void) {
-    memset(&g_anti_debug_vault, 0, sizeof(AntiDebugRegistry));
+    kmemset(&g_anti_debug_vault, 0, sizeof(AntiDebugRegistry));
     g_anti_debug_vault.magic = ANTI_DEBUG_MAGIC_TAG;
     g_anti_debug_vault.total_watched_tasks = 0;
-    printf("[Kernel Anti-Debug]: Code injection and reverse-engineering shields armed.\\n");
+    printk("[Kernel Anti-Debug]: Code injection and reverse-engineering shields armed.\\n");
 }
 
 void register_process_for_debug_shield(uint32_t pid) {
@@ -68,17 +68,18 @@ bool perform_realtime_anti_debug_check(uint32_t pid) {
 
 void handle_debugging_breach(uint32_t pid, const char* exploit_vector) {
     char audit_desc[128];
-    snprintf(audit_desc, sizeof(audit_desc), "Reverse-Engineering Blocked: PID %d triggered %s", pid, exploit_vector);
+    ksnprintf(audit_desc, sizeof(audit_desc), "Reverse-Engineering Blocked: PID %d triggered %s", pid, exploit_vector);
     commit_security_audit_entry(EVENT_AUTH_FAILURE, "ANTI_DEBUG_CORE", audit_desc);
     
-    printf("[CRITICAL TIMING EXCEPTION]: %s\\n", audit_desc);
+    printk("[CRITICAL TIMING EXCEPTION]: %s\\n", audit_desc);
 
     // Eviction Action: If a core subsystem daemon is being target-analyzed, force a structural kernel panic
     if (pid < 103) { 
         execute_kernel_security_panic("Subsystem boundary analysis attempt detected.");
     } else {
         // Standard unprivileged application: terminate process scheduling instantly to isolate code
-        printf("[Kernel Anti-Debug]: Evicting context pools for PID %d to preserve intellectual properties.\\n", pid);
+        printk("[Kernel Anti-Debug]: Evicting context pools for PID %d to preserve intellectual properties.\\n", pid);
         // (In your complete core, this triggers a direct context purge flag)
     }
 }
+

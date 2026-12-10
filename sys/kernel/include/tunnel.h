@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define TUNNEL_MAGIC_ENCAP 0x4E54554E // "NTUN" encapsulation header tag
 

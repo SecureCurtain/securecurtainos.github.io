@@ -1,4 +1,4 @@
-#include "scheduler.h"
+﻿#include "scheduler.h"
 #include "gdt_idt.h" // Needed to update the Task State Segment (g_tss) dynamically
 #include "syscall.h" // Accesses our structured cpu_state_t definition
 
@@ -6,18 +6,6 @@
 #define PAGE_SIZE 4096
 
 // External reference to the global TSS instance managed inside gdt_idt.c
-typedef struct {
-    uint32_t reserved0;
-    uint64_t rsp0;
-    uint64_t rsp1;
-    uint64_t rsp2;
-    uint64_t reserved1;
-    uint64_t ist[8];
-    uint64_t reserved2;
-    uint16_t reserved3;
-    uint16_t iomap_base;
-} __attribute__((packed)) external_tss_t;
-
 extern external_tss_t g_tss;
 extern void pmm_free_frame(void* frame);
 extern void* pmm_alloc_frame(void);
@@ -83,7 +71,7 @@ int scheduler_create_thread(uint64_t entry_point, uint64_t user_stack_base, uint
     return new_index;
 }
 
-// 🛡️ INTERRUPT-DRIVEN SECURE CONTEXT MULTIPLEXOR
+// ðŸ›¡ï¸ INTERRUPT-DRIVEN SECURE CONTEXT MULTIPLEXOR
 // This function replaces your old cooperative schedule_next() loop.
 uint64_t scheduler_context_switch(uint64_t current_rsp) {
     if (g_total_threads_registered == 0) return current_rsp;
@@ -120,11 +108,11 @@ uint64_t scheduler_context_switch(uint64_t current_rsp) {
     target_task->state = STATE_RUNNING;
     target_task->time_slice = DEFAULT_TIME_SLICE; // Re-allocate execution quota
 
-    // 🛡️ SECURITY STEP 1: Swap virtual memory directories safely via CR3 register
+    // ðŸ›¡ï¸ SECURITY STEP 1: Swap virtual memory directories safely via CR3 register
     // This updates physical translation maps instantly, preventing cross-process snooping.
     __asm__ __volatile__("mov %0, %%cr3" : : "r"(target_task->vm_space_root) : "memory");
 
-    // 🛡️ SECURITY STEP 2: Update global TSS structure root stack location
+    // ðŸ›¡ï¸ SECURITY STEP 2: Update global TSS structure root stack location
     // This ensures that the NEXT time a system call or interrupt triggers, the CPU
     // targets this thread's secure kernel stack, preventing cross-thread state pollution.
     g_tss.rsp0 = target_task->kernel_stack_top;
@@ -132,3 +120,4 @@ uint64_t scheduler_context_switch(uint64_t current_rsp) {
     // Return the new target execution address pointer back to your assembly intercept stubs
     return target_task->saved_rsp;
 }
+

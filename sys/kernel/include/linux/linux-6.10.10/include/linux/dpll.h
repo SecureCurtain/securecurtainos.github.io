@@ -180,3 +180,4 @@ int dpll_device_change_ntf(struct dpll_device *dpll);
 int dpll_pin_change_ntf(struct dpll_pin *pin);
 
 #endif
+

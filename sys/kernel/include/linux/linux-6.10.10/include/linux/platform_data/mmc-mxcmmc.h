@@ -39,3 +39,4 @@ struct imxmmc_platform_data {
 };
 
 #endif
+

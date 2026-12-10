@@ -34,3 +34,4 @@ struct davinci_aemif_timing {
 };
 
 #endif
+

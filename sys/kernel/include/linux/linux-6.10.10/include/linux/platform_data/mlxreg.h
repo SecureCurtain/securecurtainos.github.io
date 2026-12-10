@@ -237,3 +237,4 @@ struct mlxreg_core_hotplug_platform_data {
 };
 
 #endif /* __LINUX_PLATFORM_DATA_MLXREG_H */
+

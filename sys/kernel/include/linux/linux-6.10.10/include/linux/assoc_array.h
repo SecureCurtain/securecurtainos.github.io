@@ -86,3 +86,4 @@ extern int assoc_array_gc(struct assoc_array *array,
 
 #endif /* CONFIG_ASSOCIATIVE_ARRAY */
 #endif /* _LINUX_ASSOC_ARRAY_H */
+

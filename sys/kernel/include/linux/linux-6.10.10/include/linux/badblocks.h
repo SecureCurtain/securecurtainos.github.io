@@ -94,3 +94,4 @@ static inline void clear_changed(struct badblocks *bb)
 }
 
 #endif
+

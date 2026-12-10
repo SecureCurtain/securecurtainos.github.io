@@ -162,3 +162,4 @@ struct kbd_platform_data {
 };
 
 #endif /* __PLAT_KEYBOARD_H */
+

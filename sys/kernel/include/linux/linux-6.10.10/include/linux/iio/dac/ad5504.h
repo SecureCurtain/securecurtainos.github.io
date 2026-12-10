@@ -13,3 +13,4 @@ struct ad5504_platform_data {
 };
 
 #endif /* SPI_AD5504_H_ */
+

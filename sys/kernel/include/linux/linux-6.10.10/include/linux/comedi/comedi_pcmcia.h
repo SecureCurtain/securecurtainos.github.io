@@ -46,3 +46,4 @@ void comedi_pcmcia_driver_unregister(struct comedi_driver *comedi_driver,
 			comedi_pcmcia_driver_unregister, &(__pcmcia_driver))
 
 #endif /* _COMEDI_PCMCIA_H */
+

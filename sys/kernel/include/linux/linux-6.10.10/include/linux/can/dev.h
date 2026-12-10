@@ -213,3 +213,4 @@ int can_netlink_register(void);
 void can_netlink_unregister(void);
 
 #endif /* !_CAN_DEV_H */
+

@@ -220,3 +220,4 @@ static inline struct gen_pool *of_gen_pool_get(struct device_node *np,
 }
 #endif
 #endif /* __GENALLOC_H__ */
+

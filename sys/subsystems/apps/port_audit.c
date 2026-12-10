@@ -1,8 +1,8 @@
-#include "port_audit.h"
+﻿#include "port_audit.h"
 #include "../../kernel/include/net_config.h"
 #include "../../kernel/include/kstring.h"
 #include "../../kernel/include/fw_injector.h"
-#include <stdio.h>
+#include "kstring.h"
 
 static PortAuditWorkspaceContext g_port_auditor;
 
@@ -91,3 +91,4 @@ void render_network_port_auditor(void) {
               f_stats ? f_stats->total_tarpit_redirects : 0);
     gfx_draw_string(AUDIT_WIN_X + 24, AUDIT_WIN_Y + AUDIT_WIN_H - 40, metrics_footer, 0x4A90E2);
 }
+

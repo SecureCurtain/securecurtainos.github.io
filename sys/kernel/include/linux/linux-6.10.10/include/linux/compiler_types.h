@@ -537,3 +537,4 @@ struct ftrace_likely_data {
 #endif
 
 #endif /* __LINUX_COMPILER_TYPES_H */
+

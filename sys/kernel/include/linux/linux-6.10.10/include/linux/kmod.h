@@ -33,3 +33,4 @@ static inline int request_module_nowait(const char *name, ...) { return -ENOSYS;
 #endif
 
 #endif /* __LINUX_KMOD_H__ */
+

@@ -1,7 +1,7 @@
-#include <stdbool.h>
-#include <stdint.h>
-#include <stddef.h>
-#include <string.h>
+﻿#include "stdbool.h"
+#include "stdint.h"
+#include "stddef.h"
+#include "kstring.h"
 #include "vfs_ipc.h"
 #include "../input/input_ipc.h"
 
@@ -161,24 +161,24 @@ static void normalize_win_path_to_vfs(const char* win_path, char* clean_path, ui
     uint32_t i = 0;
     
     // 1. Force identify the target file system partition archetype based on the drive prefix
-    if (strncmp(win_path, "C:", 2) == 0 || strncmp(win_path, "c:", 2) == 0) {
+    if (kstrncmp(win_path, "C:", 2) == 0 || kstrncmp(win_path, "c:", 2) == 0) {
         *out_fs_type = FS_TYPE_WIN_NTFS; // Assume main Windows system partition is NTFS
-        strcpy(clean_path, "/mount/ntfs_c");
+        kstrcpy(clean_path, "/mount/ntfs_c");
         i = 2; // Skip the "C:" designator string
     } 
-    else if (strncmp(win_path, "D:", 2) == 0 || strncmp(win_path, "d:", 2) == 0) {
+    else if (kstrncmp(win_path, "D:", 2) == 0 || kstrncmp(win_path, "d:", 2) == 0) {
         *out_fs_type = FS_TYPE_WIN_FAT32; // Assume removable storage or secondary drive is FAT32
-        strcpy(clean_path, "/mount/fat32_d");
+        kstrcpy(clean_path, "/mount/fat32_d");
         i = 2;
     } 
     else {
         *out_fs_type = FS_TYPE_NATIVE_EXT2; // Default fallback to native file system
-        strcpy(clean_path, "");
+        kstrcpy(clean_path, "");
         i = 0;
     }
 
     // 2. Append the path layers while converting Windows path delimiters ('\\') to VFS separators ('/')
-    uint32_t dest_index = strlen(clean_path);
+    uint32_t dest_index = kstrlen(clean_path);
     while (win_path[i] != '\0' && dest_index < 255) {
         if (win_path[i] == '\\' || win_path[i] == '/') {
             clean_path[dest_index++] = '/';
@@ -242,3 +242,4 @@ void vfs_daemon_main_loop(void) {
         }
     }
 }
+

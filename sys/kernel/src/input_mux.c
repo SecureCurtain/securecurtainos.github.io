@@ -1,10 +1,10 @@
-// =========================================================================
+﻿// =========================================================================
 // UNIFIED INPUT EVENT RING & COMPOSITOR DRIVER IMPLEMENTATION
 // =========================================================================
 #include "input_mux.h"
 #include "gop_mux.h"
 #include "kstring.h"
-#include <stdio.h>
+
 
 static InputMuxRegistry g_input_mux;
 
@@ -39,7 +39,7 @@ void init_input_multiplexer_compositor(void) {
     g_input_mux.cursor_y = 540;
     g_input_mux.cursor_color = 0xFFFFFF; // Crisp White Cursor
 
-    printf("[Kernel Input]: Unified Input Event Ring & Hardware Cursor Compositor active.\\n");
+    printk("[Kernel Input]: Unified Input Event Ring & Hardware Cursor Compositor active.\\n");
 }
 
 void sys_input_push_event(const InputEventPacket* ev) {
@@ -111,3 +111,4 @@ void sys_compositor_draw_cursor_overlay(void) {
         }
     }
 }
+

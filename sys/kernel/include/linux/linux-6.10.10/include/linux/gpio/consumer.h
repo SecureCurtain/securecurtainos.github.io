@@ -656,3 +656,4 @@ static inline void gpiod_unexport(struct gpio_desc *desc)
 #endif /* CONFIG_GPIOLIB && CONFIG_GPIO_SYSFS */
 
 #endif
+

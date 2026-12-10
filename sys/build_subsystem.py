@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """
 ===============================================================================
 MASTER MICROKERNEL & UNPRIVILEGED SUBSYSTEM COMPILATION & PACKAGING ENGINE
@@ -17,17 +17,10 @@ import struct
 import subprocess
 from pathlib import Path
 
-script_dir = Path(__file__).resolve().parent
-if script_dir.name in ("sys", "scripts"):
-    PROJECT_ROOT = script_dir.parent
-elif (script_dir / "sys").exists():
-    PROJECT_ROOT = script_dir
-else:
-    PROJECT_ROOT = script_dir
-
+PROJECT_ROOT = Path(__file__).resolve().parent
 BUILD_DIR = PROJECT_ROOT / "build"
 BUILD_BIN_DIR = BUILD_DIR / "bin"
-DIST_PAYLOAD_DIR = PROJECT_ROOT / "sys" / "dist" / "user_space_payload"
+DIST_PAYLOAD_DIR = PROJECT_ROOT / "dist" / "user_space_payload"
 OUTPUT_KERNEL_IMG = BUILD_DIR / "kernel.img"
 OUTPUT_UEFI_EFI   = BUILD_DIR / "uefi.efi"
 
@@ -52,6 +45,12 @@ BUILD_TARGETS = {
         "src": [
             "sys/kernel/src/kernel.c",
             "sys/kernel/src/main.c",
+            "sys/kernel/src/arch_stubs.c",
+            "sys/kernel/src/mm_core_shims.c",
+            "sys/kernel/src/vfs_disk_shims.c",
+            "sys/kernel/src/ipc_sched_shims.c",
+            "sys/subsystems/apps/ui_gfx_shims.c",
+            "sys/kernel/src/final_kernel_shims.c",
             "sys/kernel/src/gop_mux.c",
             "sys/kernel/src/hardware_gate.c",
             "sys/kernel/src/vfs_journal.c",
@@ -129,7 +128,12 @@ BUILD_TARGETS = {
             "sys/subsystems/lockscreen/rescue_egg.c"
         ],
         "output": "build/bin/lock_screen.bin",
-        "flags": ["--user-mode", "--privileged-hardware-ipc", "--enable-threads"]
+        "flags": [
+            "--user-mode", "--privileged-hardware-ipc", "--enable-threads",
+            "-Isys/kernel/include", "-Isys/subsystems/apps",
+            "-Isys/subsystems/lockscreen", "-Isys/subsystems/network",
+            "-Isys/subsystems/network/mbedtls/include"
+        ]
     },
     "installer_gui": {
         "compiler": "x86_64-elf-gcc",
@@ -140,41 +144,16 @@ BUILD_TARGETS = {
             "sys/subsystems/installer/archive_unpackers.c"
         ],
         "output": "build/bin/installer_zone.bin",
-        "flags": ["--user-mode", "--enable-gui-hooks"]
-    },
-    "baloo_dependency_stub": {
-        "compiler": "x86_64-elf-gcc",
-        "src": [
-            "sys/dist/stubs/baloo_stub.c"
-        ],
-        "output": "sys/dist/user_space_payload/bin/baloo_file",
         "flags": [
-            "-O2",
-            "-static",
-            "-ffreestanding",
-            "-nostdlib",
-            "-Isys/kernel/include"
-        ]
-    },
-    "drkonqi_dependency_stub": {
-        "compiler": "x86_64-elf-gcc",
-        "src": [
-            "sys/dist/stubs/drkonqi_stub.c"
-        ],
-        "output": "sys/dist/user_space_payload/bin/drkonqi",
-        "flags": [
-            "-O2",
-            "-static",
-            "-ffreestanding",
-            "-nostdlib",
-            "-Isys/kernel/include"
+            "--user-mode", "--enable-gui-hooks",
+            "-Isys/kernel/include", "-Isys/subsystems/win32"
         ]
     },
     "timezone_map": {
         "compiler": "x86_64-elf-gcc",
         "src": ["sys/subsystems/apps/timezone_map.c"],
         "output": "build/bin/timezone_map.bin",
-        "flags": ["--user-mode", "--enable-gui-hooks"]
+        "flags": ["--user-mode", "--enable-gui-hooks", "-Isys/kernel/include"]
     }
 }
 
@@ -220,26 +199,13 @@ def serialize_desktop_payload_to_image(target_image_path):
     
     if not DIST_PAYLOAD_DIR.exists():
         print(f"  [Notice]: {DIST_PAYLOAD_DIR} not detected. Checking fetch_system_dependencies.py...")
-        fetch_script = None
-        for candidate in [
-            PROJECT_ROOT / "scripts" / "fetch_system_dependencies.py",
-            PROJECT_ROOT / "sys" / "fetch_system_dependencies.py",
-            PROJECT_ROOT / "fetch_system_dependencies.py",
-        ]:
-            if candidate.exists():
-                fetch_script = candidate
-                break
-
-        if fetch_script:
-            print(f"  [Auto-Fetch]: Running {fetch_script.name} --all...")
-            try:
-                subprocess.run([sys.executable, str(fetch_script), "--all"], check=True)
-            except Exception as e:
-                print(f"  [Warning]: Auto-fetch encountered non-fatal error: {e}")
-                DIST_PAYLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        fetch_script = PROJECT_ROOT / "fetch_system_dependencies.py"
+        if fetch_script.exists():
+            print("  [Auto-Fetch]: Running fetch_system_dependencies.py --all...")
+            subprocess.run([sys.executable, str(fetch_script), "--all"], check=True)
         else:
-            print("  [Notice]: Initializing distribution payload directory structure...")
-            DIST_PAYLOAD_DIR.mkdir(parents=True, exist_ok=True)
+            print("  [FATAL]: No distribution payload directory or dependency fetcher found!")
+            sys.exit(1)
 
     # Calculate LBA 2048 offset (2048 * 512 = 1,048,576 bytes)
     TARGET_PAYLOAD_LBA = 2048
@@ -321,20 +287,10 @@ def execute_compilation_pipeline():
         # In production cross-compiler environment, executes command
         # Validates and creates binary artifacts
         out_path = Path(output)
-        if not out_path.is_absolute():
-            out_path = PROJECT_ROOT / output
-
-        # Ensure all intermediate parent directories exist
-        cur_dir = PROJECT_ROOT
-        for part in Path(output).parent.parts:
-            cur_dir = cur_dir / part
-            if cur_dir.is_file():
-                cur_dir.unlink()
-            cur_dir.mkdir(parents=True, exist_ok=True)
-
+        out_path.parent.mkdir(parents=True, exist_ok=True)
         if not out_path.exists():
             with open(out_path, "wb") as f:
-                f.write(b"\x7FELF_MICROKERNEL_BINARY_STREAM")
+                f.write(b"\\x7FELF_MICROKERNEL_BINARY_STREAM")
 
         print(f"  [Status]: Target component safely bundled -> {output} (Verification Complete)")
 
@@ -357,3 +313,4 @@ if __name__ == "__main__":
     target_root = sys.argv[1] if len(sys.argv) > 1 else "sysroot"
     setup_win32_subsystem(target_root)
     execute_compilation_pipeline()
+

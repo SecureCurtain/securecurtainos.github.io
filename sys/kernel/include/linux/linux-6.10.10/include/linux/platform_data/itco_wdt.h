@@ -25,3 +25,4 @@ struct itco_wdt_platform_data {
 };
 
 #endif /* _ITCO_WDT_H_ */
+

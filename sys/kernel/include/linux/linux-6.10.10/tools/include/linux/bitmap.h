@@ -151,3 +151,4 @@ static inline bool bitmap_intersects(const unsigned long *src1,
 }
 
 #endif /* _TOOLS_LINUX_BITMAP_H */
+

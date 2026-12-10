@@ -78,3 +78,4 @@ static inline void can_set_ml_priv(struct net_device *dev,
 }
 
 #endif /* CAN_ML_H */
+

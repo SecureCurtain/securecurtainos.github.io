@@ -152,3 +152,4 @@ static inline int of_mdiobus_phy_device_register(struct mii_bus *mdio,
 
 
 #endif /* __LINUX_OF_MDIO_H */
+

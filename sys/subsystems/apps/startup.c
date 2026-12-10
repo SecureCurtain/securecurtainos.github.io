@@ -1,6 +1,6 @@
-#include <stdbool.h>
-#include <stdio.h>
-#include <string.h>
+﻿#include "stdbool.h"
+#include "kstring.h"
+
 #include "startup_ipc.h"
 
 #define STARTUP_SERVICE_PID 9
@@ -38,10 +38,10 @@ static void execute_startup_sequence(void) {
 void initialize_desktop_subsystems(void) {
     // Existing daemons (input.bin, network.bin, installer_zone.bin, etc.) are launched here...
     
-    printf("[Startup Core]: Spawning Custom Installer Widget Drop-Zone...\n");
+    printk("[Startup Core]: Spawning Custom Installer Widget Drop-Zone...\n");
     invoke_subsystem_process("/sys/bin/installer_zone.bin", NULL, "--background-sticky");
 
-    printf("[Startup Core]: Activating Lockscreen Screen Overlay & Power Policy Monitors...\n");
+    printk("[Startup Core]: Activating Lockscreen Screen Overlay & Power Policy Monitors...\n");
     invoke_subsystem_process("/sys/bin/lock_screen.bin", NULL, "--daemon-persistent");
 }
 
@@ -61,7 +61,7 @@ void startup_daemon_main_loop(void) {
             case STARTUP_CMD_GET_ITEMS: {
                 // Bulk-transfer the current registry state array to the requesting GUI client
                 output_response.message_type = STARTUP_CMD_GET_ITEMS;
-                memcpy(output_response.payload, startup_registry, sizeof(startup_registry));
+                kmemcpy(output_response.payload, startup_registry, sizeof(startup_registry));
                 
                 native_ipc_reply_message(incoming_packet.sender_pid, &output_response);
                 break;
@@ -95,3 +95,4 @@ void startup_daemon_main_loop(void) {
         }
     }
 }
+

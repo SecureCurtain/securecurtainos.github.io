@@ -645,3 +645,4 @@ static inline int dma_mmap_wc(struct device *dev,
 #endif
 
 #endif /* _LINUX_DMA_MAPPING_H */
+

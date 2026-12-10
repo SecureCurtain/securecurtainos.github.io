@@ -1,9 +1,9 @@
-#include "clipboard.h"
+﻿#include "clipboard.h"
 #include "sandbox.h"
 #include "mouse_tracker.h"
 #include "pm_core.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static EncryptedClipboardRegistry g_clipboard_manager;
 
@@ -22,12 +22,12 @@ static void clipboard_crypto_transform(uint32_t salt, const uint8_t* input, uint
 }
 
 void init_encrypted_clipboard_manager(void) {
-    memset(&g_clipboard_manager, 0, sizeof(EncryptedClipboardRegistry));
+    kmemset(&g_clipboard_manager, 0, sizeof(EncryptedClipboardRegistry));
     g_clipboard_manager.magic = CLIPBOARD_MAGIC_TAG;
     g_clipboard_manager.head_index = 0;
     g_clipboard_manager.total_stored_actions = 0;
 
-    printf("[Kernel Clipboard]: Encrypted history manager online (Tracking 5-action history ring).\\n");
+    printk("[Kernel Clipboard]: Encrypted history manager online (Tracking 5-action history ring).\\n");
 }
 
 void sys_clipboard_copy(uint32_t source_pid, const uint8_t* clear_data, uint32_t length) {
@@ -56,7 +56,7 @@ void sys_clipboard_copy(uint32_t source_pid, const uint8_t* clear_data, uint32_t
         g_clipboard_manager.total_stored_actions++;
     }
 
-    printf("[Clipboard Core]: Encrypted data transaction committed to slot entry index %d.\\n", node->slot_id);
+    printk("[Clipboard Core]: Encrypted data transaction committed to slot entry index %d.\\n", node->slot_id);
 }
 
 bool sys_clipboard_paste(uint32_t slot_back_index, uint32_t recipient_pid, uint8_t* out_clear_buffer, uint32_t max_len) {
@@ -66,7 +66,7 @@ bool sys_clipboard_paste(uint32_t slot_back_index, uint32_t recipient_pid, uint8
     // Sandboxed processes can only pull paste streams if they currently hold topmost window focus
     uint32_t active_ui_pid = query_active_focused_window_pid();
     if (recipient_pid != active_ui_pid) {
-        memset(out_clear_buffer, 0, max_len); // Return zeroed bits to background intruders
+        kmemset(out_clear_buffer, 0, max_len); // Return zeroed bits to background intruders
         return true; 
     }
 
@@ -102,3 +102,4 @@ uint32_t query_clipboard_history_manifest(uint32_t* out_lengths, uint32_t* out_p
     }
     return active_count;
 }
+

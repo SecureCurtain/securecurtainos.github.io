@@ -95,3 +95,4 @@ static inline int ioprio_check_cap(int ioprio)
 #endif /* CONFIG_BLOCK */
 
 #endif
+

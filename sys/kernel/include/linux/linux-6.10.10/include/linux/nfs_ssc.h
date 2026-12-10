@@ -79,3 +79,4 @@ static inline void nfs_do_sb_deactive(struct super_block *sb)
 	if (nfs_ssc_client_tbl.ssc_nfs_ops)
 		(*nfs_ssc_client_tbl.ssc_nfs_ops->sco_sb_deactive)(sb);
 }
+

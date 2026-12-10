@@ -19,3 +19,4 @@ struct i8254_regmap_config {
 int devm_i8254_regmap_register(struct device *dev, const struct i8254_regmap_config *config);
 
 #endif /* _I8254_H_ */
+

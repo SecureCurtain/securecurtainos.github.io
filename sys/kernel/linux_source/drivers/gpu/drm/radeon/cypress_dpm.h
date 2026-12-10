@@ -158,3 +158,4 @@ u8 cypress_get_mclk_frequency_ratio(struct radeon_device *rdev,
 u8 cypress_get_strobe_mode_settings(struct radeon_device *rdev, u32 mclk);
 
 #endif
+

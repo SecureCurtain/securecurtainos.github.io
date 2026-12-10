@@ -1,7 +1,7 @@
-#include "signature_parser.h"
+﻿#include "signature_parser.h"
 #include "fw_injector.h"
 #include "security_audit.h"
-#include <stdio.h>
+#include "kstring.h"
 
 static FirewallBlockRule g_blocked_ip_table[MAX_BLOCKED_IPS];
 static uint32_t         g_total_blocked_rules = 0;
@@ -24,7 +24,7 @@ void inject_firewall_block_rule(uint32_t offending_ip) {
     }
 
     if (g_total_blocked_rules >= MAX_BLOCKED_IPS) {
-        printf("[Firewall Engine]: Table limit reached. Dropping oldest rules first.\\n");
+        printk("[Firewall Engine]: Table limit reached. Dropping oldest rules first.\\n");
         g_total_blocked_rules = 0; // Simple ring buffer override
     }
 
@@ -41,7 +41,7 @@ void inject_firewall_block_rule(uint32_t offending_ip) {
     bytes[2] = (offending_ip >> 16) & 0xFF;
     bytes[3] = (offending_ip >> 24) & 0xFF;
     
-    printf("[Firewall Engine]: INJECTED HARD BLOCK RULE -> Isolated IP: %d.%d.%d.%d\\n", bytes[0], bytes[1], bytes[2], bytes[3]);
+    printk("[Firewall Engine]: INJECTED HARD BLOCK RULE -> Isolated IP: %d.%d.%d.%d\\n", bytes[0], bytes[1], bytes[2], bytes[3]);
 }
 
 bool evaluate_packet_against_blocklist(uint32_t source_ip) {
@@ -59,3 +59,4 @@ bool sys_evaluate_inbound_firewall_frame(uint16_t d_port, const uint8_t* data_st
     }
     return true;
 }
+

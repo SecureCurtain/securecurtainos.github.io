@@ -16,3 +16,4 @@ struct pca953x_platform_data {
 };
 
 #endif /* _LINUX_PCA953X_H */
+

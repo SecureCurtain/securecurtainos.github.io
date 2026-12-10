@@ -251,3 +251,4 @@ static inline bool __kfence_obj_info(struct kmem_obj_info *kpp, void *object, st
 #endif
 
 #endif /* _LINUX_KFENCE_H */
+

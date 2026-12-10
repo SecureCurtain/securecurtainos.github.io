@@ -1,5 +1,5 @@
-#include <stdint.h>
-#include <stdio.h>
+﻿#include "stdint.h"
+#include "kstring.h"
 #include "../network/fw_ipc.h"
 
 extern void native_ipc_call_with_response(uint32_t target_pid, uint32_t cmd, void* out_buffer);
@@ -41,7 +41,7 @@ void update_firewall_logger_view(void) {
                 scan_type = "SYN-RST SCAN";
             }
 
-            sprintf(display_line, "[ALERT] Drop Malicious %s from Port %d -> Port %d",
+            ksnprintf(display_line, sizeof(display_line), "[ALERT] Drop Malicious %s from Port %d -> Port %d",
                     scan_type,
                     local_log_cache[i].src_port,
                     local_log_cache[i].dest_port);
@@ -51,7 +51,7 @@ void update_firewall_logger_view(void) {
             const char* action_text = (local_log_cache[i].action == FW_ACTION_DROP) ? "DROP" : "ALLOW";
             text_color = (local_log_cache[i].action == FW_ACTION_DROP) ? 0xAAAAAA : 0x33FF33; // Gray or Green
 
-            sprintf(display_line, "[LOG] %s policy applied on Port %d",
+            ksnprintf(display_line, sizeof(display_line), "[LOG] %s policy applied on Port %d",
                     action_text,
                     local_log_cache[i].dest_port);
         }
@@ -60,3 +60,4 @@ void update_firewall_logger_view(void) {
         ui_render_log_table_row(i, display_line, text_color);
     }
 }
+

@@ -40,3 +40,4 @@ static inline void phy_led_trigger_change_speed(struct phy_device *phy) { }
 #endif
 
 #endif
+

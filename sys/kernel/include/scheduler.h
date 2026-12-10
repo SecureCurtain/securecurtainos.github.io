@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 
 #define MAX_THREADS          64
 #define DEFAULT_TIME_SLICE   10  // Hardware timer ticks allocated per execution loop
@@ -15,17 +15,17 @@
 #define PERSONALITY_LINUX    1
 #define PERSONALITY_WINDOWS  2
 
-// 🛡️ SECURE THREAD CONTROL BLOCK (TCB)
+// ðŸ›¡ï¸ SECURE THREAD CONTROL BLOCK (TCB)
 typedef struct {
     uint32_t thread_id;       // Unique thread identification token
     uint32_t process_id;      // Parent process tracking boundary index
     uint8_t  state;           // Current lifecycle execution state
     uint8_t  personality;     // Environment proxy layout (Linux vs Windows)
-    uint32_t time_slice;      // 🛡️ Remaining execution quota before mandatory preemption
+    uint32_t time_slice;      // ðŸ›¡ï¸ Remaining execution quota before mandatory preemption
     
     uint64_t vm_space_root;   // The validated PML4 (CR3) memory root address 
     
-    uint64_t kernel_stack_top;// 🛡️ Isolated Ring 0 execution stack (loaded into TSS on switch)
+    uint64_t kernel_stack_top;// ðŸ›¡ï¸ Isolated Ring 0 execution stack (loaded into TSS on switch)
     uint64_t saved_rsp;       // Pointer to the thread's saved register frame within its kernel stack
 } tcb_t;
 
@@ -54,7 +54,7 @@ void init_scheduler(void);
 int scheduler_create_thread(uint64_t entry_point, uint64_t user_stack_base, uint8_t personality, uint64_t vm_space);
 
 /**
- * 🛡️ INTERRUPT-DRIVEN HARDWARE CONTEXT SWITCHER
+ * ðŸ›¡ï¸ INTERRUPT-DRIVEN HARDWARE CONTEXT SWITCHER
  * Core kernel multiplexer called exclusively by interrupt/exception assembly frames.
  * Updates quotas and modifies the machine register state pointer to transition contexts.
  * 

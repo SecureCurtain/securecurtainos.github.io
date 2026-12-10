@@ -1,0 +1,15 @@
+{
+    "makefile.configureOnOpen": false,
+    "search.exclude": {
+        "**/linux-6.10.10/**": true,
+        "**/linux_source/**": true,
+        "**/lwip/**": true,
+        "**/mbedtls/**": true
+    },
+    "C_Cpp.files.exclude": {
+        "**/linux-6.10.10/**": true,
+        "**/linux_source/**": true,
+        "**/lwip/**": true,
+        "**/mbedtls/**": true
+    }
+}

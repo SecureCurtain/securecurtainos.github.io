@@ -87,3 +87,4 @@ devfreq_cooling_unregister(struct thermal_cooling_device *dfc)
 
 #endif /* CONFIG_DEVFREQ_THERMAL */
 #endif /* __DEVFREQ_COOLING_H__ */
+

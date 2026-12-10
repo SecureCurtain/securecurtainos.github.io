@@ -46,3 +46,4 @@ struct cma3000_platform_data {
 };
 
 #endif
+

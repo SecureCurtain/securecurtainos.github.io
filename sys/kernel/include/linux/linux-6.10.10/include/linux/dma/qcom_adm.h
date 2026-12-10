@@ -10,3 +10,4 @@ struct qcom_adm_peripheral_config {
 };
 
 #endif /* __LINUX_DMA_QCOM_ADM_H */
+

@@ -1,5 +1,5 @@
-#pragma once
-#include <stdint.h>
+﻿#pragma once
+#include "stdint.h"
 
 // Pre-computed fixed-point Sine table for angles 0 through 90 degrees (scaled by 256)
 static const int16_t g_sin_table_90[] = {

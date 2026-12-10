@@ -108,3 +108,4 @@ void set_cpuinfo_pvr_full(struct cpuinfo *ci, struct device_node *cpu)
 
 	CI(fpga_family_code, TARGET_FAMILY);
 }
+

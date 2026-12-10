@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define MAX_VAULT_RULES      16
 #define VAULT_MAGIC_TAG      0x45585456 // "EXTV" binary tracking tag

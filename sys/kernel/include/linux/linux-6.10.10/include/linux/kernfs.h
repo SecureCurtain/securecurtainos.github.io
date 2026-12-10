@@ -633,3 +633,4 @@ static inline int kernfs_rename(struct kernfs_node *kn,
 }
 
 #endif	/* __LINUX_KERNFS_H */
+

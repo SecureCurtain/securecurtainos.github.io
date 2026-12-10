@@ -65,3 +65,4 @@ struct lp8755_platform_data {
 	struct regulator_init_data *buck_data[LP8755_BUCK_MAX];
 };
 #endif
+

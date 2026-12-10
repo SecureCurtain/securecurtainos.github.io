@@ -23,3 +23,4 @@ static inline bool rcu_is_watching(void)
 #define RCU_INIT_POINTER(p, v)	do { (p) = (v); } while (0)
 
 #endif
+

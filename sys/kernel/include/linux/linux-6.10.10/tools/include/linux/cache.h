@@ -8,3 +8,4 @@
 #define SMP_CACHE_BYTES L1_CACHE_BYTES
 
 #endif
+

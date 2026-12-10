@@ -63,3 +63,4 @@ enum asn1_tag {
 #define ASN1_INDEFINITE_LENGTH 0x80
 
 #endif /* _LINUX_ASN1_H */
+

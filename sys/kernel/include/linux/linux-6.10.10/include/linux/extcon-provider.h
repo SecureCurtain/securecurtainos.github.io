@@ -132,3 +132,4 @@ static inline int extcon_set_property_capability(struct extcon_dev *edev,
 }
 #endif /* CONFIG_EXTCON */
 #endif /* __LINUX_EXTCON_PROVIDER_H__ */
+

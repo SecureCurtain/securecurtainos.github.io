@@ -10,3 +10,4 @@ int iio_triggered_event_setup(struct iio_dev *indio_dev,
 void iio_triggered_event_cleanup(struct iio_dev *indio_dev);
 
 #endif
+

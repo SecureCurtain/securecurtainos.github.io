@@ -37,3 +37,4 @@ struct ad5449_platform_data {
 };
 
 #endif
+

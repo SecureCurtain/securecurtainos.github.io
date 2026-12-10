@@ -38,3 +38,4 @@ int cik_sdma_resume(struct radeon_device *rdev);
 void cik_sdma_enable(struct radeon_device *rdev, bool enable);
 void cik_sdma_fini(struct radeon_device *rdev);
 #endif                         /* __CIK_H__ */
+

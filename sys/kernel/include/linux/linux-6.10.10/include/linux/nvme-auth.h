@@ -42,3 +42,4 @@ int nvme_auth_gen_shared_secret(struct crypto_kpp *dh_tfm,
 				u8 *sess_key, size_t sess_key_len);
 
 #endif /* _NVME_AUTH_H */
+

@@ -8,3 +8,4 @@ struct ep93xx_eth_data {
 };
 
 #endif
+

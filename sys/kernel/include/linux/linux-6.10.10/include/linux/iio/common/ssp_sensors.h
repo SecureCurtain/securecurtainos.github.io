@@ -70,3 +70,4 @@ u32 ssp_get_sensor_delay(struct ssp_data *data, enum ssp_sensor_type);
 int ssp_change_delay(struct ssp_data *data, enum ssp_sensor_type type,
 		     u32 delay);
 #endif /* _SSP_SENSORS_H_ */
+

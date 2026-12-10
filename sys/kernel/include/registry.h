@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define REGISTRY_MAX_ENTRIES 64
 #define REGISTRY_KEY_LEN     32

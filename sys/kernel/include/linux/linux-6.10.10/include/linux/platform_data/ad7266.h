@@ -48,3 +48,4 @@ struct ad7266_platform_data {
 };
 
 #endif
+

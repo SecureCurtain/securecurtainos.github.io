@@ -1,8 +1,8 @@
-#include "fw_widget.h"
+﻿#include "fw_widget.h"
 #include "../../kernel/include/tarpit.h"
-#include <stdio.h>
-#include <string.h>
-#include <stdbool.h>
+#include "kstring.h"
+
+#include "stdbool.h"
 
 extern void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color);
 extern void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t color);
@@ -49,7 +49,7 @@ void render_firewall_monitor_map_widget(void) {
 
     // 3. Render Status Telemetry String Values
     char telemetry_summary[64];
-    snprintf(telemetry_summary, sizeof(telemetry_summary), "Trapped Intruders : %03d / 128 Max", active_counter);
+    ksnprintf(telemetry_summary, sizeof(telemetry_summary), "Trapped Intruders : %03d / 128 Max", active_counter);
     gfx_draw_string(FW_WDGT_X + 12, FW_WDGT_Y + 200, telemetry_summary, active_counter > 0 ? 0xFFA726 : 0x8A8D9A);
 
     // Draw a minimized, clean wireframe line trend box inside the widget panel window
@@ -59,6 +59,7 @@ void render_firewall_monitor_map_widget(void) {
     gfx_draw_filled_rect(FW_WDGT_X + 20, trend_y + 26, 180, 2, 0x3CD070); // Simulated steady-state line graph
     
     char bypass_summary[64];
-    snprintf(bypass_summary, sizeof(bypass_summary), "Protected Admin Whitelist Blocks: Active");
+    ksnprintf(bypass_summary, sizeof(bypass_summary), "Protected Admin Whitelist Blocks: Active");
     gfx_draw_string(FW_WDGT_X + 12, FW_WDGT_Y + FW_WDGT_H - 24, bypass_summary, 0x6E7485);
 }
+

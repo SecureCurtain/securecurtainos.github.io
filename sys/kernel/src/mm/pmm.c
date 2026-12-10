@@ -50,47 +50,31 @@ void pmm_init(uint64_t mem_map_addr, uint64_t mem_map_size) {
     max_physical_address = 0;
     uint64_t reported_usable_ram = 0;
 
-    // --- Pass 1: Discover Highest Physical Address of Usable RAM ---
+    // --- Pass 1: Discover Highest Physical Address ---
     if (mem_map_addr != 0 && mem_map_size >= sizeof(struct multiboot_tag_mmap)) {
         struct multiboot_tag_mmap *mmap = (struct multiboot_tag_mmap *)mem_map_addr;
         if (mmap->entry_size > 0) {
             size_t num_entries = (mem_map_size - sizeof(struct multiboot_tag_mmap)) / mmap->entry_size;
             for (size_t i = 0; i < num_entries; i++) {
                 struct multiboot_tag_mmap_entry *entry = (struct multiboot_tag_mmap_entry *)((uint8_t *)mmap->entries + (i * mmap->entry_size));
-                if (entry->type == 1) { // Usable RAM ONLY
-                    uint64_t entry_end = entry->addr + entry->len;
-                    if (entry_end > max_physical_address) {
-                        max_physical_address = entry_end;
-                    }
+                uint64_t entry_end = entry->addr + entry->len;
+                if (entry_end > max_physical_address) {
+                    max_physical_address = entry_end;
+                }
+                if (entry->type == 1) { // Usable RAM
                     reported_usable_ram += entry->len;
                 }
             }
         }
     }
 
-    // Fallback baseline: If no memory map provided or parsed, scale to safe default of 2 GB
-    if (max_physical_address == 0) {
-        max_physical_address = (2ULL * 1024 * 1024 * 1024); // 2 GB Safe Fallback
+    // Fallback baseline: If no memory map provided (minimal harness), scale to standard 128 GB
+    if (max_physical_address < (4ULL * 1024 * 1024 * 1024)) {
+        max_physical_address = 128ULL * 1024 * 1024 * 1024; // 128 GB Capacity
         reported_usable_ram = max_physical_address;
     }
 
-    // Place the bitmap safely AFTER the kernel and AFTER the boot initramfs module
-    extern struct multiboot_tag_module *boot_module_tag;
-    uintptr_t kernel_phys_end = ((uintptr_t)&_kernel_end - KERNEL_VIRTUAL_BASE);
-    kernel_phys_end = (kernel_phys_end + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1);
-
-    uintptr_t bitmap_phys_addr = kernel_phys_end;
-    if (boot_module_tag && (uintptr_t)boot_module_tag->mod_end > bitmap_phys_addr) {
-        bitmap_phys_addr = ((uintptr_t)boot_module_tag->mod_end + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1);
-    }
-
-    // Ensure max_physical_address covers the module AND the bitmap itself
-    if (bitmap_phys_addr > max_physical_address) {
-        max_physical_address = bitmap_phys_addr;
-    }
-
     // Align to 4KB page boundary
-    (void)reported_usable_ram;
     max_physical_address = (max_physical_address + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1);
     total_frames = max_physical_address / PAGE_SIZE;
 
@@ -98,14 +82,11 @@ void pmm_init(uint64_t mem_map_addr, uint64_t mem_map_size) {
     bitmap_size_bytes = (total_frames + FRAMES_PER_BYTE - 1) / FRAMES_PER_BYTE;
     bitmap_frame_count = (bitmap_size_bytes + PAGE_SIZE - 1) / PAGE_SIZE;
 
-    // If bitmap extends beyond max_physical_address, expand to cover it
-    if (bitmap_phys_addr + bitmap_size_bytes > max_physical_address) {
-        max_physical_address = (bitmap_phys_addr + bitmap_size_bytes + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1);
-        total_frames = max_physical_address / PAGE_SIZE;
-        bitmap_size_bytes = (total_frames + FRAMES_PER_BYTE - 1) / FRAMES_PER_BYTE;
-        bitmap_frame_count = (bitmap_size_bytes + PAGE_SIZE - 1) / PAGE_SIZE;
-    }
+    // Place the bitmap directly following the kernel image in higher-half space
+    uintptr_t kernel_phys_end = ((uintptr_t)&_kernel_end - KERNEL_VIRTUAL_BASE);
+    kernel_phys_end = (kernel_phys_end + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1);
 
+    uintptr_t bitmap_phys_addr = kernel_phys_end;
     bitmap_start_frame = bitmap_phys_addr / PAGE_SIZE;
     pmm_bitmap = (uint8_t *)(KERNEL_VIRTUAL_BASE + bitmap_phys_addr);
 
@@ -144,22 +125,12 @@ void pmm_init(uint64_t mem_map_addr, uint64_t mem_map_size) {
     }
 
     // 2. Kernel image (1MB to kernel_phys_end)
-    size_t kernel_end_frame = kernel_phys_end / PAGE_SIZE;
-    for (size_t f = (1024 * 1024 / PAGE_SIZE); f < kernel_end_frame && f < total_frames; f++) {
+    for (size_t f = (1024 * 1024 / PAGE_SIZE); f < bitmap_start_frame; f++) {
         bitmap_set(f);
     }
 
-    // 3. Multiboot2 Initramfs/Ramdisk Module if loaded to prevent overwrites
-    if (boot_module_tag) {
-        uint64_t start_f = boot_module_tag->mod_start / PAGE_SIZE;
-        uint64_t end_f = (boot_module_tag->mod_end + PAGE_SIZE - 1) / PAGE_SIZE;
-        for (uint64_t f = start_f; f < end_f && f < total_frames; f++) {
-            bitmap_set(f);
-        }
-    }
-
-    // 4. Dynamic PMM Bitmap itself (bitmap_start_frame to bitmap_start_frame + bitmap_frame_count)
-    for (size_t f = bitmap_start_frame; f < (bitmap_start_frame + bitmap_frame_count) && f < total_frames; f++) {
+    // 3. Dynamic PMM Bitmap itself (bitmap_start_frame to bitmap_start_frame + bitmap_frame_count)
+    for (size_t f = bitmap_start_frame; f < (bitmap_start_frame + bitmap_frame_count); f++) {
         bitmap_set(f);
     }
 
@@ -176,16 +147,36 @@ void pmm_init(uint64_t mem_map_addr, uint64_t mem_map_size) {
         }
     }
 
-    kprintf("[PMM] Dynamic Bitmap successfully configured.\n");
-    kprintf("[PMM] Host Motherboard RAM Capacity: %lu MB (%lu GB)\n",
-            max_physical_address / (1024ULL * 1024),
-            max_physical_address / (1024ULL * 1024 * 1024));
-    kprintf("[PMM] Total 4KB Frames: %lu | Bitmap Size: %lu KB\n",
-            total_frames,
-            bitmap_size_bytes / 1024);
-    kprintf("[PMM] Usable Frames: %lu | Reserved/Used: %lu\n",
-            total_frames - used_frames,
-            used_frames);
+    serial_puts("[PMM] Dynamic Bitmap successfully configured.\n");
+    serial_puts("[PMM] Host Motherboard RAM Capacity: Up to ");
+    // Print capacity in GB
+    uint32_t ram_gb = (uint32_t)(max_physical_address / (1024ULL * 1024 * 1024));
+    if (ram_gb >= 100) {
+        serial_putc('0' + (ram_gb / 100));
+        serial_putc('0' + ((ram_gb % 100) / 10));
+        serial_putc('0' + (ram_gb % 10));
+    } else if (ram_gb >= 10) {
+        serial_putc('0' + (ram_gb / 10));
+        serial_putc('0' + (ram_gb % 10));
+    } else {
+        serial_putc('0' + (ram_gb % 10));
+    }
+    serial_puts(" GB (Total 4KB Frames: ");
+    
+    // Print bitmap size in KB
+    uint32_t bsize_kb = (uint32_t)(bitmap_size_bytes / 1024);
+    serial_puts(" | Bitmap Size: ");
+    if (bsize_kb >= 1000) {
+        serial_putc('0' + (bsize_kb / 1000));
+        serial_putc('0' + ((bsize_kb % 1000) / 100));
+        serial_putc('0' + ((bsize_kb % 100) / 10));
+        serial_putc('0' + (bsize_kb % 10));
+    } else {
+        serial_putc('0' + (bsize_kb / 100));
+        serial_putc('0' + ((bsize_kb % 100) / 10));
+        serial_putc('0' + (bsize_kb % 10));
+    }
+    serial_puts(" KB)\n");
 }
 
 uintptr_t pmm_alloc_frame(void) {
@@ -265,10 +256,7 @@ uint64_t pmm_get_max_address(void) {
     return max_physical_address;
 }
 
-uint64_t pmm_get_total_frames(void) {
-    return total_frames;
-}
-
 size_t pmm_get_bitmap_size_bytes(void) {
     return bitmap_size_bytes;
 }
+

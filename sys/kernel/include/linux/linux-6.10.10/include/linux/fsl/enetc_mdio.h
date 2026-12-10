@@ -65,3 +65,4 @@ struct enetc_hw *enetc_hw_alloc(struct device *dev, void __iomem *port_regs)
 #endif
 
 #endif
+

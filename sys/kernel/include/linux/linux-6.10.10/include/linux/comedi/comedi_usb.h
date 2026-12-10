@@ -39,3 +39,4 @@ void comedi_usb_driver_unregister(struct comedi_driver *comedi_driver,
 			comedi_usb_driver_unregister, &(__usb_driver))
 
 #endif /* _COMEDI_USB_H */
+

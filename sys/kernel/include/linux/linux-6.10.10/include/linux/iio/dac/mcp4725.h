@@ -23,3 +23,4 @@ struct mcp4725_platform_data {
 };
 
 #endif /* IIO_DAC_MCP4725_H_ */
+

@@ -36,3 +36,4 @@ int devm_iio_triggered_buffer_setup_ext(struct device *dev,
 					    (setup_ops), NULL)
 
 #endif
+

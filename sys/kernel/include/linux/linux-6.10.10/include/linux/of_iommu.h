@@ -31,3 +31,4 @@ static inline void of_iommu_get_resv_regions(struct device *dev,
 #endif	/* CONFIG_OF_IOMMU */
 
 #endif /* __OF_IOMMU_H */
+

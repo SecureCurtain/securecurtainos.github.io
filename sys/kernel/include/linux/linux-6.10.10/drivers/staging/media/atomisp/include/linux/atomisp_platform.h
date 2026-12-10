@@ -197,3 +197,4 @@ int v4l2_get_acpi_sensor_info(struct device *dev, char **module_id_str);
 			     INTEL_FAM6_ATOM_AIRMONT_MID)
 
 #endif /* ATOMISP_PLATFORM_H_ */
+

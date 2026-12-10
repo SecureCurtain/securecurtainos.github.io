@@ -1222,3 +1222,4 @@ static inline void cpufreq_register_em_with_opp(struct cpufreq_policy *policy)
 				  policy->related_cpus);
 }
 #endif /* _LINUX_CPUFREQ_H */
+

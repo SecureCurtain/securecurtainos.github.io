@@ -1,5 +1,5 @@
-#include <stdint.h>
-#include <stddef.h>
+﻿#include "stdint.h"
+#include "stddef.h"
 
 // Standard Winsock data structure abstractions
 typedef uintptr_t SOCKET;
@@ -72,3 +72,4 @@ int __attribute__((stdcall)) closesocket(SOCKET s) {
     (void)s;
     return 0;
 }
+

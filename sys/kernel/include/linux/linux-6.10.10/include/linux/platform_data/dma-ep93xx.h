@@ -92,3 +92,4 @@ ep93xx_dma_chan_direction(struct dma_chan *chan)
 }
 
 #endif /* __ASM_ARCH_DMA_H */
+

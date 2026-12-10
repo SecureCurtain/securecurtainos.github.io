@@ -1,4 +1,4 @@
-#include "virtio_gpu.h"
+﻿#include "virtio_gpu.h"
 #include "nvme_storage.h"
 #include "ntp_clock.h"
 #include "pm_acpi_thermal.h"
@@ -10,9 +10,9 @@
 #include "signature_parser.h"
 #include "user_tree.h"
 #include "tpm_recovery.h"
-#include <stdint.h>
-#include <stddef.h>
-#include <string.h>
+#include "stdint.h"
+#include "stddef.h"
+#include "kstring.h"
 #include "kernel.h"
 #include "scheduler.h"
 #include "gdt_idt.h"
@@ -88,10 +88,14 @@
 #include "linux_auxv.h"
 #include "linux_signals.h"
 #include "display_mirror.h"
+#include "ext_vault.h"
+#include "linux_gop_bridge.h"
+#include "net_repo.h"
+#include "net_stack_bridge.h"
 
 pt_entry_t* kernel_boot_pml4_global = NULL;
 
-// 🛡️ SECURITY CONSTANTS: Explicitly define system initialization targets
+// ðŸ›¡ï¸ SECURITY CONSTANTS: Explicitly define system initialization targets
 #define INITIAL_PID_STORAGE_SERVER   2
 #define INITIAL_PID_INPUT_ROUTER     3
 #define INITIAL_PID_GRAPHICS_SERVER  4
@@ -121,18 +125,8 @@ extern void initialize_scheduler(void);
 extern void spawn_user_space_daemon(const char* binary_vfs_path, uint64_t assigned_pid);
 extern int32_t thread_create(void (*thread_func)(void), const char* thread_name);
 extern void init_secure_chat_app(void);
-
-typedef struct {
-    uint32_t reserved0;
-    uint64_t rsp0;
-    uint64_t rsp1;
-    uint64_t rsp2;
-    uint64_t reserved1;
-    uint64_t ist[8];
-    uint64_t reserved2;
-    uint16_t reserved3;
-    uint16_t iomap_base;
-} __attribute__((packed)) external_tss_t;
+extern void verify_system_binary_signatures_async(void);
+extern void bluetooth_gui_render_window(uint8_t state);
 
 extern external_tss_t g_tss;
 extern void print_string(const char* str, int row);
@@ -151,7 +145,7 @@ void kmain_bootstrap(void) {
     // =========================================================================
     // AUTOMATED TWO-PASS HARDWARE DISCOVERY & SYNTHESIS GATE
     // =========================================================================
-    printf("[Kernel Core]: Launching automated configuration agent discovery loops...\\n");
+    printk("[Kernel Core]: Launching automated configuration agent discovery loops...\\n");
     init_hardware_configuration_agent();
     
     // Pass 1: Probes CPUID leaves, ACPI tables, and drive LBA sector registers dynamically
@@ -168,76 +162,76 @@ void kmain_bootstrap(void) {
     }
     // =========================================================================
 
-    printf("[Kernel Core]: Checking staging vectors for pending system update transactions...\\n");
+    printk("[Kernel Core]: Checking staging vectors for pending system update transactions...\\n");
     init_live_updater_subsystem();
     execute_early_boot_update_commit(); 
 
-        printf("[Kernel Core]: Initializing OEM dynamic binary driver conversion engines...\\n");
+        printk("[Kernel Core]: Initializing OEM dynamic binary driver conversion engines...\\n");
         init_driver_translator_subsystem();
 
-        printf("[Kernel Core]: Initializing Linux subsystem syscall translation matrices...\\n");
+        printk("[Kernel Core]: Initializing Linux subsystem syscall translation matrices...\\n");
         init_linux_tls_subsystem();
         init_linux_pseudofs();
         init_linux_signals();
         init_linux_syscall_translator();
 
-        printf("[Kernel Core]: Provisioning NT Subsystem Impostor DLL Storage Shelves...\\n");
+        printk("[Kernel Core]: Provisioning NT Subsystem Impostor DLL Storage Shelves...\\n");
         init_impostor_dll_shelf_subsystem();
 
-        printf("[Kernel Core]: Virtualizing graphics multiplexers and MMIO apertures...\\n");
+        printk("[Kernel Core]: Virtualizing graphics multiplexers and MMIO apertures...\\n");
         init_vgpu_multiplexer(0xFC000000 /* Graphics ports base */, 0xE0000000 /* VRAM aperture base */);
                         // Query the live monitor specifications returned by the UEFI boot frame block
         // If the business deploys budget 720p monitors, these variables change automatically on boot
         uint32_t physical_monitor_width  = 1280; // Dynamically handles 1280, 1920, 2560, 3840
         uint32_t physical_monitor_height = 720;
         
-        printf("[Kernel Core]: Virtualizing graphics multiplexers and MMIO apertures...\\n");
+        printk("[Kernel Core]: Virtualizing graphics multiplexers and MMIO apertures...\\n");
         init_uefi_gop_multiplexer(0xE0000000, physical_monitor_width, physical_monitor_height);
         int32_t ring_key_slot = generate_and_seal_master_key(KEY_TYPE_NETWORK_TUNNEL, 0);
-        printf("[Kernel Core]: Virtualizing hardware network driver ring queues...\\n");
-        init_encrypted_net_driver_ring((uint32_t)ring_key_slot);
+        printk("[Kernel Core]: Virtualizing hardware network driver ring queues...\\n");
+        init_hardware_network_ring_buffers();
 
-    printf("[Kernel Core]: Initializing multi-core dynamic resource load balancer...\\n");
-    init_core_load_balancer(8);
+    printk("[Kernel Core]: Initializing multi-core dynamic resource load balancer...\\n");
+    init_multi_core_load_balancer();
 
-    printf("[Kernel Core]: Initializing subsystem cryptographic protocols...\\n");
+    printk("[Kernel Core]: Initializing subsystem cryptographic protocols...\\n");
     generate_transient_storage_key();
 
-    printf("[Kernel Core]: Launching internal security tracking matrix tools...\\n");
+    printk("[Kernel Core]: Launching internal security tracking matrix tools...\\n");
     init_security_auditor();
 
-        printf("[Kernel Core]: Deploying declarative policy signature engines...\\n");
+        printk("[Kernel Core]: Deploying declarative policy signature engines...\\n");
         init_yaml_signature_parser();
         
         const char* inline_production_rules_yaml = 
             "- rule:\\n  type: network_firewall\\n  name: Block_SQL_Injection\\n  pattern: SELECT_UNION\\n  action: TARPIT_STALL\\n"
             "- rule:\\n  type: malware_yara\\n  name: Cobalt_Strike_Beacon\\n  pattern: CobaltStrike_Payload_Marker\\n  action: EVICT_PROCESS\\n";
-        sys_ingest_raw_yaml_stream(inline_production_rules_yaml, strlen(inline_production_rules_yaml));
-        printf("[Kernel Core]: Mapping and partitioning Ryzen 9 9950 multi-core topology structures...\\n");
-        init_ryzen_core_allocator();
+        sys_ingest_raw_yaml_stream(inline_production_rules_yaml, kstrlen(inline_production_rules_yaml));
+        printk("[Kernel Core]: Mapping and partitioning Ryzen 9 9950 multi-core topology structures...\\n");
+        init_multi_core_apic_scheduler();
 
-        printf("[Kernel Core]: Provisioning motherboard peripheral whitelists and defrag shields...\\n");
+        printk("[Kernel Core]: Provisioning motherboard peripheral whitelists and defrag shields...\\n");
         init_vfs_defragmenter_shield();
         init_secure_peripheral_registry();
         scan_and_verify_hardware_bus_topology();
-        printf("[Kernel Core]: Initializing filesystem virtual journal tracking protections...\\n");
+        printk("[Kernel Core]: Initializing filesystem virtual journal tracking protections...\\n");
         init_vfs_virtual_journal_driver();
         sys_vfs_execute_early_boot_journal_recovery();
 
-    printf("[Kernel Core]: Initializing asynchronous sector checksum watchdogs...\\n");
+    printk("[Kernel Core]: Initializing asynchronous sector checksum watchdogs...\\n");
     init_fs_integrity_validator_daemon();
 
-        printf("[Kernel Core]: Verifying physical motherboard TPM health states...\\n");
+        printk("[Kernel Core]: Verifying physical motherboard TPM health states...\\n");
         init_tpm_recovery_subsystem();
         if (!sys_verify_hardware_tpm_health()) {
             extern void launch_emergency_recovery_shell_canvas(void);
             launch_emergency_recovery_shell_canvas();
             return;
         }
-        printf("[Kernel Core]: Initializing bare-metal automated installer tool suite...\\n");
+        printk("[Kernel Core]: Initializing bare-metal automated installer tool suite...\\n");
         
         // --- BASELINE SPEC ENFORCEMENT GATES ---
-        printf("[Kernel Core]: Testing physical hardware spec baseline boundaries...\\n");
+        printk("[Kernel Core]: Testing physical hardware spec baseline boundaries...\\n");
         init_hardware_baseline_gate();
         if (!sys_execute_bare_metal_baseline_check()) {
             // Machine fails specification baseline! Abort normal boot and render error panel
@@ -251,136 +245,136 @@ void kmain_bootstrap(void) {
     // =========================================================================
     // HARDWARE ACCELERATION & SUBSYSTEM INTEGRATIONS (PHASES A, B, C)
     // =========================================================================
-    printf("[Kernel Core]: Initializing ACPI thermal management and P-State throttling rings...\\n");
+    printk("[Kernel Core]: Initializing ACPI thermal management and P-State throttling rings...\\n");
     init_acpi_thermal_management();
 
-    printf("[Kernel Core]: Initializing NVMe PCIe zero-copy direct memory access controller...\\n");
+    printk("[Kernel Core]: Initializing NVMe PCIe zero-copy direct memory access controller...\\n");
     init_nvme_direct_dma_driver();
 
-    printf("[Kernel Core]: Initializing unified input event multiplexer and hardware compositor...\\n");
+    printk("[Kernel Core]: Initializing unified input event multiplexer and hardware compositor...\\n");
     init_input_multiplexer_compositor();
 
-    printf("[Kernel Core]: Initializing high-precision NTP clock disciplining subsystem...\\n");
+    printk("[Kernel Core]: Initializing high-precision NTP clock disciplining subsystem...\\n");
     init_ntp_clock_disciplining_subsystem();
     sys_ntp_trigger_scheduled_sync();
     // =========================================================================
 
-    printf("[Kernel Core]: Provisioning security identity stores and firewall registers...\\n");
-    init_secure_identity_module(); // <-- LAUNCH IDENTITY MODULE
+    printk("[Kernel Core]: Provisioning security identity stores and firewall registers...\\n");
+    init_secure_cryptographic_identity_module(); // <-- LAUNCH IDENTITY MODULE
     init_firewall_injector();
 
-    printf("[Kernel Core]: Initializing 128-slot connection tarpit defenses...\\n");
+    printk("[Kernel Core]: Initializing 128-slot connection tarpit defenses...\\n");
     init_stateful_tarpit_subsystem();        // <-- LAUNCH FIREWALL INJECTOR
-    printf("[Kernel Core]: Initializing network whitelist bypass registers...\\n");
+    printk("[Kernel Core]: Initializing network whitelist bypass registers...\\n");
     init_network_whitelist_subsystem();
 
-    printf("[Kernel Core]: Engaging connection tarpitting arrays and tunnel adaptors...\\n");
-    init_tarpit_subsystem();
-        printf("[Kernel Core]: Initializing Ring 0 dynamic network configuration service...\\n");
+    printk("[Kernel Core]: Engaging connection tarpitting arrays and tunnel adaptors...\\n");
+    init_stateful_tarpit_subsystem();
+        printk("[Kernel Core]: Initializing Ring 0 dynamic network configuration service...\\n");
         init_network_configuration_service(); // <-- START TARPIT ENGINE
     init_network_tunnel_interface(0x0A000001 /* 10.0.0.1 */, 0xC0A80164 /* 192.168.1.100 physical peer */);
 
-    printf("[Kernel Core]: Initializing core secure unified registry database...\\n");
+    printk("[Kernel Core]: Initializing core secure unified registry database...\\n");
     init_system_registry();
 
-        printf("[Kernel Core]: Initializing enterprise directory policy core alignment loops...\\n");
+        printk("[Kernel Core]: Initializing enterprise directory policy core alignment loops...\\n");
         init_enterprise_policy_engine();
 
-        printf("[Kernel Core]: Initializing centralized network user authentication layers...\\n");
+        printk("[Kernel Core]: Initializing centralized network user authentication layers...\\n");
         init_network_authentication_subsystem(2);
-        printf("[Kernel Core]: Initializing Linux subsystem repository mirror databases...\\n");
+        printk("[Kernel Core]: Initializing Linux subsystem repository mirror databases...\\n");
         init_network_repository_subsystem();
-        printf("[Kernel Core]: Initializing clean-room IPv4/IPv6 network protocol stack bridge...\\n");
+        printk("[Kernel Core]: Initializing clean-room IPv4/IPv6 network protocol stack bridge...\\n");
         init_net_stack_bridge();
 
-    printf("[Kernel Core]: Initializing role-based access control engine parameters...\\n");
-    printf("[Kernel Core]: Splice shielding matrices into keyboard hardware buses...\\n");
+    printk("[Kernel Core]: Initializing role-based access control engine parameters...\\n");
+    printk("[Kernel Core]: Splice shielding matrices into keyboard hardware buses...\\n");
     init_hardware_keyboard_shield();
 
-    printf("[Kernel Core]: Sealing constant-time credential security rings...\\n");
+    printk("[Kernel Core]: Sealing constant-time credential security rings...\\n");
     init_secure_cryptographic_identity_module();
 
     init_rbac_subsystem();
-        printf("[Kernel Core]: Initializing multi-tenant user space isolation controls...\\n");
+        printk("[Kernel Core]: Initializing multi-tenant user space isolation controls...\\n");
         init_user_space_subsystem();
 
-        printf("[Kernel Core]: Deploying multi-personality user space file tree path provisioners...\\n");
+        printk("[Kernel Core]: Deploying multi-personality user space file tree path provisioners...\\n");
         init_user_space_tree_provisioner();
-        printf("[Kernel Core]: Deploying network packet loggers, load balancers, and extension vaults...\\n");
+        printk("[Kernel Core]: Deploying network packet loggers, load balancers, and extension vaults...\\n");
         int32_t net_log_key_slot = generate_and_seal_master_key(KEY_TYPE_STORAGE, 0);
         init_encrypted_net_logger((uint32_t)net_log_key_slot);
         init_multi_core_load_balancer();
         init_file_extension_vault();
 
 
-    printf("[Kernel Core]: Initializing secure hardware identity keyrings...\\n");
+    printk("[Kernel Core]: Initializing secure hardware identity keyrings...\\n");
     init_hardware_keyring_vault();
 
-        printf("[Kernel Core]: Initializing power fault monitoring and crash dump layers...\\n");
+        printk("[Kernel Core]: Initializing power fault monitoring and crash dump layers...\\n");
         init_power_fault_saver();
         init_crash_dump_stager();
 
     // Forge an isolated key for swap storage under Owner PID 0 (Kernel Core Privilege)
     int32_t swap_key_slot = generate_and_seal_master_key(KEY_TYPE_STORAGE, 0); 
-    printf("[Kernel Core]: Initializing hardware-encrypted virtual memory swap pagers...\\n");
+    printk("[Kernel Core]: Initializing hardware-encrypted virtual memory swap pagers...\\n");
     init_encrypted_swap_pager((uint32_t)swap_key_slot);
 
-        printf("[Kernel Core]: Deploying swap-space data sanitizers and printer shields...\\n");
+        printk("[Kernel Core]: Deploying swap-space data sanitizers and printer shields...\\n");
         init_swap_file_sanitizer();
         init_secure_print_subsystem();
 
         // Forge an isolated network logging key under Owner PID 0 (Kernel Privilege)
-        int32_t net_log_key_slot = generate_and_seal_master_key(KEY_TYPE_STORAGE, 0);
-        printf("[Kernel Core]: Initializing hardware-encrypted network packet loggers...\\n");
+        net_log_key_slot = generate_and_seal_master_key(KEY_TYPE_STORAGE, 0);
+        printk("[Kernel Core]: Initializing hardware-encrypted network packet loggers...\\n");
         init_encrypted_net_logger((uint32_t)net_log_key_slot);
 
-    printf("[Kernel Core]: Initializing memory protection sandbox controls...\\n");
+    printk("[Kernel Core]: Initializing memory protection sandbox controls...\\n");
     init_sandbox_manager();
 
-        printf("[Kernel Core]: Deploying proactive sandbox behavioral watchdogs...\\n");
+        printk("[Kernel Core]: Deploying proactive sandbox behavioral watchdogs...\\n");
         init_sandbox_watchdog_daemon();
 
-    printf("[Kernel Core]: Activating page framework memory sanitization shredders...\\n");
+    printk("[Kernel Core]: Activating page framework memory sanitization shredders...\\n");
     init_page_shredder_subsystem();
 
-        printf("[Kernel Core]: Activating transactional VFS block shredders...\\n");
+        printk("[Kernel Core]: Activating transactional VFS block shredders...\\n");
         init_vfs_shredder_engine();
 
-        printf("[Kernel Core]: Initializing secure immutable SSD shadow-mirroring engines...\\n");
+        printk("[Kernel Core]: Initializing secure immutable SSD shadow-mirroring engines...\\n");
         init_ssd_mirroring_service();
 
-        printf("[Kernel Core]: Initializing automated anti-malware code verification scanner...\\n");
+        printk("[Kernel Core]: Initializing automated anti-malware code verification scanner...\\n");
         init_malware_scanner_subsystem();
 
-    printf("[Kernel Core]: Deploying hardware anti-debugging trace shields...\\n");
+    printk("[Kernel Core]: Deploying hardware anti-debugging trace shields...\\n");
     init_anti_debug_tracer();
 
-    printf("[Kernel Core]: Initializing secure mouse input tracker layers...\\n");
+    printk("[Kernel Core]: Initializing secure mouse input tracker layers...\\n");
     init_secure_mouse_tracker();
 
-    printf("[Kernel Core]: Initializing secure hardware keyboard shield controls...\\n");
-    init_secure_keyboard_shield();
+    printk("[Kernel Core]: Initializing secure hardware keyboard shield controls...\\n");
+    init_hardware_keyboard_shield();
 
-    printf("[Kernel Core]: Initializing global keyboard hot-key manager intercepts...\\n");
+    printk("[Kernel Core]: Initializing global keyboard hot-key manager intercepts...\\n");
     init_global_hotkey_manager();
 
-    printf("[Kernel Core]: Initializing hardware sound card isolation sub-drivers...\\n");
+    printk("[Kernel Core]: Initializing hardware sound card isolation sub-drivers...\\n");
     init_secure_audio_driver();
 
-    printf("[Kernel Core]: Initializing isolated USB host controller containment stacks...\\n");
+    printk("[Kernel Core]: Initializing isolated USB host controller containment stacks...\\n");
     init_isolated_usb_stack();
 
-    printf("[Kernel Core]: Initializing hardware-encrypted secure clipboard tracking buffers...\\n");
+    printk("[Kernel Core]: Initializing hardware-encrypted secure clipboard tracking buffers...\\n");
     init_encrypted_clipboard_manager();
 
-    printf("[Kernel Core]: Initializing graphic anti-capture display mirrors...\\n");
+    printk("[Kernel Core]: Initializing graphic anti-capture display mirrors...\\n");
     init_secure_display_mirror(0xFD000000 /* Mock physical VRAM address */, 1024*768*4);
 
-    printf("[Kernel Core]: Initializing encrypted process transaction gates...\\n");
+    printk("[Kernel Core]: Initializing encrypted process transaction gates...\\n");
     init_ipc_gate_subsystem();
 
-    printf("[Kernel Core]: Provisioning file system integrity scanner and apps...\\n");
-    init_fs_integrity_checker(); // <-- STAGE SYSTEM COMPONENT CODES
+    printk("[Kernel Core]: Provisioning file system integrity scanner and apps...\\n");
+    init_fs_integrity_validator_daemon(); // <-- STAGE SYSTEM COMPONENT CODES
     init_secure_chat_app();      // <-- SPIN UP USER APP VALUES
 
     // Fork and deploy the background file check process to run asynchronously
@@ -422,16 +416,16 @@ void kmain_bootstrap(void) {
     char install_status[16] = {0};
     extern bool registry_read_setting(const char* clear_key, char* out_clear_value, uint32_t max_len);
     registry_read_setting("sys.install.finalized", install_status, sizeof(install_status));
-    if (strcmp(install_status, "FALSE") == 0 || install_status[0] == '\\0') {
+    if (kstrcmp(install_status, "FALSE") == 0 || install_status[0] == '\0') {
         sys_execute_first_boot_desktop_installation(0, 0x1F0);
     }
 
-    printf("[Kernel Core]: Launching unprivileged User Enclave 1 session container...\\n");
+    printk("[Kernel Core]: Launching unprivileged User Enclave 1 session container...\\n");
     uint32_t desktop_server_pid = 105;
     extern void sys_provision_shared_desktop_environment_variables(uint32_t target_pid, uint8_t personality_type);
     sys_provision_shared_desktop_environment_variables(desktop_server_pid, 2 /* PERSONALITY_LINUX */);
 
-    printf("[Kernel Core]: Handing over hardware display boundaries to SecureCurtain Native Desktop Workspace Panel.\\n");
+    printk("[Kernel Core]: Handing over hardware display boundaries to SecureCurtain Native Desktop Workspace Panel.\\n");
     extern void sys_scheduler_spawn_user_process(uint32_t pid, const char* FHS_binary_path);
     sys_scheduler_spawn_user_process(desktop_server_pid, "/sys/userland/shell/desktop_shell");
 
@@ -459,7 +453,7 @@ void kernel_init_complete(void) {
     // 4. Update the Task State Segment stack pointer so future interrupts are tracked cleanly
     g_tss.rsp0 = first_task->kernel_stack_top;
     
-    // 5. 🛡️ Hand off execution control to the secure assembly launcher
+    // 5. ðŸ›¡ï¸ Hand off execution control to the secure assembly launcher
     print_string("[KERNEL] Dropping execution privileges. Launching User Space Sandbox...", 22);
     launch_first_thread_asm(first_task->saved_rsp);
     
@@ -467,14 +461,14 @@ void kernel_init_complete(void) {
 }
 
 // ==============================================================================
-// 🛡️ HARDWARE ENFORCED STACK CANARY PROTECTION HOOKS
+// ðŸ›¡ï¸ HARDWARE ENFORCED STACK CANARY PROTECTION HOOKS
 // ==============================================================================
 
 // The global guard canary value. The kernel sets this randomly at boot completion
 uintptr_t __stack_chk_guard = 0xDEADC0DECAFEFEEDULL;
 
 /**
- * 🛡️ STACK CORRUPTION EXCEPTION GATE
+ * ðŸ›¡ï¸ STACK CORRUPTION EXCEPTION GATE
  * Automatically called by the processor hardware registers if an array loop 
  * attempts to overwrite a function's return address pointer frame.
  */
@@ -495,7 +489,7 @@ void __stack_chk_fail(void) {
 }
 
 /**
- * 🛡️ RING 3 HARDENED USER-SPACE SYSTEM DAEMON
+ * ðŸ›¡ï¸ RING 3 HARDENED USER-SPACE SYSTEM DAEMON
  * Executed immediately following the core microkernel privilege drop.
  * Synchronizes the unprivileged launching sequences of your operating system.
  */
@@ -505,7 +499,7 @@ int main(int argc, char* argv[]) {
 
     print_string("[INIT DAEMON] Successfully booted into Ring 3 User Space.", 40);
 
-    // 1. 🛡️ CAPABILITY HANDLE ALLOCATION
+    // 1. ðŸ›¡ï¸ CAPABILITY HANDLE ALLOCATION
     // Request the microkernel to assign validated communication channels.
     // PIDs are securely locked down and managed internally by the Ring 0 IPC layer.
     ipc_handle_t h_storage    = 1; // Assigned to storage_server.bin
@@ -528,16 +522,16 @@ int main(int argc, char* argv[]) {
     ipc_handle_t h_bt_audio   = 21; // Assigned to bluetooth_audio_server.bin
     ipc_handle_t h_bt_gui     = 22; // Assigned to bluetooth_gui.bin
 
-    // 2. 🛡️ STEP 1: INITIALIZE HARDWARE STORAGE LAYER
+    // 2. ðŸ›¡ï¸ STEP 1: INITIALIZE HARDWARE STORAGE LAYER
     // Securely mount the root virtual file partition tree
     print_string("[INIT] Launching Unprivileged Storage Server Subsystem...", 41);
     // vfs_mount("/", h_storage);
 
-    // 3. 🛡️ STEP 2: ACTIVATE INPUT SECURITY ROUTING
+    // 3. ðŸ›¡ï¸ STEP 2: ACTIVATE INPUT SECURITY ROUTING
     // Tell the input router to map itself to our authenticated handle pool.
     print_string("[INIT] Launching Sandboxed Input Router Service...", 42);
     ipc_message_t reg_msg;
-    memset(&reg_msg, 0, sizeof(ipc_message_t));
+    kmemset(&reg_msg, 0, sizeof(ipc_message_t));
     reg_msg.message_type = INPUT_CMD_REG_SUBSYSTEM;
     
     // Register the POSIX/Linux (SecureCurtain Desktop) environment handler
@@ -550,10 +544,10 @@ int main(int argc, char* argv[]) {
     *(ipc_handle_t*)&reg_msg.payload[1] = h_nt_env;
     ipc_send_message(h_input, &reg_msg);
 
-    // 4. 🛡️ STEP 3: INITIALIZE GRAPHICAL CANVAS CONTEXTS
+    // 4. ðŸ›¡ï¸ STEP 3: INITIALIZE GRAPHICAL CANVAS CONTEXTS
     print_string("[INIT] Launching Isolated Graphics Compositor Subsystem...", 43);
     ipc_message_t comp_msg;
-    memset(&comp_msg, 0, sizeof(ipc_message_t));
+    kmemset(&comp_msg, 0, sizeof(ipc_message_t));
     comp_msg.message_type = GRAPHICS_CMD_SET_RES;
     
     // Pass baseline layout configurations securely to graphics_server.bin over IPC
@@ -563,7 +557,7 @@ int main(int argc, char* argv[]) {
     comp_msg.payload_length = sizeof(graphics_ipc_res_frame_t);
     ipc_send_message(h_graphics, &comp_msg);
 
-    // 5. 🛡️ STEP 4: KICKSTART USER-SPACE NETWORK SERVER
+    // 5. ðŸ›¡ï¸ STEP 4: KICKSTART USER-SPACE NETWORK SERVER
     print_string("[INIT] Launching Sandboxed User-Space Network Server Subsystem...", 44);
     init_network_subsystem();
 
@@ -607,7 +601,7 @@ int main(int argc, char* argv[]) {
     init_bluetooth_audio_server();
     bluetooth_gui_render_window(0); // Launch widget panel in discovery state
 
-    // 6. 🛡️ STEP 5: KICKSTART DUAL ENVIRONMENT ABIs
+    // 6. ðŸ›¡ï¸ STEP 5: KICKSTART DUAL ENVIRONMENT ABIs
     print_string("[INIT] Synchronization Complete. Activating Compatibility Layers.", 54);
     print_string("SecureCurtain Desktop Base Layer and Native Win32 Runtime active.", 55);
 
@@ -621,3 +615,4 @@ int main(int argc, char* argv[]) {
 
     return 0; // Logically unreachable
 }
+

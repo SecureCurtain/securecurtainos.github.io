@@ -570,3 +570,4 @@ static_assert(sizeof(struct pds_core_dev_regs) == 4096);
 #endif /* __CHECKER__ */
 
 #endif /* _PDS_CORE_IF_H_ */
+

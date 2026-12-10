@@ -20,3 +20,4 @@ struct emc2305_platform_data {
 };
 
 #endif
+

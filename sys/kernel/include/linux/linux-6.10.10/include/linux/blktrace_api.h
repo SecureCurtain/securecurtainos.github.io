@@ -129,3 +129,4 @@ static inline unsigned int blk_rq_trace_nr_sectors(struct request *rq)
 }
 
 #endif
+

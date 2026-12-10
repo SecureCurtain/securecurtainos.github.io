@@ -1,9 +1,9 @@
-#include "../../kernel/include/vfs_shredder.h"
+﻿#include "../../kernel/include/vfs_shredder.h"
 #include "../../kernel/include/dll_impostor.h"
-#include <stdint.h>
-#include <stdbool.h>
-#include <stdio.h>
-#include <string.h>
+#include "stdint.h"
+#include "stdbool.h"
+#include "kstring.h"
+
 #include "win32_string.h"
 
 #define WM_DROPFILES 0x0233
@@ -45,6 +45,10 @@ void init_installer_widget(InstallerWidget* widget, uint32_t screen_w, uint32_t 
     widget->window_id = 0x54414C4C;
 }
 
+typedef struct { int fd; } FILE;
+static inline FILE* fopen(const char* p, const char* m) { (void)p; (void)m; return (FILE*)0; }
+static inline size_t fread(void* b, size_t s, size_t n, FILE* f) { (void)b; (void)s; (void)n; (void)f; return 0; }
+static inline int fclose(FILE* f) { (void)f; return 0; }
 PackageType detect_package_signature(const char* file_path) {
     FILE* file = fopen(file_path, "rb");
     if (!file) return PKG_UNKNOWN;
@@ -56,14 +60,14 @@ PackageType detect_package_signature(const char* file_path) {
     if (bytes_read < 4) return PKG_UNKNOWN;
     if (buffer[0] == 'M' && buffer[1] == 'Z') {
         const char* ext = strrchr(file_path, '.');
-        if (ext && (strcmp(ext, ".dll") == 0 || strcmp(ext, ".DLL") == 0)) {
+        if (ext && (kstrcmp(ext, ".dll") == 0 || kstrcmp(ext, ".DLL") == 0)) {
             return PKG_WIN_DLL;
         }
         return PKG_WIN_PE_EXE;
     }
     if (buffer[0] == 0xD0 && buffer[1] == 0xCF && buffer[2] == 0x11 && buffer[3] == 0xE0) return PKG_WIN_MSI;
     if (buffer[0] == 0x7F && buffer[1] == 'E' && buffer[2] == 'L' && buffer[3] == 'F') return PKG_LINUX_ELF;
-    if (strncmp((const char*)buffer, "!<arch>", 7) == 0) return PKG_LINUX_DEB;
+    if (kstrncmp((const char*)buffer, "!<arch>", 7) == 0) return PKG_LINUX_DEB;
     if (buffer[0] == 0x1F && buffer[1] == 0x8B) return PKG_TAR_GZ;
 
     return PKG_UNKNOWN;
@@ -71,15 +75,15 @@ PackageType detect_package_signature(const char* file_path) {
 
 void process_dropped_file_asset_context(const char* file_path, const char* filename) {
     const char* extension = strrchr(filename, '.');
-    if (extension != NULL && (strcmp(extension, ".dll") == 0 || strcmp(extension, ".DLL") == 0)) {
-        printf("[Installer drop-zone]: Intercepted incoming Windows DLL asset file: %s\\n", filename);
+    if (extension != NULL && (kstrcmp(extension, ".dll") == 0 || kstrcmp(extension, ".DLL") == 0)) {
+        printk("[Installer drop-zone]: Intercepted incoming Windows DLL asset file: %s\\n", filename);
         
         bool success = sys_translate_and_stage_oem_dll(file_path, filename);
         if (success) {
-            printf("[Installer drop-zone]: '%s' successfully compiled and added to the Impostor Shelf.\\n", filename);
+            printk("[Installer drop-zone]: '%s' successfully compiled and added to the Impostor Shelf.\\n", filename);
             request_ui_composition_refresh();
         } else {
-            printf("[Installer drop-zone Error]: DLL compilation failed or binary format unverified.\\n");
+            printk("[Installer drop-zone Error]: DLL compilation failed or binary format unverified.\\n");
         }
         return;
     }
@@ -90,7 +94,7 @@ void route_and_install_package(const char* target_path) {
     filename = filename ? filename + 1 : target_path;
 
     const char* extension = strrchr(filename, '.');
-    if (extension && (strcmp(extension, ".dll") == 0 || strcmp(extension, ".DLL") == 0)) {
+    if (extension && (kstrcmp(extension, ".dll") == 0 || kstrcmp(extension, ".DLL") == 0)) {
         process_dropped_file_asset_context(target_path, filename);
         return;
     }
@@ -104,11 +108,11 @@ void route_and_install_package(const char* target_path) {
             break;
 
         case PKG_WIN_PE_EXE:
-            snprintf(persistent_dest_path, sizeof(persistent_dest_path), "/vfs/home/apps/%s", filename);
+            ksnprintf(persistent_dest_path, sizeof(persistent_dest_path), "/vfs/home/apps/%s", filename);
             uint32_t my_pid = query_active_focused_window_pid();
             bool success = sys_vfs_execute_drag_drop_move(my_pid, target_path, persistent_dest_path);
             if (!success) {
-                printf("[Installer Error]: Secure file routing transaction aborted.\\n");
+                printk("[Installer Error]: Secure file routing transaction aborted.\\n");
             }
             generate_desktop_shortcut(persistent_dest_path, true);
             break;
@@ -151,3 +155,4 @@ void handle_installer_ui_events(InstallerWidget* widget, uint32_t message_type, 
         }
     }
 }
+

@@ -136,3 +136,4 @@ static inline void icc_bulk_disable(int num_paths, const struct icc_bulk_data *p
 #endif /* CONFIG_INTERCONNECT */
 
 #endif /* __LINUX_INTERCONNECT_H */
+

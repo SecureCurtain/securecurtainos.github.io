@@ -24,3 +24,4 @@ extern void irq_poll_enable(struct irq_poll *);
 extern void irq_poll_disable(struct irq_poll *);
 
 #endif
+

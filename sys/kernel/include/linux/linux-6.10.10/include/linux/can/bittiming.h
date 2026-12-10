@@ -163,3 +163,4 @@ static inline unsigned int can_bit_time(const struct can_bittiming *bt)
 }
 
 #endif /* !_CAN_BITTIMING_H */
+

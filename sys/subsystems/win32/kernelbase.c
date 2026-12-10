@@ -1,4 +1,4 @@
-#include <stdint.h>
+﻿#include "stdint.h"
 
 static uint32_t current_thread_error = 0;
 
@@ -14,3 +14,4 @@ void __attribute__((stdcall)) DebugBreak(void) {
     // Execute a physical CPU software breakpoint trap instruction
     __asm__("int3"); 
 }
+

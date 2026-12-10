@@ -323,3 +323,4 @@ static inline void ipmi_free_smi_msg(struct ipmi_smi_msg *msg)
 }
 
 #endif /* __LINUX_IPMI_SMI_H */
+

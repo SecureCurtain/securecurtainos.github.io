@@ -48,3 +48,4 @@ struct amd_sfh_info {
 
 int amd_get_sfh_info(struct amd_sfh_info *sfh_info, enum sfh_message_type op);
 #endif
+

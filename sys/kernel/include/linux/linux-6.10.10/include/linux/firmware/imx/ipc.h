@@ -69,3 +69,4 @@ static inline int imx_scu_get_handle(struct imx_sc_ipc **ipc)
 }
 #endif
 #endif /* _SC_IPC_H */
+

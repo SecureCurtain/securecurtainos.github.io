@@ -55,3 +55,4 @@ static inline int imx_scu_irq_get_status(u8 group, u32 *irq_status)
 }
 #endif
 #endif /* _SC_SCI_H */
+

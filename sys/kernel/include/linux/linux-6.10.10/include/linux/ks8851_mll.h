@@ -19,3 +19,4 @@ struct ks8851_mll_platform_data {
 };
 
 #endif
+

@@ -37,3 +37,4 @@ struct omap_i2c_bus_platform_data {
 };
 
 #endif
+

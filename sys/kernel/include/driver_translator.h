@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define DRIVER_MAGIC_TAG    0x44525654 // "DRVT" binary tracking tag
 #define MAX_PROXY_SYMBOLS   128

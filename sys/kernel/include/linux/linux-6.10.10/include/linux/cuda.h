@@ -21,3 +21,4 @@ extern time64_t cuda_get_time(void);
 extern int cuda_set_rtc_time(struct rtc_time *tm);
 
 #endif /* _LINUX_CUDA_H */
+

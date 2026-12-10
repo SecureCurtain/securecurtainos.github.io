@@ -1,0 +1,12 @@
+# SecureCurtain OS — Bare-Metal C Rules
+- **Pinpoint Edits Only:** Never rewrite entire source files. Always make targeted, incremental line edits (`replace_in_file` / diff blocks) while preserving existing working code, drive partitioning, and SATA disk target logic.
+- **Target:** Freestanding x86_64 bare-metal microkernel (`-ffreestanding -nostdlib -mno-red-zone`).
+- **Toolchain:** Use `x86_64-elf-gcc` and `x86_64-elf-ld` only; never link host `libc` or standard hosted headers (`<stdio.h>`, `<stdlib.h>`, `<unistd.h>`).
+- **Bundling & Build:** Always verify builds and bundling via `./hydrator.sh` / Makefile and test in QEMU without omitting source files.
+- **Graphics/Input:** Keep pointer coordinates isolated in the ISR and software compositor (`32-bit` color depth, dynamic resolution scaling).
+# SecureCurtain OS — Bare-Metal C Rules
+- **Host vs. Target Environment:** You are running on a **Windows 11 host** (use PowerShell or Windows-compatible commands, or `wsl` / MSYS2 if invoking Linux build tools), **NOT** Linux. However, the codebase you are building (`SecureCurtain OS`) is a **freestanding x86_64 bare-metal microkernel OS** (`-ffreestanding -nostdlib -mno-red-zone`) using `x86_64-elf-gcc` and `x86_64-elf-ld`—never use Windows headers (`<windows.h>`) or standard C library headers (`<stdio.h>`, `<stdlib.h>`).
+- **Pinpoint Edits Only:** Never rewrite entire source files. Always make targeted, incremental line edits (`replace_in_file` / diff blocks) while preserving existing working code, drive partitioning, and SATA disk target logic.
+- **Bundling & Build:** Always verify builds and bundling via `hydrator.sh` / Makefile and test in QEMU without omitting source files.
+- **Graphics/Input:** Keep pointer coordinates isolated in the ISR and software compositor (`32-bit` color depth, dynamic resolution scaling).
+- **Host vs. Target Environment:** You are running on a **Windows 11 host** (use PowerShell commands only—do NOT run Linux bash commands locally because neither WSL2 nor `x86_64-elf-gcc` is installed on this Windows machine yet). The codebase (`SecureCurtain OS`) is a **freestanding x86_64 bare-metal microkernel OS** (`-ffreestanding -nostdlib -mno-red-zone`) using `x86_64-elf-gcc` and `x86_64-elf-ld`—never include Windows headers (`<windows.h>`) or standard C library headers (`<stdio.h>`, `<stdlib.h>`).

@@ -162,3 +162,4 @@ int dlm_unlock(dlm_lockspace_t *lockspace,
 	       void *astarg);
 
 #endif				/* __DLM_DOT_H__ */
+

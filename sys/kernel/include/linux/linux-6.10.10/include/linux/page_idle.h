@@ -87,3 +87,4 @@ static inline void folio_clear_idle(struct folio *folio)
 }
 #endif /* CONFIG_PAGE_IDLE_FLAG && !64BIT */
 #endif /* _LINUX_MM_PAGE_IDLE_H */
+

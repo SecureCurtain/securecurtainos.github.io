@@ -21,3 +21,4 @@ struct armada_37xx_rwtm_rx_msg {
 };
 
 #endif /* _LINUX_ARMADA_37XX_RWTM_MAILBOX_H_ */
+

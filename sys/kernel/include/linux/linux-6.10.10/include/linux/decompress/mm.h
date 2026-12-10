@@ -100,3 +100,4 @@ MALLOC_VISIBLE void free(void *where)
 #endif /* STATIC */
 
 #endif /* DECOMPR_MM_H */
+

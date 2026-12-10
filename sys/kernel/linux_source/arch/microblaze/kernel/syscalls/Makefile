@@ -30,3 +30,4 @@ targets		+= $(addprefix ../../../../, $(uapisyshdr-y) $(kapisyshdr-y))
 PHONY += all
 all: $(uapisyshdr-y) $(kapisyshdr-y)
 	@:
+

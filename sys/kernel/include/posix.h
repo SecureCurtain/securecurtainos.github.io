@@ -1,9 +1,9 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 #include "ipc.h" // Needed to route messages via secure handles
 
-// 🛡️ SECURITY: Explicit POSIX IPC Command IDs for Environmental Subsystem Isolation
+// ðŸ›¡ï¸ SECURITY: Explicit POSIX IPC Command IDs for Environmental Subsystem Isolation
 #define POSIX_CMD_READ   0x300
 #define POSIX_CMD_WRITE  0x301
 #define POSIX_CMD_OPEN   0x302
@@ -19,7 +19,7 @@
 #define LINUX_SYS_CLOSE  3
 #define LINUX_SYS_EXIT   60
 
-// --- 🛡️ STRUCTURED POSIX IPC TRANSLATION PACKETS ---
+// --- ðŸ›¡ï¸ STRUCTURED POSIX IPC TRANSLATION PACKETS ---
 // These structures encapsulate arguments safely inside standard ipc_message_t envelopes
 typedef struct {
     uint64_t sys_vector_id; // The raw Linux system call identifier (e.g., LINUX_SYS_WRITE)
@@ -36,7 +36,7 @@ typedef struct {
 void init_posix_layer(void);
 
 /**
- * 🛡️ SANDBOXED POSIX ROUTER INTERFACE
+ * ðŸ›¡ï¸ SANDBOXED POSIX ROUTER INTERFACE
  * This function no longer runs in Ring 0 supervisor mode. It runs inside the
  * unprivileged user-space 'posix_env.bin' process container to parse and translate
  * requests into clean, microkernel-native VFS message sequences.

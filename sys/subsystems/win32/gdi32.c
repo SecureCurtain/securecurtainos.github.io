@@ -1,4 +1,4 @@
-#include <stdint.h>
+﻿#include "stdint.h"
 
 typedef void* HDC;
 typedef void* HGDIOBJ;
@@ -18,3 +18,4 @@ int __attribute__((stdcall)) BitBlt(HDC hdcDst, int x, int y, int cx, int cy, HD
     // Route pixels to your native windowing environment buffer
     return 1; 
 }
+

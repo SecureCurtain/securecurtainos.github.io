@@ -1,12 +1,12 @@
-/* SecureCurtain OS - Kernel Heap & Slab Allocator Header
+﻿/* SecureCurtain OS - Kernel Heap & Slab Allocator Header
  * Author: Jared Busby (jb7572)
  */
 
 #ifndef _SECURECURTAIN_HEAP_H
 #define _SECURECURTAIN_HEAP_H
 
-#include <stdint.h>
-#include <stddef.h>
+#include "stdint.h"
+#include "stddef.h"
 
 /* Initializes kernel heap space */
 void heap_init(void);
@@ -24,3 +24,4 @@ void kfree(void *ptr);
 void *krealloc(void *ptr, size_t new_size);
 
 #endif /* _SECURECURTAIN_HEAP_H */
+

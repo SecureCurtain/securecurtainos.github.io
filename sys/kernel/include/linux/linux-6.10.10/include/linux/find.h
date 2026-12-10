@@ -695,3 +695,4 @@ unsigned long find_next_bit_le(const void *addr, unsigned
 	     (start) = find_next_clump8(&(clump), (bits), (size), (start) + 8))
 
 #endif /*__LINUX_FIND_H_ */
+

@@ -113,3 +113,4 @@ static inline int __must_check PTR_ERR_OR_ZERO(__force const void *ptr)
 #endif
 
 #endif /* _LINUX_ERR_H */
+

@@ -134,3 +134,4 @@ void vt_set_leds_compute_shiftstate(void);
 extern unsigned int keymap_count;
 
 #endif
+

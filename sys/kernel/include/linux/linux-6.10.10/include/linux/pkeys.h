@@ -49,3 +49,4 @@ static inline bool arch_pkeys_enabled(void)
 #endif /* ! CONFIG_ARCH_HAS_PKEYS */
 
 #endif /* _LINUX_PKEYS_H */
+

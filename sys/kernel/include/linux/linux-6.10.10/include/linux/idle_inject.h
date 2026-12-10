@@ -34,3 +34,4 @@ void idle_inject_set_latency(struct idle_inject_device *ii_dev,
 			     unsigned int latency_us);
 
 #endif /* __IDLE_INJECT_H__ */
+

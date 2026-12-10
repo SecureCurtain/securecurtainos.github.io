@@ -654,3 +654,4 @@ void fscache_note_page_release(struct fscache_cookie *cookie)
 }
 
 #endif /* _LINUX_FSCACHE_H */
+

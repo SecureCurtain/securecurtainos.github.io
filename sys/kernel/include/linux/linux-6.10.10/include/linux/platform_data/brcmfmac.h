@@ -183,3 +183,4 @@ struct brcmfmac_platform_data {
 
 
 #endif /* _LINUX_BRCMFMAC_PLATFORM_H */
+

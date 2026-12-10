@@ -34,3 +34,4 @@ extern pte_t *pte_alloc_one_kernel(struct mm_struct *mm);
 		(pmd_val(*(pmd)) = (unsigned long) (pte))
 
 #endif /* _ASM_MICROBLAZE_PGALLOC_H */
+

@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define SCIM_MAGIC_TAG       0x5343494D // "SCIM" binary tracking token
 #define SCIM_HASH_LEN        32         // SHA-256 byte layout size
@@ -25,3 +25,4 @@ void init_secure_cryptographic_identity_module(void);
 void sys_scim_seed_entropy(uint32_t raw_tsc_ticks);
 bool sys_scim_authenticate_operator(const char* username, const char* plaintext_passkey);
 void sys_scim_hash_passkey_constant_time(const char* password, uint8_t* out_hash);
+

@@ -207,3 +207,4 @@ void gameport_start_polling(struct gameport *gameport);
 void gameport_stop_polling(struct gameport *gameport);
 
 #endif
+

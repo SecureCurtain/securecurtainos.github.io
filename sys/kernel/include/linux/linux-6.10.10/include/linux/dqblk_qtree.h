@@ -57,3 +57,4 @@ static inline int qtree_depth(struct qtree_mem_dqinfo *info)
 int qtree_get_next_id(struct qtree_mem_dqinfo *info, struct kqid *qid);
 
 #endif /* _LINUX_DQBLK_QTREE_H */
+

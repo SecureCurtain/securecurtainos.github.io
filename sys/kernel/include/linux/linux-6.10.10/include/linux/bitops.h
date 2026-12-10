@@ -353,3 +353,4 @@ static inline unsigned int fns(unsigned long word, unsigned int n)
 
 #endif /* __KERNEL__ */
 #endif
+

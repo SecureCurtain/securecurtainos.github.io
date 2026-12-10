@@ -31,3 +31,4 @@ static inline void of_clk_init(const struct of_device_id *matches) {}
 #endif /* !CONFIG_COMMON_CLK || !CONFIG_OF */
 
 #endif /* __LINUX_OF_CLK_H */
+

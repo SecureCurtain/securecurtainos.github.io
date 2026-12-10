@@ -71,3 +71,4 @@ struct pxa27x_keypad_platform_data {
 extern void pxa_set_keypad_info(struct pxa27x_keypad_platform_data *info);
 
 #endif /* __ASM_ARCH_PXA27x_KEYPAD_H */
+

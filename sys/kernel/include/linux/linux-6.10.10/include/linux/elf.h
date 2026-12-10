@@ -110,3 +110,4 @@ static inline int arch_elf_adjust_prot(int prot,
 #endif
 
 #endif /* _LINUX_ELF_H */
+

@@ -138,3 +138,4 @@ static inline int qcom_scm_qseecom_app_send(u32 app_id,
 #endif /* CONFIG_QCOM_QSEECOM */
 
 #endif
+

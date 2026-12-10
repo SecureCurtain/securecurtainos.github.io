@@ -60,3 +60,4 @@ const struct objagg_stats *
 objagg_hints_stats_get(struct objagg_hints *objagg_hints);
 
 #endif
+

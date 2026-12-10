@@ -1,10 +1,10 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 #include "ipc.h" // Needed to route messages via secure handles
 #include "loader.h"
 
-// 🛡️ SECURITY: Explicit NT Subsystem IPC Command IDs for Environment Sandboxing
+// ðŸ›¡ï¸ SECURITY: Explicit NT Subsystem IPC Command IDs for Environment Sandboxing
 #define NT_SUBSC_CMD_INVOKE      0x400
 #define NT_CMD_VALIDATE_PE       0x401
 #define NT_CMD_PARSE_PE_SECTIONS   0x402
@@ -21,7 +21,7 @@
 #define STATUS_INVALID_HANDLE    ((uint32_t)0xC0000008)
 #define STATUS_NOT_IMPLEMENTED   ((uint32_t)0xC0000002)
 
-// --- 🛡️ STRUCTURED NT IPC TRANSLATION PACKETS ---
+// --- ðŸ›¡ï¸ STRUCTURED NT IPC TRANSLATION PACKETS ---
 // This encapsulates the raw x86_64 calling registers safely inside an ipc_message_t payload
 typedef struct {
     uint32_t nt_call_id;     // The raw NT system call ID number parsed from RAX
@@ -39,7 +39,7 @@ typedef struct {
 void init_nt_layer(void);
 
 /**
- * 🛡️ SANDBOXED NT SUBSYSTEM ROUTER INTERFACE
+ * ðŸ›¡ï¸ SANDBOXED NT SUBSYSTEM ROUTER INTERFACE
  * This function runs entirely within the unprivileged user-space 'nt_env.bin' 
  * process container. It translates complex NT arguments and handles safely into 
  * microkernel-native VFS proxy calls without touching supervisor memory.

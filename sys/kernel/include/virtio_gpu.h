@@ -1,7 +1,7 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
+#include "stddef.h"
 
 #define VIRTIO_GPU_MAGIC_TAG          0x56475055 // "VGPU" binary tracking token
 #define VIRTIO_GPU_F_VIRGL            (1 << 0)   // 3D Acceleration mode
@@ -115,3 +115,4 @@ bool virtio_gpu_create_scanout_resource(uint32_t width, uint32_t height);
 void virtio_gpu_blit_framebuffer_60fps(const uint32_t* pixel_buffer, uint32_t width, uint32_t height);
 void virtio_gpu_draw_hw_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color_argb);
 void virtio_gpu_get_telemetry(uint32_t* fps, uint64_t* total_flushes, bool* is_3d_active);
+

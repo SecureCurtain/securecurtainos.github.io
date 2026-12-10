@@ -66,3 +66,4 @@ extern const struct attribute_group arch_node_dev_group;
 #endif
 
 #endif /* _LINUX_NUMA_H */
+

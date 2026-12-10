@@ -27,3 +27,4 @@ verify_dll "$TARGET_DIR/gdi32.dll"
 verify_dll "$TARGET_DIR/advapi32.dll"
 verify_dll "$TARGET_DIR/ucrtbase.dll"
 verify_dll "$TARGET_DIR/ws2_32.dll"
+

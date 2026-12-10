@@ -1,21 +1,21 @@
-#include "usb_isolated.h"
+﻿#include "usb_isolated.h"
 #include "scim.h"
 #include "security_audit.h"
 #include "security_panic.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static IsolatedUsbRegistry g_usb_subsystem;
 
 extern void issue_hardware_bus_command(uint16_t port, uint16_t command);
 
 void init_isolated_usb_stack(void) {
-    memset(&g_usb_subsystem, 0, sizeof(IsolatedUsbRegistry));
+    kmemset(&g_usb_subsystem, 0, sizeof(IsolatedUsbRegistry));
     g_usb_subsystem.magic = USB_MAGIC_TAG;
     g_usb_subsystem.device_count = 0;
     g_usb_subsystem.global_admin_override = false; // Rigid lock stance on system boot
 
-    printf("[Kernel USB Stack]: Proactive plug-and-play containment layer active. Ports isolated.\\n");
+    printk("[Kernel USB Stack]: Proactive plug-and-play containment layer active. Ports isolated.\\n");
 }
 
 void process_hardware_usb_port_interrupt(uint32_t port, uint16_t vid, uint16_t pid, uint8_t dev_class) {
@@ -42,18 +42,18 @@ void process_hardware_usb_port_interrupt(uint32_t port, uint16_t vid, uint16_t p
         issue_hardware_bus_command((uint16_t)(0x400 + port), 0x0002); // Port Disable Bit mask
 
         char warning_desc[128];
-        snprintf(warning_desc, sizeof(warning_desc), 
+        ksnprintf(warning_desc, sizeof(warning_desc), 
                  "USB Blocked: Unauthenticated connection attempt at Port %d (VID:0x%04X PID:0x%04X Class:%d)", 
                  port, vid, pid, node->device_class);
         
         // Log the containment response directly to your encrypted audit logs
         commit_security_audit_entry(EVENT_AUTH_FAILURE, "USB_SHIELD", warning_desc);
-        printf("[SECURITY ALERT]: %s -> Controller pins isolated.\\n", warning_desc);
+        printk("[SECURITY ALERT]: %s -> Controller pins isolated.\\n", warning_desc);
     } else {
         // Administration context is active; allow device descriptor enumeration
         node->is_authorized = true;
         issue_hardware_bus_command((uint16_t)(0x400 + port), 0x0004); // Enable / Power port lines
-        printf("[Kernel USB]: Authenticated device configured at Port %d.\\n", port);
+        printk("[Kernel USB]: Authenticated device configured at Port %d.\\n", port);
     }
 
     g_usb_subsystem.device_count++;
@@ -71,7 +71,7 @@ bool sys_authorize_usb_subsystem(const char* admin_user, const char* admin_passw
         }
 
         commit_security_audit_entry(EVENT_LOCKSCREEN_UNLOCKED, admin_user, "USB Subsystem hardware override granted to Administrator.");
-        printf("[Kernel USB]: Master administrative clearance verified. All controllers online.\\n");
+        printk("[Kernel USB]: Master administrative clearance verified. All controllers online.\\n");
         return true;
     }
 
@@ -89,7 +89,7 @@ void sys_revoke_usb_subsystem(void) {
         issue_hardware_bus_command((uint16_t)(0x400 + g_usb_subsystem.ports[i].port_id), 0x0002); // Cut port lines
     }
     
-    printf("[Kernel USB]: Administrative clearance revoked. Hardware ports frozen.\\n");
+    printk("[Kernel USB]: Administrative clearance revoked. Hardware ports frozen.\\n");
 }
 
 bool validate_usb_data_endpoint(uint32_t port) {
@@ -106,3 +106,4 @@ bool validate_usb_data_endpoint(uint32_t port) {
     }
     return false;
 }
+

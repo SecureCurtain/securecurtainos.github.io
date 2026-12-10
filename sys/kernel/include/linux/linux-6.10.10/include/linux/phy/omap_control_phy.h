@@ -87,3 +87,4 @@ static inline void omap_control_pcie_pcs(struct device *dev, u8 delay)
 #endif
 
 #endif	/* __OMAP_CONTROL_PHY_H__ */
+

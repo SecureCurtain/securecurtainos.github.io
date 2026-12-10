@@ -180,3 +180,4 @@ struct iio_trigger;
 struct iio_trigger_ops;
 #endif
 #endif /* _IIO_TRIGGER_H_ */
+

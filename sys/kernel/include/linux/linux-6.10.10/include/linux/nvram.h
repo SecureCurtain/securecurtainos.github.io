@@ -131,3 +131,4 @@ static inline ssize_t nvram_write(char *buf, size_t count, loff_t *ppos)
 }
 
 #endif  /* _LINUX_NVRAM_H */
+

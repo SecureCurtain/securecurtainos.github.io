@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """
 ===============================================================================
 SECURECURTAIN OS - SYSTEM DEPENDENCY & KERNEL DRIVER ACQUISITION TOOLCHAIN
@@ -26,19 +26,36 @@ import argparse
 from pathlib import Path
 
 # Project paths
-script_dir = Path(__file__).resolve().parent
-if script_dir.name in ("scripts", "sys"):
-    WORKSPACE_ROOT = script_dir.parent
-elif (script_dir / "sys").exists():
-    WORKSPACE_ROOT = script_dir
-else:
-    WORKSPACE_ROOT = script_dir
-
+WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 SYS_DIR = WORKSPACE_ROOT / "sys"
 NETWORK_DIR = SYS_DIR / "subsystems" / "network"
 LINUX_DIR = SYS_DIR / "kernel" / "src" / "linux"
 LINUX_INC_DIR = SYS_DIR / "kernel" / "include" / "linux"
 LINUX_SOURCE_DIR = SYS_DIR / "kernel" / "linux_source"
+
+import json
+
+def get_latest_kernel_urls(fallback_ver="7.3.8"):
+    ver = fallback_ver
+    try:
+        req = urllib.request.Request("https://kernel.org", headers={"User-Agent": "SecureCurtainOS-Fetcher/1.0"})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            for rel in data.get("releases", []):
+                if rel.get("moniker") == "stable":
+                    ver = rel["version"]
+                    break
+    except Exception:
+        pass
+    major = ver.split(".")[0]
+    return ver, [
+        f"https://www.kernel.org/pub/linux/kernel/v{major}.x/linux-{ver}.tar.xz",
+        f"https://cdn.kernel.org/pub/linux/kernel/v{major}.x/linux-{ver}.tar.xz",
+        f"https://www.kernel.org/pub/linux/kernel/v{major}.x/linux-{ver}.tar.gz"
+    ]
+
+LATEST_KERNEL_VER, LATEST_KERNEL_URLS = get_latest_kernel_urls()
+
 CACHE_DIR = WORKSPACE_ROOT / ".dep_cache"
 
 # Manifest of all required sources with prioritized fallback mirrors
@@ -65,25 +82,15 @@ DEPENDENCIES = {
         "target_dir": NETWORK_DIR / "mbedtls"
     },
     "linux_kernel": {
-        "version": "7.2.3 / 6.10.10",
+        "version": LATEST_KERNEL_VER,
         "description": "Official Linux Kernel Source Tree (kernel.org)",
-        "urls": [
-            "https://www.kernel.org/pub/linux/kernel/v7.x/linux-7.2.3.tar.gz",
-            "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.2.3.tar.gz",
-            "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.10.10.tar.xz",
-            "https://www.kernel.org/pub/linux/kernel/v6.x/linux-6.10.10.tar.xz",
-            "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.6.50.tar.xz"
-        ],
+        "urls": LATEST_KERNEL_URLS,
         "target_dir": LINUX_SOURCE_DIR
     },
     "linux_drivers": {
-        "version": "6.10.10",
+        "version": LATEST_KERNEL_VER,
         "description": "Linux Kernel Driver Server Subsystem (Ethernet, Wi-Fi & Storage)",
-        "urls": [
-            "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.10.10.tar.xz",
-            "https://www.kernel.org/pub/linux/kernel/v6.x/linux-6.10.10.tar.xz",
-            "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.6.50.tar.xz"
-        ],
+        "urls": LATEST_KERNEL_URLS,
         "target_src_dir": LINUX_DIR,
         "target_inc_dir": LINUX_INC_DIR
     }
@@ -95,9 +102,9 @@ ACQUISITION_STATUS = {}
 def log(msg, level="INFO"):
     colors = {
         "INFO": "[94m[*][0m",
-        "SUCCESS": "[92m[✓][0m",
+        "SUCCESS": "[92m[âœ“][0m",
         "WARN": "[93m[!][0m",
-        "ERROR": "[91m[✗][0m",
+        "ERROR": "[91m[âœ—][0m",
         "STEP": "[95m[>][0m"
     }
     prefix = colors.get(level, "[*]")
@@ -147,7 +154,6 @@ def download_file_from_candidates(candidate_urls, target_path, timeout=45):
                 total_bytes = int(total_size) if total_size else 0
                 downloaded = 0
                 
-                Path(target_path).parent.mkdir(parents=True, exist_ok=True)
                 with open(target_path, "wb") as out_file:
                     while True:
                         chunk = response.read(65536)
@@ -556,7 +562,7 @@ def verify_dependencies():
         ("Linux Persona Userland Init", SYS_DIR / "userland" / "linux" / "init.c", None),
         ("Windows Persona Userland Init", SYS_DIR / "userland" / "windows" / "init.c", None),
         ("USTAR Ramdisk Initramfs", SYS_DIR / "kernel" / "src" / "fs" / "initrd.c", None),
-        ("USTAR Initrd Builder Tool", (WORKSPACE_ROOT / "scripts" / "create_initrd.py" if (WORKSPACE_ROOT / "scripts" / "create_initrd.py").exists() else (SYS_DIR.parent / "scripts" / "create_initrd.py" if (SYS_DIR.parent / "scripts" / "create_initrd.py").exists() else (SYS_DIR / "create_initrd.py"))), None),
+        ("USTAR Initrd Builder Tool", WORKSPACE_ROOT / "scripts" / "create_initrd.py", None),
         ("Virtual File System VFS", SYS_DIR / "kernel" / "src" / "fs" / "vfs.c", None),
         ("SMP Multi-Core Core", SYS_DIR / "kernel" / "src" / "core" / "smp.c", None),
         ("UEFI Bootloader", SYS_DIR / "boot" / "uefi" / "bootx64.c", None),
@@ -657,3 +663,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

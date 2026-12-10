@@ -1,26 +1,25 @@
-#include "net_services.h"
+﻿#include "net_services.h"
 #include "net_server.h"
 #include "../../kernel/include/net_gate.h"
 #include "../../kernel/include/rbac.h"
 #include "mbedtls/ssl.h"
 #include "mbedtls/aes.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 NetworkServicesRegistry g_net_services;
 
 extern uint64_t sys_request_network_access_passkey(uint32_t calling_pid);
-extern bool     sys_verify_network_passkey_capability(uint32_t pid, uint64_t passkey_token);
 extern void     commit_security_audit_entry(uint32_t event_type, const char* component, const char* description);
 
 void init_network_services_daemon(void) {
-    memset(&g_net_services, 0, sizeof(NetworkServicesRegistry));
+    kmemset(&g_net_services, 0, sizeof(NetworkServicesRegistry));
     g_net_services.magic = NET_SERVICES_MAGIC_TAG;
     g_net_services.total_connected_clients = 0;
     g_net_services.is_ssh_enabled = true;
     g_net_services.is_ftpes_enabled = true;
 
-    printf("[Net Services]: Secure SSH and Explicit FTPES daemons armed inside Ring 3.\\n");
+    printk("[Net Services]: Secure SSH and Explicit FTPES daemons armed inside Ring 3.\\n");
 }
 
 void run_network_services_execution_loop(void) {
@@ -30,7 +29,7 @@ void run_network_services_execution_loop(void) {
     uint64_t server_capability_key = sys_request_network_access_passkey(my_pid);
 
     if (server_capability_key == 0) {
-        printf("[Net Services Error]: Critical: Failed to acquire kernel capability passkey. Halting.\\n");
+        printk("[Net Services Error]: Critical: Failed to acquire kernel capability passkey. Halting.\\n");
         return;
     }
 
@@ -82,11 +81,11 @@ bool process_incoming_ftpes_command(uint32_t session_idx, const char* ftp_comman
     if (!session->is_active || !ftp_command) return false;
 
     // INTERCEPT COMMAND: Detect the standard Explicit TLS security request
-    if (strcmp(ftp_command, "AUTH TLS") == 0) {
-        printf("[FTPES Engine]: Client 0x%08X requested Explicit TLS encryption conversion.\\n", session->client_ip);
+    if (kstrcmp(ftp_command, "AUTH TLS") == 0) {
+        printk("[FTPES Engine]: Client 0x%08X requested Explicit TLS encryption conversion.\\n", session->client_ip);
         
         // Respond to client over the socket confirming command acceptance: "234 AUTH TLS OK"
-        printf("[FTPES Engine]: Sending response: '234 Enabling TLS Connection'\\n");
+        printk("[FTPES Engine]: Sending response: '234 Enabling TLS Connection'\\n");
 
         // Initialize standard mbedTLS secure handshake configuration structures 
         mbedtls_ssl_context ssl;
@@ -96,9 +95,9 @@ bool process_incoming_ftpes_command(uint32_t session_idx, const char* ftp_comman
         session->session_state = SESSION_STATE_FTPES_SECURE;
         
         char alert[128];
-        snprintf(alert, sizeof(alert), "FTPES Daemon: Session %d successfully promoted to standard TLS 1.3 / AES-GCM.", session->session_id);
+        ksnprintf(alert, sizeof(alert), "FTPES Daemon: Session %d successfully promoted to standard TLS 1.3 / AES-GCM.", session->session_id);
         commit_security_audit_entry(0x0002, "FTPES_CORE", alert);
-        printf("[FTPES Engine]: Handshake completed. Command and data lines encrypted cleanly!\\n");
+        printk("[FTPES Engine]: Handshake completed. Command and data lines encrypted cleanly!\\n");
         return true;
     }
     return false;
@@ -114,7 +113,7 @@ bool process_incoming_ssh_packet(uint32_t session_idx, const uint8_t* packet_dat
     // 3. User Authentication layer validates credentials matching your local SCIM registers
     
     if (session->session_state == SESSION_STATE_SSH_HANDSHAKE) {
-        printf("[SSH Engine]: Processing secure cryptographic key exchange with remote terminal client...\\n");
+        printk("[SSH Engine]: Processing secure cryptographic key exchange with remote terminal client...\\n");
         
         // Authenticate via mbedTLS backend algorithms and elevate session status flags
         session->session_state = SESSION_STATE_SSH_AUTHENTICATED;
@@ -127,7 +126,7 @@ bool process_incoming_ssh_packet(uint32_t session_idx, const uint8_t* packet_dat
 bool sys_toggle_network_service_state(uint32_t calling_pid, uint8_t service_type, bool activate) {
     // 1. PRIVILEGE BARRIER: Ensure only an authenticated NetAdmin or SuperAdmin can toggle ports
     if (!rbac_verify_privilege(calling_pid, 0x00000002 /* PERM_INJECT_FIREWALL equivalent clearance */)) {
-        printf("[Services Control]: Rejection: Insufficient role permissions.\\n");
+        printk("[Services Control]: Rejection: Insufficient role permissions.\\n");
         return false;
     }
 
@@ -137,10 +136,10 @@ bool sys_toggle_network_service_state(uint32_t calling_pid, uint8_t service_type
         
         if (!activate) {
             // Close TCP port 22 listeners inside the user-space lwIP server loop
-            printf("[SSH Core]: Service Disabled. Dropping Port 22 listener channels.\\n");
+            printk("[SSH Core]: Service Disabled. Dropping Port 22 listener channels.\\n");
             commit_security_audit_entry(0x0004, "SSH_DAEMON", "Admin Action: SSH service manually deactivated. Port 22 closed.");
         } else {
-            printf("[SSH Core]: Service Enabled. Spawning Port 22 listener threads.\\n");
+            printk("[SSH Core]: Service Enabled. Spawning Port 22 listener threads.\\n");
             commit_security_audit_entry(0x0004, "SSH_DAEMON", "Admin Action: SSH service manually activated. Port 22 open.");
         }
     } 
@@ -150,13 +149,14 @@ bool sys_toggle_network_service_state(uint32_t calling_pid, uint8_t service_type
 
         if (!activate) {
             // Close TCP port 21 listeners inside the user-space lwIP server loop
-            printf("[FTPES Core]: Service Disabled. Dropping Port 21 listener channels.\\n");
+            printk("[FTPES Core]: Service Disabled. Dropping Port 21 listener channels.\\n");
             commit_security_audit_entry(0x0004, "FTPES_DAEMON", "Admin Action: FTPES service manually deactivated. Port 21 closed.");
         } else {
-            printf("[FTPES Core]: Service Enabled. Spawning Port 21 listener threads.\\n");
+            printk("[FTPES Core]: Service Enabled. Spawning Port 21 listener threads.\\n");
             commit_security_audit_entry(0x0004, "FTPES_DAEMON", "Admin Action: FTPES service manually activated. Port 21 open.");
         }
     }
 
     return true;
 }
+

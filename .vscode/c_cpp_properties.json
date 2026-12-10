@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    {
+      "name": "SecureCurtainOS-Freestanding",
+      "includePath": [
+        "${workspaceFolder}/sys/**"
+      ],
+      "browse": {
+        "path": [
+          "${workspaceFolder}/sys"
+        ],
+        "limitSymbolsToIncludedHeaders": true
+      },
+      "defines": [
+        "__STDC_HOSTED__=0",
+        "__x86_64__"
+      ],
+      "compilerPath": "",
+      "cStandard": "c11",
+      "intelliSenseMode": "linux-gcc-x64"
+    }
+  ],
+  "version": 4
+}

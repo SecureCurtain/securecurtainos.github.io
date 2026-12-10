@@ -42,3 +42,4 @@ extern const struct in6_addr in6addr_sitelocal_allrouters;
 #define IN6ADDR_SITELOCAL_ALLROUTERS_INIT \
 		{ { { 0xff,5,0,0,0,0,0,0,0,0,0,0,0,0,0,2 } } }
 #endif
+

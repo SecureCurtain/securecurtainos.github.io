@@ -35,3 +35,4 @@ void cayman_vm_decode_fault(struct radeon_device *rdev,
 u32 cayman_gpu_check_soft_reset(struct radeon_device *rdev);
 
 #endif				/* __NI_H__ */
+

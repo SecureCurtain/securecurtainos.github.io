@@ -9,3 +9,4 @@
 #define BUILD_BUG_ON_ZERO(e) (sizeof(struct { int:-!!(e); }))
 
 #endif	/* _TOOLS_PERF_LINUX_BUG_H */
+

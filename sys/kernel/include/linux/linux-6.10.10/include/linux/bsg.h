@@ -17,3 +17,4 @@ struct bsg_device *bsg_register_queue(struct request_queue *q,
 void bsg_unregister_queue(struct bsg_device *bcd);
 
 #endif /* _LINUX_BSG_H */
+

@@ -262,3 +262,4 @@ static inline int bcma_core_pci_plat_dev_init(struct pci_dev *dev)
 #endif
 
 #endif /* LINUX_BCMA_DRIVER_PCI_H_ */
+

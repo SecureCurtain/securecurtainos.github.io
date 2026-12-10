@@ -335,3 +335,4 @@ const struct st_sensor_settings *st_press_get_settings(const char *name);
 int st_press_common_probe(struct iio_dev *indio_dev);
 
 #endif /* ST_SENSORS_H */
+

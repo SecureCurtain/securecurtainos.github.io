@@ -657,3 +657,4 @@ static inline int eth_skb_pad(struct sk_buff *skb)
 }
 
 #endif	/* _LINUX_ETHERDEVICE_H */
+

@@ -64,3 +64,4 @@ struct compat_elf_prstatus
 };
 
 #endif /* _LINUX_ELFCORE_COMPAT_H */
+

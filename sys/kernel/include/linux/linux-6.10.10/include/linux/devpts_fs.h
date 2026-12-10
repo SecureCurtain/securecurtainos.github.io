@@ -43,3 +43,4 @@ ptm_open_peer(struct file *master, struct tty_struct *tty, int flags)
 
 
 #endif /* _LINUX_DEVPTS_FS_H */
+

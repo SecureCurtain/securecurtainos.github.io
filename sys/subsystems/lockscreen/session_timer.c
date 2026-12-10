@@ -1,15 +1,15 @@
-#include "session_timer.h"
+﻿#include "session_timer.h"
 #include "../../kernel/include/policy_engine.h"
 #include "../../kernel/include/rbac.h"
 #include "../../kernel/include/security_audit.h"
-#include <stdio.h>
+#include "kstring.h"
 
 static SessionExpiryNode g_active_timer_node = {0, 0, MAX_TIMEOUT_LIMIT_MS, false};
 static uint32_t g_runtime_timeout_ceiling_ms = MAX_TIMEOUT_LIMIT_MS;
 
 void update_session_timeout_limit(uint32_t ms) {
     g_runtime_timeout_ceiling_ms = ms;
-    printf("[Session Timer]: Security timeout limit dynamically recalibrated via GPO to: %d ms\\n", ms);
+    printk("[Session Timer]: Security timeout limit dynamically recalibrated via GPO to: %d ms\\n", ms);
 }
 
 extern uint64_t get_system_uptime_ms(void);
@@ -37,10 +37,10 @@ void monitor_active_session_clocks(void) {
         g_active_timer_node.is_expired = true;
 
         char log_summary[64];
-        snprintf(log_summary, sizeof(log_summary), "Session Expired: PID %d stripped of credentials due to inactivity.", current_focused_pid);
+        ksnprintf(log_summary, sizeof(log_summary), "Session Expired: PID %d stripped of credentials due to inactivity.", current_focused_pid);
         commit_security_audit_entry(EVENT_POWER_STATE_CHANGE, "SESSION_TIMER", log_summary);
         
-        printf("[SESSION TIMEOUT]: %s Revoking role permissions.\\n", log_summary);
+        printk("[SESSION TIMEOUT]: %s Revoking role permissions.\\n", log_summary);
 
         // 1. Direct Ring 0 Revocation: Strip the user's role tokens from the active RBAC matrix
         rbac_terminate_user_session(current_focused_pid);
@@ -49,3 +49,4 @@ void monitor_active_session_clocks(void) {
         lock_system_display();
     }
 }
+

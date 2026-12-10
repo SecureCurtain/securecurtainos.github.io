@@ -101,3 +101,4 @@ struct sdma_peripheral_config {
 };
 
 #endif /* __LINUX_DMA_IMX_H */
+

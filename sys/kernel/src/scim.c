@@ -1,8 +1,8 @@
-#include "scim.h"
+﻿#include "scim.h"
 #include "security_audit.h"
 #include "security_panic.h"
 #include "kstring.h"
-#include <stdio.h>
+
 
 static ScimControlRegistry g_scim_core;
 
@@ -54,7 +54,7 @@ void init_secure_cryptographic_identity_module(void) {
     // Hardcode the pre-calculated binary hash payload matching your baseline master verification key ("aB3xPin")
     sys_scim_hash_passkey_constant_time("aB3xPin", admin->salted_hash_buffer);
 
-    printf("[Kernel SCIM]: Constant-time credential vault armed in Ring 0.\\n");
+    printk("[Kernel SCIM]: Constant-time credential vault armed in Ring 0.\\n");
 }
 
 void sys_scim_seed_entropy(uint32_t raw_tsc_ticks) {
@@ -67,7 +67,7 @@ bool sys_scim_authenticate_operator(const char* username, const char* plaintext_
 
     OperatorCredentialNode* admin = &g_scim_core.admin_profile;
     if (admin->is_account_locked) {
-        printf("[SCIM Alert]: Authentication rejected. Profile is hard-locked!\\n");
+        printk("[SCIM Alert]: Authentication rejected. Profile is hard-locked!\\n");
         return false;
     }
 
@@ -108,3 +108,4 @@ bool sys_scim_authenticate_operator(const char* username, const char* plaintext_
 
     return false;
 }
+

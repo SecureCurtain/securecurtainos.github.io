@@ -101,3 +101,4 @@ struct static_call_key {
 #endif /* CONFIG_HAVE_STATIC_CALL */
 
 #endif /* _STATIC_CALL_TYPES_H */
+

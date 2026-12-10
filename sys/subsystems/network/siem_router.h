@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define SIEM_MAGIC_TAG         0x5349454D // "SIEM" binary tracking tag
 #define PORT_SYSLOG_TLS        6514       // Industry-standard secure syslog port
@@ -24,3 +24,4 @@ typedef struct {
 void init_enterprise_siem_router(void);
 void sys_signal_domain_join_siem_switch(const char* siem_host, uint8_t mode);
 bool sys_stream_event_to_siem(const char* facility, uint8_t severity, const char* message);
+

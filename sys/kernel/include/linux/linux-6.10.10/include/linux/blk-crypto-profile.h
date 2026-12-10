@@ -153,3 +153,4 @@ void blk_crypto_update_capabilities(struct blk_crypto_profile *dst,
 				    const struct blk_crypto_profile *src);
 
 #endif /* __LINUX_BLK_CRYPTO_PROFILE_H */
+

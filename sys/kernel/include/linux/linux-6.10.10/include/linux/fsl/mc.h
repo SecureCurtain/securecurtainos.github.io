@@ -681,3 +681,4 @@ int dpcon_set_notification(struct fsl_mc_io *mc_io,
 			   struct dpcon_notification_cfg *cfg);
 
 #endif /* _FSL_MC_H_ */
+

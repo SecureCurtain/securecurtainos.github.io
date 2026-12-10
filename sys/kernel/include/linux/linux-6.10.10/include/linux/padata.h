@@ -199,3 +199,4 @@ static inline void __init padata_do_multithreaded(struct padata_mt_job *job)
 #endif
 
 #endif
+

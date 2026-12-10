@@ -1,12 +1,12 @@
-// =========================================================================
+﻿// =========================================================================
 // HIGH-PRECISION NTP DISCIPLINED CLOCK ENGINE HEADER
 // =========================================================================
 #ifndef SECURECURTAIN_NTP_CLOCK_H
 #define SECURECURTAIN_NTP_CLOCK_H
 
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
+#include "stdint.h"
+#include "stdbool.h"
+#include "stddef.h"
 
 #define NTP_MAGIC_TAG          0x4E545043 // "NTPC"
 #define NTP_PORT               123
@@ -76,3 +76,4 @@ uint64_t sys_get_realtime_epoch_microseconds(void);
 void     sys_get_formatted_iso8601_utc(char* out_buf, size_t buf_size);
 
 #endif // SECURECURTAIN_NTP_CLOCK_H
+

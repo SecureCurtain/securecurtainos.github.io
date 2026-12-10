@@ -51,3 +51,4 @@ struct htc_egpio_platform_data {
 };
 
 #endif
+

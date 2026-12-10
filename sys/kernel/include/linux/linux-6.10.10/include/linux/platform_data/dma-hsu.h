@@ -16,3 +16,4 @@ struct hsu_dma_slave {
 };
 
 #endif /* _PLATFORM_DATA_DMA_HSU_H */
+

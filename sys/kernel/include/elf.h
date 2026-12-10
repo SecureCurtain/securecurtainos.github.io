@@ -1,4 +1,4 @@
-/* SecureCurtain OS - ELF64 (Executable and Linkable Format) Header
+﻿/* SecureCurtain OS - ELF64 (Executable and Linkable Format) Header
  * Author: Jared Busby (jb7572)
  * Architecture: x86_64
  */
@@ -6,8 +6,8 @@
 #ifndef _SECURECURTAIN_ELF_H
 #define _SECURECURTAIN_ELF_H
 
-#include <stdint.h>
-#include <stddef.h>
+#include "stdint.h"
+#include "stddef.h"
 
 #define ELF_MAGIC0 0x7F
 #define ELF_MAGIC1 'E'
@@ -77,3 +77,4 @@ typedef struct {
 } __attribute__((packed)) Elf64_Phdr;
 
 #endif /* _SECURECURTAIN_ELF_H */
+

@@ -94,3 +94,4 @@ static inline bool pim_ipv4_all_pim_routers(__be32 addr)
 	return addr == htonl(0xE000000D);
 }
 #endif
+

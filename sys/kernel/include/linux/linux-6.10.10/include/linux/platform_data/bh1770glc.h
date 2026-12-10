@@ -37,3 +37,4 @@ struct bh1770_platform_data {
 	int (*release_resources)(void);
 };
 #endif
+

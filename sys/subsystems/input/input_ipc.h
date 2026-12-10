@@ -1,5 +1,5 @@
-#pragma once
-#include <stdint.h>
+﻿#pragma once
+#include "stdint.h"
 
 #define INPUT_CMD_KEYBOARD_EVENT 0x901
 #define INPUT_CMD_MOUSE_EVENT    0x902

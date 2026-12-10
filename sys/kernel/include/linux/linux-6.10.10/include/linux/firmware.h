@@ -202,3 +202,4 @@ int firmware_request_cache(struct device *device, const char *name);
 DEFINE_FREE(firmware, struct firmware *, release_firmware(_T))
 
 #endif
+

@@ -46,3 +46,4 @@ struct s3c_audio_pdata {
 	void *dma_capture_mic;
 	struct samsung_i2s_type type;
 };
+

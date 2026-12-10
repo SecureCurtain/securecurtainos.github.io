@@ -60,3 +60,4 @@ struct simplefb_platform_data {
 };
 
 #endif /* __PLATFORM_DATA_SIMPLEFB_H__ */
+

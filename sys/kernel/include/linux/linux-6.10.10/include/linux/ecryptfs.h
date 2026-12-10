@@ -104,3 +104,4 @@ struct ecryptfs_auth_tok {
 } __attribute__ ((packed));
 
 #endif /* _LINUX_ECRYPTFS_H */
+

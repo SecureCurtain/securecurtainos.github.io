@@ -81,3 +81,4 @@ static inline void bpf_lsm_find_cgroup_shim(const struct bpf_prog *prog,
 #endif /* CONFIG_BPF_LSM */
 
 #endif /* _LINUX_BPF_LSM_H */
+

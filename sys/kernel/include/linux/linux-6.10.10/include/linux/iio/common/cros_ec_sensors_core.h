@@ -128,3 +128,4 @@ extern const struct dev_pm_ops cros_ec_sensors_pm_ops;
 extern const struct iio_chan_spec_ext_info cros_ec_sensors_ext_info[];
 
 #endif  /* __CROS_EC_SENSORS_CORE_H */
+

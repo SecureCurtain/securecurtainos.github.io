@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define TARPIT_MAGIC_TAG    0x54525054 // "TRPT" binary tracking token
 #define TARPIT_MAX_SLOTS    128
@@ -23,3 +23,4 @@ typedef struct {
 void init_stateful_tarpit_subsystem(void);
 bool sys_tarpit_track_connection(uint32_t ip, uint16_t port);
 bool sys_tarpit_evaluate_and_stall_packet(const uint8_t* raw_ip_packet, uint32_t len, uint8_t* out_response_packet, uint32_t* out_len);
+

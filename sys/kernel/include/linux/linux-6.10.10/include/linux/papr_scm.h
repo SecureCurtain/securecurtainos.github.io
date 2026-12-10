@@ -47,3 +47,4 @@
 #define PAPR_SCM_PERF_STATS_VERSION 0x1
 
 #endif /* __LINUX_PAPR_SCM_H */
+

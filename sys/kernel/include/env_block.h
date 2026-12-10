@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 #include "memory.h" // Needed to process environment setups within a specific vm_space_t context
 
 // --- Windows 64-bit Process Environment Block (PEB) ---
@@ -17,7 +17,7 @@ typedef struct {
 
 // --- Windows 64-bit Thread Environment Block (TEB) ---
 typedef struct {
-    uint64_t exception_list;               // 🛡️ User-space exception frame head (Never parsed by Ring 0)
+    uint64_t exception_list;               // ðŸ›¡ï¸ User-space exception frame head (Never parsed by Ring 0)
     uint64_t stack_base;                   // Verified unprivileged stack boundary top
     uint64_t stack_limit;                  // Verified unprivileged stack boundary bottom
     uint64_t sub_system_tib;
@@ -40,7 +40,7 @@ typedef struct {
 void init_environment_manager(void);
 
 /**
- * 🛡️ SANDBOXED CONTEXT ENVIRONMENT SETUP (WINDOWS)
+ * ðŸ›¡ï¸ SANDBOXED CONTEXT ENVIRONMENT SETUP (WINDOWS)
  * Builds the structural PEB/TEB data layouts safely within a localized virtual address target.
  * Enforces strict verification to ensure all blocks are mapped with Non-Executable (PAGE_NX) data permissions.
  * 
@@ -53,7 +53,7 @@ void init_environment_manager(void);
 int env_setup_windows_blocks(vm_space_t target_space, uint64_t target_user_vaddr, uint64_t image_base, uint32_t pid, uint32_t tid);
 
 /**
- * 🛡️ SANDBOXED CONTEXT ENVIRONMENT SETUP (LINUX)
+ * ðŸ›¡ï¸ SANDBOXED CONTEXT ENVIRONMENT SETUP (LINUX)
  * Safely parses input strings (argv/envp) and populates the initial stack argument array
  * inside a specific process's unprivileged memory layout, protecting against overflow vector probes.
  */

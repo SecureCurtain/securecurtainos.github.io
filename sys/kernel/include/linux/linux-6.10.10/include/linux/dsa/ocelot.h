@@ -321,3 +321,4 @@ static inline void ocelot_xmit_get_vlan_info(struct sk_buff *skb,
 }
 
 #endif
+

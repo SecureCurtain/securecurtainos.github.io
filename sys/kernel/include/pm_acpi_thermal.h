@@ -1,11 +1,11 @@
-// =========================================================================
+﻿// =========================================================================
 // ACPI POWER MANAGEMENT & THERMAL THROTTLING RING HEADER
 // =========================================================================
 #ifndef SECURECURTAIN_PM_ACPI_THERMAL_H
 #define SECURECURTAIN_PM_ACPI_THERMAL_H
 
-#include <stdint.h>
-#include <stdbool.h>
+#include "stdint.h"
+#include "stdbool.h"
 
 #define ACPI_THERMAL_MAGIC     0x504D5448 // "PMTH"
 #define MAX_THERMAL_CORES      32
@@ -53,3 +53,4 @@ uint32_t            sys_pm_get_max_core_temp_mC(void);
 CpuPerformanceState sys_pm_get_active_pstate(uint32_t core_id);
 
 #endif // SECURECURTAIN_PM_ACPI_THERMAL_H
+

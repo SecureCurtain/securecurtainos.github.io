@@ -36,3 +36,4 @@ static inline int of_get_named_gpio(const struct device_node *np,
 #endif /* CONFIG_OF_GPIO */
 
 #endif /* __LINUX_OF_GPIO_H */
+

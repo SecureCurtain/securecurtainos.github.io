@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define MAX_SIGNATURE_RULE_LEN 128
 #define MAX_YAML_RULES_STORED  32
@@ -32,3 +32,4 @@ void init_yaml_signature_parser(void);
 bool sys_ingest_raw_yaml_stream(const char* raw_yaml_buffer, uint32_t buffer_len);
 bool sys_evaluate_network_signature(uint32_t dest_port, const uint8_t* payload, uint32_t len);
 bool sys_evaluate_malware_signature(const uint8_t* binary_buffer, uint32_t len);
+

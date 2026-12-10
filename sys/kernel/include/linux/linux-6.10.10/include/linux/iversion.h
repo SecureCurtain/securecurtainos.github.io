@@ -298,3 +298,4 @@ inode_eq_iversion(const struct inode *inode, u64 old)
 	return inode_peek_iversion(inode) == old;
 }
 #endif
+

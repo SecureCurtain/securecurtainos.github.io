@@ -1,6 +1,6 @@
-#include <stdint.h>
-#include <stddef.h>
-#include <stdbool.h>
+﻿#include "stdint.h"
+#include "stddef.h"
+#include "stdbool.h"
 
 // --- Minimal Portable Executable (PE32+) Struct Formats ---
 typedef struct {
@@ -144,3 +144,4 @@ bool win32_loader_process_dependencies(void* image_base) {
 
     return true; // All dependencies successfully linked into memory space!
 }
+

@@ -68,3 +68,4 @@ int bch_decode(struct bch_control *bch, const uint8_t *data, unsigned int len,
 	       const unsigned int *syn, unsigned int *errloc);
 
 #endif /* _BCH_H */
+

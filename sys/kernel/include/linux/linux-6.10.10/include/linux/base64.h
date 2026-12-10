@@ -14,3 +14,4 @@ int base64_encode(const u8 *src, int len, char *dst);
 int base64_decode(const char *src, int len, u8 *dst);
 
 #endif /* _LINUX_BASE64_H */
+

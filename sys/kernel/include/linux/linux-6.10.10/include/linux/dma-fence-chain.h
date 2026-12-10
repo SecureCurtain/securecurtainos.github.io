@@ -125,3 +125,4 @@ void dma_fence_chain_init(struct dma_fence_chain *chain,
 			  uint64_t seqno);
 
 #endif /* __LINUX_DMA_FENCE_CHAIN_H */
+

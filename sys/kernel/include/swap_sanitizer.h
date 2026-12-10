@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define SANITIZE_BLOCK_SIZE  4096 // Clearing standard 4KB virtual swap pages
 #define SANITIZER_MAGIC_TAG  0x53414E53 // "SANS" binary tracking token

@@ -188,3 +188,4 @@ struct sprd_dma_linklist {
 };
 
 #endif
+

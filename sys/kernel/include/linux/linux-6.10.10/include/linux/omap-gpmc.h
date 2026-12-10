@@ -94,3 +94,4 @@ static inline int gpmc_onenand_init(struct omap_onenand_platform_data *d)
 	return 0;
 }
 #endif
+

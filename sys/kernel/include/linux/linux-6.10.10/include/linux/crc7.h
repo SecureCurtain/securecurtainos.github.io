@@ -13,3 +13,4 @@ static inline u8 crc7_be_byte(u8 crc, u8 data)
 extern u8 crc7_be(u8 crc, const u8 *buffer, size_t len);
 
 #endif
+

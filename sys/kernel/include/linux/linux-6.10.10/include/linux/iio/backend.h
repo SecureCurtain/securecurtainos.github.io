@@ -155,3 +155,4 @@ int devm_iio_backend_register(struct device *dev,
 			      const struct iio_backend_ops *ops, void *priv);
 
 #endif
+

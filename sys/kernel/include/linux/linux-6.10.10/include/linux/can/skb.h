@@ -157,3 +157,4 @@ static inline unsigned int can_skb_get_data_len(struct sk_buff *skb)
 }
 
 #endif /* !_CAN_SKB_H */
+

@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define SHRED_PAGE_SIZE 4096 // Wiping standard 4KB physical hardware pages
 #define SHRED_MAGIC_TAG 0x53485244 // "SHRD" binary tracking tag

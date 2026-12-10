@@ -24,3 +24,4 @@ struct irq_domain *devm_irq_domain_create_sim(struct device *dev,
 void irq_domain_remove_sim(struct irq_domain *domain);
 
 #endif /* _LINUX_IRQ_SIM_H */
+

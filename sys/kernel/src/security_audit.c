@@ -1,8 +1,8 @@
-#include "security_audit.h"
+﻿#include "security_audit.h"
 #include "pm_core.h"
-#include <string.h>
-#include <stdio.h>
-#include <stdbool.h>
+#include "kstring.h"
+
+#include "stdbool.h"
 
 extern uint64_t get_system_uptime_ms(void);
 extern void encrypt_system_ram_image(const uint8_t* source, uint8_t* dest); // Reusing block-scrambler
@@ -26,18 +26,18 @@ void commit_security_audit_entry(uint32_t event_id, const char* user, const char
     if (!g_auditor_active) return;
 
     AuditRecord clear_record;
-    memset(&clear_record, 0, sizeof(AuditRecord));
+    kmemset(&clear_record, 0, sizeof(AuditRecord));
 
     // 1. Populate clear-text metadata block structures
     clear_record.magic = AUDIT_MAGIC_HEADER;
     clear_record.event_id = event_id;
     clear_record.timestamp_ms = get_system_uptime_ms();
-    strncpy(clear_record.user_context, user ? user : "UNKNOWN", 31);
-    strncpy(clear_record.description, description ? description : "", 63);
+    kstrncpy(clear_record.user_context, user ? user : "UNKNOWN", 31);
+    kstrncpy(clear_record.description, description ? description : "", 63);
 
     // 2. Prepare staging buffers matching block alignment criteria
     uint8_t encrypted_record_buffer[AUDIT_LOG_RECORD_SIZE];
-    memset(encrypted_record_buffer, 0, AUDIT_LOG_RECORD_SIZE);
+    kmemset(encrypted_record_buffer, 0, AUDIT_LOG_RECORD_SIZE);
 
     // 3. Encipher the raw binary event payload structurally inside kernel memory space
     //    Leverages our 4KB block scrambler adapted to 128-byte layout segments via sub-key loops
@@ -68,15 +68,16 @@ void commit_security_audit_entry(uint32_t event_id, const char* user, const char
         // Map severity levels
         if (event_id == EVENT_AUTH_FAILURE || event_id == EVENT_IPS_MALFORMED_HEADER) {
             alert_msg.severity = 2; // Critical
-            strncpy(alert_msg.source_tag, "CRITICAL THREAT", 15);
+            kstrncpy(alert_msg.source_tag, "CRITICAL THREAT", 15);
         } else {
             alert_msg.severity = 1; // Warning
-            strncpy(alert_msg.source_tag, "IPS FILTER DROP", 15);
+            kstrncpy(alert_msg.source_tag, "IPS FILTER DROP", 15);
         }
         
-        strncpy(alert_msg.alert_text, description ? description : "Threat variant encountered.", 63);
+        kstrncpy(alert_msg.alert_text, description ? description : "Threat variant encountered.", 63);
 
         // Push message to channel 0xDE50 (Desktop Workspace Listening Port Descriptor)
         kernel_broadcast_ipc_message(0xDE50, &alert_msg, sizeof(SecurityAlertIpcMsg));
     }
 }
+

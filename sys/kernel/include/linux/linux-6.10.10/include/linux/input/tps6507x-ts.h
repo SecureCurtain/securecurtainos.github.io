@@ -21,3 +21,4 @@ struct touchscreen_init_data {
 };
 
 #endif /*  __LINUX_I2C_TPS6507X_TS_H */
+

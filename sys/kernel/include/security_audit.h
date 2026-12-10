@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define AUDIT_MAGIC_HEADER      0x41554454 // "AUDT" magic signature identifier
 #define AUDIT_LOG_RECORD_SIZE   128        // Fixed-size record padding for block optimization

@@ -16,3 +16,4 @@ static inline int valid_dma_direction(enum dma_data_direction dir)
 }
 
 #endif /* _LINUX_DMA_DIRECTION_H */
+

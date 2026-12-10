@@ -12,3 +12,4 @@ extern unsigned ceph_str_hash(int type, const char *s, unsigned len);
 extern const char *ceph_str_hash_name(int type);
 
 #endif
+

@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define IPC_MAX_CHANNELS   16
 #define IPC_PAYLOAD_SIZE   256

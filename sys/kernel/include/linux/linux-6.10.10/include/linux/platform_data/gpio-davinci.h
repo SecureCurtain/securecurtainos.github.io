@@ -19,3 +19,4 @@ struct davinci_gpio_platform_data {
 #define GPIO_TO_PIN(bank, gpio)	(16 * (bank) + (gpio))
 
 #endif
+

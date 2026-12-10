@@ -1,9 +1,9 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 #include "ipc.h" // Needed to route command states over secure handles
 
-// 🛡️ SECURITY: Standardized TERMINAL SHELL IPC Command Identifiers
+// ðŸ›¡ï¸ SECURITY: Standardized TERMINAL SHELL IPC Command Identifiers
 #define SHELL_CMD_EXECUTE_LINE   0xE01
 #define SHELL_CMD_PRINT_PROMPT   0xE02
 #define SESSION_CMD_LOGOUT       0xE03
@@ -13,7 +13,7 @@
 #define SHELL_INPUT_MAX_LEN      128
 #define SHELL_MAX_ARGS           4
 
-// 🛡️ STRUCTURED SHELL COMMAND EXECUTION PACKET
+// ðŸ›¡ï¸ STRUCTURED SHELL COMMAND EXECUTION PACKET
 // Encapsulates raw command lines safely inside standard ipc_message_t envelopes
 typedef struct {
     char     raw_input_line[SHELL_INPUT_MAX_LEN]; // The unvalidated user text string input
@@ -28,7 +28,7 @@ typedef struct {
 void init_terminal_shell(void);
 
 /**
- * 🛡️ SANDBOXED TERMINAL SHELL SERVER MODULE
+ * ðŸ›¡ï¸ SANDBOXED TERMINAL SHELL SERVER MODULE
  * Executes entirely within the unprivileged user-space 'shell_server.bin' 
  * process container. It safely parses commands, isolates strings, and handles
  * environmental handoffs without touching supervisor memory.

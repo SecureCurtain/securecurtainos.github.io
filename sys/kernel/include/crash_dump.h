@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define CRASH_DUMP_MAGIC_TAG   0x43444D50 // "CDMP" binary tracking tag
 #define CRASH_DUMP_SECTOR_START 6000       // Dedicated partition boundary for crash data files

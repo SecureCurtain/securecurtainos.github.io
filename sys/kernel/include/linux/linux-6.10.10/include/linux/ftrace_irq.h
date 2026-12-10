@@ -37,3 +37,4 @@ static inline void ftrace_nmi_exit(void)
 }
 
 #endif /* _LINUX_FTRACE_IRQ_H */
+

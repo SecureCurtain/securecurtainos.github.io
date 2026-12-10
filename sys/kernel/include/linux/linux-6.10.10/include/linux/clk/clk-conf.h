@@ -22,3 +22,4 @@ static inline int of_clk_set_defaults(struct device_node *node,
 #endif
 
 #endif /* __CLK_CONF_H */
+

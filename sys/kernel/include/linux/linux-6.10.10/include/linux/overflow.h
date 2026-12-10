@@ -441,3 +441,4 @@ static inline size_t __must_check size_sub(size_t minuend, size_t subtrahend)
 	_DEFINE_FLEX(TYPE, NAME, MEMBER, COUNT, = { .obj.COUNTER = COUNT, })
 
 #endif /* __LINUX_OVERFLOW_H */
+

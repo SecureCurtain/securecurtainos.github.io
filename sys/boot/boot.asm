@@ -115,3 +115,4 @@ boot_p2: resb 4096
 stack_bottom:
     resb 16384                  ; Allocate a distinct 16KB system boot stack workspace
 stack_top:
+

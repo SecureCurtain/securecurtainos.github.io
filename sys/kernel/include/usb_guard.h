@@ -1,9 +1,9 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 #include "ipc.h" // Needed to route peripheral states over secure handles
 
-// 🛡️ SECURITY: Standardized USB GUARD IPC Command Identifiers
+// ðŸ›¡ï¸ SECURITY: Standardized USB GUARD IPC Command Identifiers
 #define GUARD_CMD_VET_DEVICE     0x1101
 #define GUARD_CMD_FORCE_DISCONNECT 0x1102
 
@@ -12,7 +12,7 @@
 #define USB_CLASS_VIDEO_CAMERA   0x0E  // Webcams, capture cards, imaging chips
 #define USB_CLASS_HUB            0x09  // USB Hub splitters
 
-// 🛡️ STRUCTURED USB DEVICE DETECTION FRAME
+// ðŸ›¡ï¸ STRUCTURED USB DEVICE DETECTION FRAME
 // Encapsulates raw device properties safely inside standard ipc_message_t envelopes
 typedef struct {
     uint16_t vendor_id;                 // Vendor ID (e.g., 0x058F for Alcor Micro)
@@ -30,7 +30,7 @@ typedef struct {
 void init_usb_guard_server(void);
 
 /**
- * 🛡️ SANDBOXED HARDWARE SECURITY ACCESS DAEMON
+ * ðŸ›¡ï¸ SANDBOXED HARDWARE SECURITY ACCESS DAEMON
  * Executes entirely within the unprivileged user-space 'usb_guard_server.bin' 
  * process container. It parses device descriptors, matches session tokens, 
  * and controls port power states without touching supervisor memory.

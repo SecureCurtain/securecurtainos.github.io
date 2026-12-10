@@ -100,3 +100,4 @@ static inline void set_pageblock_skip(struct page *page)
 #endif /* CONFIG_COMPACTION */
 
 #endif	/* PAGEBLOCK_FLAGS_H */
+

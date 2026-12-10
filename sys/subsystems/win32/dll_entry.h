@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 /**
  * Standard Win32 DLL Entry Point.
@@ -24,3 +24,4 @@ static inline bool __attribute__((stdcall)) DllMain(void* hinstDLL, uint32_t fdw
 static inline int __attribute__((stdcall)) DllMainCRTStartup(void* hinstDLL, uint32_t fdwReason, void* lpReserved) {
     return DllMain(hinstDLL, fdwReason, lpReserved) ? 1 : 0;
 }
+

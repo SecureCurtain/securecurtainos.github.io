@@ -34,3 +34,4 @@ csum_tcpudp_nofold(__be32 saddr, __be32 daddr, __u32 len,
 #include <asm-generic/checksum.h>
 
 #endif /* _ASM_MICROBLAZE_CHECKSUM_H */
+

@@ -82,3 +82,4 @@ static inline void page_counter_reset_watermark(struct page_counter *counter)
 }
 
 #endif /* _LINUX_PAGE_COUNTER_H */
+

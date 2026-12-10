@@ -24,40 +24,41 @@ static uint64_t global_uptime_ticks = 0;
 static uint64_t total_context_switches = 0;
 
 /* Low-level Context Switch in x86_64 Long Mode
- * System V AMD64 ABI registers: rdi = prev_rsp, rsi = next_rsp, rdx = next_cr3
  * Callee-saved registers: rbx, rbp, r12, r13, r14, r15, rflags
  */
-__attribute__((naked))
+__attribute__((noinline))
 static void cpu_switch_context(uint64_t *prev_rsp, uint64_t next_rsp, uintptr_t next_cr3) {
     __asm__ volatile (
-        "push %rbx\n\t"
-        "push %rbp\n\t"
-        "push %r12\n\t"
-        "push %r13\n\t"
-        "push %r14\n\t"
-        "push %r15\n\t"
+        "push %%rbx\n\t"
+        "push %%rbp\n\t"
+        "push %%r12\n\t"
+        "push %%r13\n\t"
+        "push %%r14\n\t"
+        "push %%r15\n\t"
         "pushfq\n\t"
 
-        "mov %rsp, (%rdi)\n\t"    // Save current RSP into *prev_rsp
-        "mov %rsi, %rsp\n\t"      // Switch RSP to next_rsp
+        "mov %%rsp, (%0)\n\t"    // Save current RSP into *prev_rsp
+        "mov %1, %%rsp\n\t"      // Switch RSP to next_rsp
 
         // Switch address space (CR3) if next_cr3 is provided and different
-        "test %rdx, %rdx\n\t"
+        "test %2, %2\n\t"
         "jz 1f\n\t"
-        "mov %cr3, %rax\n\t"
-        "cmp %rdx, %rax\n\t"
+        "mov %%cr3, %%rax\n\t"
+        "cmp %2, %%rax\n\t"
         "je 1f\n\t"
-        "mov %rdx, %cr3\n\t"
+        "mov %2, %%cr3\n\t"
         "1:\n\t"
 
         "popfq\n\t"
-        "pop %r15\n\t"
-        "pop %r14\n\t"
-        "pop %r13\n\t"
-        "pop %r12\n\t"
-        "pop %rbp\n\t"
-        "pop %rbx\n\t"
-        "ret\n\t"
+        "pop %%r15\n\t"
+        "pop %%r14\n\t"
+        "pop %%r13\n\t"
+        "pop %%r12\n\t"
+        "pop %%rbp\n\t"
+        "pop %%rbx\n\t"
+        :
+        : "r"(prev_rsp), "r"(next_rsp), "r"(next_cr3)
+        : "rax", "memory"
     );
 }
 
@@ -383,3 +384,4 @@ void sched_init(void) {
 
     serial_puts("[SCHED] Multitasking initialized. PID 0 active, 100Hz preemption armed.\n");
 }
+

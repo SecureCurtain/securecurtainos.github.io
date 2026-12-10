@@ -90,3 +90,4 @@ static inline bool trusted_foundations_registered(void)
 #endif /* CONFIG_TRUSTED_FOUNDATIONS */
 
 #endif
+

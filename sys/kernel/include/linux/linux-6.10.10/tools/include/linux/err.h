@@ -73,3 +73,4 @@ static inline void * __must_check ERR_CAST(__force const void *ptr)
 	return (void *) ptr;
 }
 #endif /* _LINUX_ERR_H */
+

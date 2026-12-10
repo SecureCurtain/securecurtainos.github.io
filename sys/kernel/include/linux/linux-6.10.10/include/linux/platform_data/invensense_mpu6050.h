@@ -24,3 +24,4 @@ struct inv_mpu6050_platform_data {
 };
 
 #endif
+

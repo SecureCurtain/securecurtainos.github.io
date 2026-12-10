@@ -952,3 +952,4 @@ void print_verifier_state(struct bpf_verifier_env *env,
 void print_insn_state(struct bpf_verifier_env *env, const struct bpf_func_state *state);
 
 #endif /* _LINUX_BPF_VERIFIER_H */
+

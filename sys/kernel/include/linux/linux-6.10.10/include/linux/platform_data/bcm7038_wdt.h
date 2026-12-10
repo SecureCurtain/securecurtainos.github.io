@@ -6,3 +6,4 @@ struct bcm7038_wdt_platform_data {
 };
 
 #endif /* __BCM7038_WDT_PDATA_H */
+

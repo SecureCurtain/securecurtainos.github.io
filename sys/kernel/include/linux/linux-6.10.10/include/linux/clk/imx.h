@@ -13,3 +13,4 @@
 void imx6sl_set_wait_clk(bool enter);
 
 #endif
+

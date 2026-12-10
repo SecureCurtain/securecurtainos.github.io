@@ -54,3 +54,4 @@
 	IIO_EVENT_CODE(chan_type, 0, 0, direction, type, number, 0, 0)
 
 #endif
+

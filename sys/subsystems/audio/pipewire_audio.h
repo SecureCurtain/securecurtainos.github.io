@@ -1,7 +1,7 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
+#include "stddef.h"
 
 #define PIPEWIRE_MAGIC_TAG        0x50574952 // "PWIR" binary tracking token
 #define PIPEWIRE_MAX_NODES        32
@@ -98,3 +98,4 @@ void pw_get_server_telemetry(uint32_t* active_nodes, uint32_t* active_links, uin
 int32_t pw_bridge_win32_waveout_write(uint32_t client_pid, const uint8_t* wave_buffer, uint32_t length);
 int32_t pw_bridge_alsa_pcm_writei(uint32_t client_pid, const void* buffer, uint32_t frames);
 int32_t pw_bridge_pulseaudio_stream_write(uint32_t client_pid, const uint8_t* data, size_t bytes);
+

@@ -133,3 +133,4 @@ static inline int bio_crypt_clone(struct bio *dst, struct bio *src,
 }
 
 #endif /* __LINUX_BLK_CRYPTO_H */
+

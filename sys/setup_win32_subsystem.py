@@ -39,3 +39,4 @@ def setup_win32_subsystem(base_dir="sysroot"):
 
 if __name__ == "__main__":
     setup_win32_subsystem()
+

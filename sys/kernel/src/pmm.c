@@ -1,5 +1,5 @@
-#include "pmm.h"
-#include <string.h>
+﻿#include "pmm.h"
+#include "kstring.h"
 
 void pmm_log_hardware_regions(const pmm_memory_map_entry_t* map, size_t entry_count);
 
@@ -54,10 +54,10 @@ void init_physical_memory(const pmm_memory_map_entry_t* firmware_map, size_t ent
     g_bitmap_size_bytes = g_total_frames / 8;
     g_pmm_bitmap = (uint64_t*)bitmap_staging_vaddr;
 
-    // 3. 🛡️ SECURITY FIXED: Mark ALL memory as RESERVED/IN-USE (1) by default.
+    // 3. ðŸ›¡ï¸ SECURITY FIXED: Mark ALL memory as RESERVED/IN-USE (1) by default.
     // We start by locking down the entire machine, then selectively punch holes
     // only for regions explicitly verified as safe conventional memory by UEFI.
-    memset(g_pmm_bitmap, 0xFF, g_bitmap_size_bytes);
+    kmemset(g_pmm_bitmap, 0xFF, g_bitmap_size_bytes);
 
     // 4. Free up pages that are explicitly reported as available conventional memory
     for (size_t i = 0; i < entry_count; i++) {
@@ -80,7 +80,7 @@ void init_physical_memory(const pmm_memory_map_entry_t* firmware_map, size_t ent
 
     print_string("[PMM] Firmware-Validated Allocation Bitmap Armed and Masked.", 8);
 
-    // 🛡️ PASTE THIS HOOK HERE: Run the hardware layout verification scan
+    // ðŸ›¡ï¸ PASTE THIS HOOK HERE: Run the hardware layout verification scan
     pmm_log_hardware_regions(firmware_map, entry_count);
 }
 
@@ -97,7 +97,7 @@ void* pmm_alloc_frame(void) {
                 // Use a non-destructive test to confirm if the bit is free (0)
                 if (!(g_pmm_bitmap[i] & (1ULL << bit))) {
                     
-                    // 🛡️ SECURITY FIXED: Enforce a multi-core safe Atomic Bit-Test-And-Set operation.
+                    // ðŸ›¡ï¸ SECURITY FIXED: Enforce a multi-core safe Atomic Bit-Test-And-Set operation.
                     // This instruction sets the bit to 1 and returns the previous bit value natively 
                     // via hardware lines, completely eliminating context allocation races.
                     uint64_t mask = (1ULL << bit);
@@ -110,9 +110,9 @@ void* pmm_alloc_frame(void) {
 
                         pmm_lock_release();
 
-                        // 🛡️ SECURITY FIXED: Force absolute data sanitization before allocation handoff.
+                        // ðŸ›¡ï¸ SECURITY FIXED: Force absolute data sanitization before allocation handoff.
                         // Erases any leftover parameters or cryptographic keys from old processes.
-                        memset((void*)target_physical_ptr, 0, PAGE_SIZE);
+                        kmemset((void*)target_physical_ptr, 0, PAGE_SIZE);
 
                         return (void*)target_physical_ptr;
                     }
@@ -128,7 +128,7 @@ void* pmm_alloc_frame(void) {
 void pmm_free_frame(void* frame_addr) {
     uint64_t frame_index = (uint64_t)frame_addr / PAGE_SIZE;
     
-    // 🛡️ SECURITY FIXED: Boundary check to block malicious or corrupt pointers passed to free()
+    // ðŸ›¡ï¸ SECURITY FIXED: Boundary check to block malicious or corrupt pointers passed to free()
     if (frame_index >= g_total_frames || frame_addr == NULL) {
         return; // Reject out-of-bounds frame parameters or arbitrary pointer corruption attempts
     }
@@ -141,11 +141,11 @@ void pmm_free_frame(void* frame_addr) {
     __sync_fetch_and_and(&g_pmm_bitmap[i], mask);
 }
 
-// 🛡️ SECURITY CONSTANTS: Explicitly define diagnostic tracking parameters
+// ðŸ›¡ï¸ SECURITY CONSTANTS: Explicitly define diagnostic tracking parameters
 #define PMM_LOG_ROW_START  24
 
 /**
- * 🛡️ HARDENED FIRMWARE MAP VERIFIER & LOGGER
+ * ðŸ›¡ï¸ HARDENED FIRMWARE MAP VERIFIER & LOGGER
  * Iterates through the UEFI memory regions array to audit layout safety boundaries.
  * Enforces strict non-destructive bounds check loops to protect against corrupted boot variables.
  */
@@ -162,7 +162,7 @@ void pmm_log_hardware_regions(const pmm_memory_map_entry_t* map, size_t entry_co
         uint64_t size_bytes = map[i].page_count * PAGE_SIZE;
         uint64_t end_addr   = start_addr + size_bytes;
 
-        // 1. 🛡️ CRITICAL BOUNDS CHECK: Prevent parsing integers wrap-around loops
+        // 1. ðŸ›¡ï¸ CRITICAL BOUNDS CHECK: Prevent parsing integers wrap-around loops
         // If the map data contains corrupted or distorted sizing fields, block execution path
         if (end_addr < start_addr || size_bytes == 0) {
             print_string("[CRITICAL ERROR] Corrupted firmware memory entry detected! Boot halted.", PMM_LOG_ROW_START + i + 1);
@@ -171,23 +171,24 @@ void pmm_log_hardware_regions(const pmm_memory_map_entry_t* map, size_t entry_co
 
         // Construct a safe, fixed-size stack character buffer to parse diagnostic logs
         char log_buffer[64];
-        memset(log_buffer, 0, sizeof(log_buffer));
+        kmemset(log_buffer, 0, sizeof(log_buffer));
 
         // Create a lightweight, secure manual text proxy formatter to print address ranges
         // Pre-allocating string fragments cleanly instead of calling complex string utilities
-        strcpy(log_buffer, "Region [");
+        kstrcpy(log_buffer, "Region [");
         log_buffer[8]  = '0' + (i % 10);
         log_buffer[9]  = ']';
         log_buffer[10] = ':';
         log_buffer[11] = ' ';
 
         if (map[i].type_status == PMM_REGION_AVAILABLE) {
-            strcat(log_buffer, "CONVENTIONAL RAM (Safe Alloc)");
+            kstrcat(log_buffer, "CONVENTIONAL RAM (Safe Alloc)");
         } else {
-            strcat(log_buffer, "SYSTEM RESERVED (Locked)");
+            kstrcat(log_buffer, "SYSTEM RESERVED (Locked)");
         }
 
         // Print the audited hardware layout entry directly onto our high-resolution console
         print_string(log_buffer, PMM_LOG_ROW_START + i + 1);
     }
 }
+

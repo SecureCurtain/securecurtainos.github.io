@@ -76,3 +76,4 @@ void gdt_init(void) {
 
     serial_puts("[GDT] 64-bit GDT & TSS (0x28) reloaded with Ring 3 User Segments active.\n");
 }
+

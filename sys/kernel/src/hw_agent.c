@@ -1,4 +1,4 @@
-// =========================================================================
+﻿// =========================================================================
 // AUTOMATED HARDWARE SYNTHESIS CONFIGURATION AGENT IMPLEMENTATION
 // =========================================================================
 #include "hw_agent.h"
@@ -9,7 +9,7 @@
 #include "registry.h"
 #include "security_panic.h"
 #include "security_audit.h"
-#include <stdio.h>
+#include "kstring.h"
 
 static HardwareAgentRegistry g_hw_agent;
 
@@ -31,11 +31,11 @@ void init_hardware_configuration_agent(void) {
     g_hw_agent.magic = HW_AGENT_MAGIC_TAG;
     g_hw_agent.is_pass1_harvest_complete = false;
     g_hw_agent.is_pass2_synthesis_complete = false;
-    printf("[HW Agent]: Automated dynamic hardware synthesis agent initialized.\\n");
+    printk("[HW Agent]: Automated dynamic hardware synthesis agent initialized.\\n");
 }
 
 void sys_execute_pass1_hardware_harvest(void) {
-    printf("[HW Agent]: Initiating Pass 1 Dynamic Hardware Discovery & Harvest...\\n");
+    printk("[HW Agent]: Initiating Pass 1 Dynamic Hardware Discovery & Harvest...\\n");
     HardwareManifest* specs = &g_hw_agent.detected_specs;
     uint32_t eax, ebx, ecx, edx;
 
@@ -124,12 +124,12 @@ void sys_execute_pass1_hardware_harvest(void) {
     specs->gop_framebuffer_base = 0xE0000000; // Early boot framebuffer base
 
     g_hw_agent.is_pass1_harvest_complete = true;
-    printf("[HW Agent]: Pass 1 complete. Successfully harvested bare-metal metrics.\\n");
+    printk("[HW Agent]: Pass 1 complete. Successfully harvested bare-metal metrics.\\n");
 }
 
 void sys_execute_pass2_profile_synthesis(void) {
     if (!g_hw_agent.is_pass1_harvest_complete) return;
-    printf("[HW Agent]: Initiating Pass 2 System Profile Synthesis & Injections...\\n");
+    printk("[HW Agent]: Initiating Pass 2 System Profile Synthesis & Injections...\\n");
     
     const HardwareManifest* s = &g_hw_agent.detected_specs;
 
@@ -139,12 +139,12 @@ void sys_execute_pass2_profile_synthesis(void) {
     char system_generated_yaml_profile[512];
     ksnprintf(system_generated_yaml_profile, sizeof(system_generated_yaml_profile),
               "system_hardware_profile:\\n"
-              "  cpu_brand: \\"%s\\"\\n"
+              "  cpu_brand: \"%s\"\n"
               "  cpu_topology: %u_cores\\n"
               "  ram_capacity: %llu_bytes\\n"
               "  drive_sectors: %llu\\n"
               "  display_resolution: %ux%u\\n"
-              "  motherboard_oem: \\"%s\\"\\n",
+              "  motherboard_oem: \"%s\"\n",
               s->cpu_brand_string, s->logical_core_count, s->physical_ram_bytes,
               s->total_lba_sectors, s->gop_native_width, s->gop_native_height, s->motherboard_oem_id);
 
@@ -173,9 +173,10 @@ void sys_execute_pass2_profile_synthesis(void) {
               s->cpu_brand_string, s->motherboard_oem_id);
     commit_security_audit_entry(0x0002, "HW_AGENT", history_log);
     
-    printf("[HW Agent]: Pass 2 complete. System completely optimized for target silicon layout!\\n");
+    printk("[HW Agent]: Pass 2 complete. System completely optimized for target silicon layout!\\n");
 }
 
 const HardwareManifest* sys_get_synthesized_manifest(void) {
     return &g_hw_agent.detected_specs;
 }
+

@@ -111,3 +111,4 @@ static int __maybe_unused bcm963xx_nvram_checksum(
 };
 
 #endif /* __LINUX_BCM963XX_NVRAM_H__ */
+

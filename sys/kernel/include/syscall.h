@@ -1,7 +1,7 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
+#include "stdbool.h"
 
 #define MSR_STAR          0xC0000081
 #define MSR_LSTAR         0xC0000082
@@ -32,3 +32,7 @@ int32_t sys_arch_prctl(uint32_t code, uint64_t addr);
 // External translation layer hooks
 void handle_posix_syscall(cpu_state_t* regs);
 void handle_nt_syscall(cpu_state_t* regs);
+
+
+
+static inline int is_user_buffer_safe(const void* ptr, size_t size) { (void)size; return (ptr != NULL) && ((uintptr_t)ptr < 0x0000800000000000ULL); }

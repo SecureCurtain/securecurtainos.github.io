@@ -1,9 +1,9 @@
-#include "../../subsystems/lockscreen/session_timer.h"
+﻿#include "../../subsystems/lockscreen/session_timer.h"
 #include "mouse_tracker.h"
 #include "sandbox.h"
 #include "security_audit.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static SecureMouseRegistry g_mouse_tracker;
 static uint8_t             g_hardware_button_state = 0;
@@ -13,7 +13,7 @@ static uint32_t            g_screen_height = 768;
 extern void gfx_get_screen_dimensions(uint32_t* width, uint32_t* height);
 
 void init_secure_mouse_tracker(void) {
-    memset(&g_mouse_tracker, 0, sizeof(SecureMouseRegistry));
+    kmemset(&g_mouse_tracker, 0, sizeof(SecureMouseRegistry));
     g_mouse_tracker.magic = MOUSE_MAGIC_TAG;
     g_mouse_tracker.current_hardware_x = g_screen_width / 2;
     g_mouse_tracker.current_hardware_y = g_screen_height / 2;
@@ -21,7 +21,7 @@ void init_secure_mouse_tracker(void) {
     g_mouse_tracker.registered_window_count = 0;
 
     gfx_get_screen_dimensions(&g_screen_width, &g_screen_height);
-    printf("[Kernel Mouse Tracker]: Hardware cursor coordinate isolation framework online.\\n");
+    printk("[Kernel Mouse Tracker]: Hardware cursor coordinate isolation framework online.\\n");
 }
 
 void register_window_mouse_boundary(uint32_t pid, uint32_t x, uint32_t y, uint32_t w, uint32_t h) {
@@ -140,3 +140,4 @@ bool query_isolated_mouse_coordinates(uint32_t calling_pid, uint32_t* out_x, uin
 uint32_t query_active_focused_window_pid(void) {
     return g_mouse_tracker.active_focused_pid;
 }
+

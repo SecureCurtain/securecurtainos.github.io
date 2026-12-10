@@ -358,3 +358,4 @@ void clear_choose_args(struct crush_map *c);
 #endif
 
 #endif
+

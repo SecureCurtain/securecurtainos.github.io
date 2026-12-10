@@ -30,3 +30,4 @@ struct phy_configure_opts_lvds {
 };
 
 #endif /* __PHY_LVDS_H_ */
+

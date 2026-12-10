@@ -108,3 +108,4 @@ static inline bool ima_appraise_signature(enum kernel_read_file_id func)
 }
 #endif /* CONFIG_IMA_APPRAISE && CONFIG_INTEGRITY_TRUSTED_KEYRING */
 #endif /* _LINUX_IMA_H */
+

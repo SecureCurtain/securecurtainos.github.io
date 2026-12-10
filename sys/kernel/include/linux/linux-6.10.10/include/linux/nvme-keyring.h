@@ -26,3 +26,4 @@ static inline key_serial_t nvme_keyring_id(void)
 }
 #endif /* !CONFIG_NVME_KEYRING */
 #endif /* _NVME_KEYRING_H */
+

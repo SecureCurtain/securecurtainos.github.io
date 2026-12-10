@@ -108,3 +108,4 @@ static inline const char *kmsg_dump_reason_str(enum kmsg_dump_reason reason)
 #endif
 
 #endif /* _LINUX_KMSG_DUMP_H */
+

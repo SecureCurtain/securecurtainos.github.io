@@ -12,3 +12,4 @@ int tee_bnxt_fw_load(void);
 int tee_bnxt_copy_coredump(void *buf, u32 offset, u32 size);
 
 #endif /* _BROADCOM_TEE_BNXT_FW_H */
+

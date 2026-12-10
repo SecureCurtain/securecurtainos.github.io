@@ -35,3 +35,4 @@ int tegra_xusb_padctl_disable_phy_wake(struct tegra_xusb_padctl *padctl, struct 
 bool tegra_xusb_padctl_remote_wake_detected(struct tegra_xusb_padctl *padctl, struct phy *phy);
 
 #endif /* PHY_TEGRA_XUSB_H */
+

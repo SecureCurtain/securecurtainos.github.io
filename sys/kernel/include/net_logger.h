@@ -1,10 +1,10 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define NET_LOG_MAX_PACKET_SIZE 1514
 #define NET_LOG_RECORD_SIZE     2048
-#define NET_LOG_MAGIC_TAG       0x4E4L4F47 // "NLOG" binary tracking token
+#define NET_LOG_MAGIC_TAG       0x4E4C4F47 // "NLOG" binary tracking token
 
 typedef enum {
     DIR_INBOUND = 1,

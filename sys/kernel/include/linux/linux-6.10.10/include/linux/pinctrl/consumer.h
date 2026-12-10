@@ -218,3 +218,4 @@ static inline struct pinctrl * __must_check devm_pinctrl_get_select_default(stru
 }
 
 #endif /* __LINUX_PINCTRL_CONSUMER_H */
+

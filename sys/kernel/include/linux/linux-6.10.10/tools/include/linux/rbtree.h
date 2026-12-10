@@ -343,3 +343,4 @@ rb_next_match(const void *key, struct rb_node *node,
 	     (node); (node) = rb_next_match((key), (node), (cmp)))
 
 #endif	/* __TOOLS_LINUX_PERF_RBTREE_H */
+

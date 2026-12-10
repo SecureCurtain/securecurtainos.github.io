@@ -1,5 +1,5 @@
-#include "sys_arch.h"
-#include <string.h>
+﻿#include "sys_arch.h"
+#include "kstring.h"
 
 extern int32_t sys_ipc_receive_message(uint32_t channel_id, uint32_t* sender_pid, uint8_t* buffer, uint32_t max_len);
 extern bool    sys_ipc_send_secure_message(uint32_t channel_id, uint32_t sender_pid, const uint8_t* data, uint32_t length);
@@ -100,3 +100,4 @@ void sys_mutex_unlock(sys_mutex_t* mutex) {
     if (!mutex) return;
     *mutex = 1;
 }
+

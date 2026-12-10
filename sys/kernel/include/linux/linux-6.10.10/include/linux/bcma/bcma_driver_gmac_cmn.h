@@ -93,3 +93,4 @@ struct bcma_drv_gmac_cmn {
 #define gmac_cmn_write32(gc, offset, val)	bcma_write32((gc)->core, offset, val)
 
 #endif /* LINUX_BCMA_DRIVER_GMAC_CMN_H_ */
+

@@ -14,3 +14,4 @@ struct sh_keysc_info {
 };
 
 #endif /* __SH_KEYSC_H__ */
+

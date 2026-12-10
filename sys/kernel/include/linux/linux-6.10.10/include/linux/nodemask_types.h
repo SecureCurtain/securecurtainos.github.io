@@ -8,3 +8,4 @@
 typedef struct { DECLARE_BITMAP(bits, MAX_NUMNODES); } nodemask_t;
 
 #endif /* __LINUX_NODEMASK_TYPES_H */
+

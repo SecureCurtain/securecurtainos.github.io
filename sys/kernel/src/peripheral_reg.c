@@ -1,8 +1,8 @@
-#include "peripheral_reg.h"
+﻿#include "peripheral_reg.h"
 #include "security_panic.h"
 #include "security_audit.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static SecurePeripheralRegistry g_peripheral_registry;
 
@@ -25,12 +25,12 @@ static inline uint32_t read_pci_config_register(uint8_t bus, uint8_t slot, uint8
 }
 
 void init_secure_peripheral_registry(void) {
-    memset(&g_peripheral_registry, 0, sizeof(SecurePeripheralRegistry));
+    kmemset(&g_peripheral_registry, 0, sizeof(SecurePeripheralRegistry));
     g_peripheral_registry.magic = PERIPHERAL_MAGIC_TAG;
     g_peripheral_registry.registered_devices_count = 0;
     g_peripheral_registry.strict_hardware_lockdown = true;
 
-    printf("[Kernel Peripheral Registry]: Whitelist validation grid online.\\n");
+    printk("[Kernel Peripheral Registry]: Whitelist validation grid online.\\n");
 
     // Provision baseline motherboard controller footprints matching your authorized hardware configurations
     sys_register_authorized_hardware(0x8086, 0x1234, 0x03, "Intel Integrated GPU Graphics");
@@ -46,7 +46,7 @@ void sys_register_authorized_hardware(uint16_t vid, uint16_t did, uint8_t class_
     node->device_id = did;
     node->pci_class_code = class_code;
     node->is_whitelisted = true;
-    strncpy(node->device_description, desc, 31);
+    kstrncpy(node->device_description, desc, 31);
 
     g_peripheral_registry.registered_devices_count++;
 }
@@ -54,7 +54,7 @@ void sys_register_authorized_hardware(uint16_t vid, uint16_t did, uint8_t class_
 void scan_and_verify_hardware_bus_topology(void) {
     if (!g_peripheral_registry.strict_hardware_lockdown) return;
 
-    printf("[Peripheral Registry]: Scanning physical PCI/PCIe bus architecture layout...\\n");
+    printk("[Peripheral Registry]: Scanning physical PCI/PCIe bus architecture layout...\\n");
 
     // Brute-force hardware enumeration traversal loops across standard PCI buses, slots, and functions
     for (uint16_t bus = 0; bus < 8; bus++) {
@@ -89,12 +89,12 @@ void scan_and_verify_hardware_bus_topology(void) {
                 // UN-AUTHORIZED HARDWARE BREACH EXCEPTION: Rogue hardware implant or un-vetted card detected!
                 if (!hardware_authorized) {
                     char alert_log[128];
-                    snprintf(alert_log, sizeof(alert_log), 
+                    ksnprintf(alert_log, sizeof(alert_log), 
                              "HARDWARE ISOLATION FALLBACK: Rogue peripheral intercepted on Bus %d Slot %d (VID:0x%04X DID:0x%04X Class:0x%02X)", 
                              bus, slot, vendor_id, device_id, class_code);
                     
                     commit_security_audit_entry(0x0003, "HARDWARE_REGISTRY", alert_log);
-                    printf("[CRITICAL ILLEGAL DEVICE FACTOR]: %s\\n", alert_log);
+                    printk("[CRITICAL ILLEGAL DEVICE FACTOR]: %s\\n", alert_log);
 
                     // Instantly drop out of execution and freeze hardware registers to protect kernel pages from DMA extraction
                     execute_kernel_security_panic("Hardware Whitelist Boundary Violation: Unauthorized device inserted.");
@@ -102,7 +102,7 @@ void scan_and_verify_hardware_bus_topology(void) {
             }
         }
     }
-    printf("[Peripheral Registry]: Bus scan passed. Motherboard architecture components matched cleanly.\\n");
+    printk("[Peripheral Registry]: Bus scan passed. Motherboard architecture components matched cleanly.\\n");
 }
 
 bool sys_pci_has_display_adapter(char* out_desc, size_t max_len) {
@@ -121,13 +121,13 @@ bool sys_pci_has_display_adapter(char* out_desc, size_t max_len) {
                 if (class_code == 0x03) {
                     if (out_desc && max_len > 0) {
                         if (vendor_id == 0x1002 || vendor_id == 0x1022) {
-                            snprintf(out_desc, max_len, "AMD Radeon / APU Display (0x%04X:0x%04X)", vendor_id, device_id);
+                            ksnprintf(out_desc, max_len, "AMD Radeon / APU Display (0x%04X:0x%04X)", vendor_id, device_id);
                         } else if (vendor_id == 0x10DE) {
-                            snprintf(out_desc, max_len, "NVIDIA Discrete GPU (0x%04X:0x%04X)", vendor_id, device_id);
+                            ksnprintf(out_desc, max_len, "NVIDIA Discrete GPU (0x%04X:0x%04X)", vendor_id, device_id);
                         } else if (vendor_id == 0x8086) {
-                            snprintf(out_desc, max_len, "Intel HD / Iris Graphics (0x%04X:0x%04X)", vendor_id, device_id);
+                            ksnprintf(out_desc, max_len, "Intel HD / Iris Graphics (0x%04X:0x%04X)", vendor_id, device_id);
                         } else {
-                            snprintf(out_desc, max_len, "PCI Display Controller (0x%04X:0x%04X)", vendor_id, device_id);
+                            ksnprintf(out_desc, max_len, "PCI Display Controller (0x%04X:0x%04X)", vendor_id, device_id);
                         }
                     }
                     return true;
@@ -137,3 +137,4 @@ bool sys_pci_has_display_adapter(char* out_desc, size_t max_len) {
     }
     return false;
 }
+

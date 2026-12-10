@@ -29,3 +29,4 @@ struct i2c_mux_gpio_platform_data {
 };
 
 #endif /* _LINUX_I2C_MUX_GPIO_H */
+

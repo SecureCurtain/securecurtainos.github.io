@@ -70,3 +70,4 @@ static const struct of_device_id omap_nand_ids[] = {
 };
 
 #endif /* _MTD_NAND_OMAP2_H */
+

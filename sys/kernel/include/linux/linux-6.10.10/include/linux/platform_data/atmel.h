@@ -17,3 +17,4 @@ static inline int at91_suspend_entering_slow_clock(void)
 #endif
 
 #endif /* __ATMEL_H__ */
+

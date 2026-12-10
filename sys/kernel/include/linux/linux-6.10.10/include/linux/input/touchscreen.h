@@ -30,3 +30,4 @@ void touchscreen_report_pos(struct input_dev *input,
 			    bool multitouch);
 
 #endif
+

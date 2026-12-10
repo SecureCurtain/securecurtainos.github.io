@@ -1,9 +1,9 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 #include "ipc.h" // Needed to route audio streams over secure handles
 
-// 🛡️ SECURITY: Standardized AUDIO MIXER IPC Command Identifiers
+// ðŸ›¡ï¸ SECURITY: Standardized AUDIO MIXER IPC Command Identifiers
 #define SOUND_CMD_STREAM_PCM     0x1701
 #define SOUND_CMD_SET_VOLUME     0x1702
 #define SOUND_CMD_MUTE           0x1703
@@ -11,7 +11,7 @@
 #define AUDIO_BUFFER_MAX_SAMPLES 256  // Enforce a tight, static layout size for active streaming chunks
 #define MAX_VOLUME_COEFFICIENT   150  // Hard constraint ceiling: allow up to 150% software amplification
 
-// 🛡️ STRUCTURED AUDIO STREAM REQUEST PACKET
+// ðŸ›¡ï¸ STRUCTURED AUDIO STREAM REQUEST PACKET
 // Encapsulates audio streams safely inside standard ipc_message_t envelopes
 typedef struct {
     uint32_t sample_rate;               // Sizing metrics validation target (e.g., 44100 Hz, 48000 Hz)
@@ -28,7 +28,7 @@ typedef struct {
 void init_sound_server(void);
 
 /**
- * 🛡️ SANDBOXED AUDIO MIXER & COERCION ENGINE
+ * ðŸ›¡ï¸ SANDBOXED AUDIO MIXER & COERCION ENGINE
  * Executes entirely within the unprivileged user-space 'sound_server.bin' process container.
  * Parses PCM audio waveforms, handles digital amplification, and applies hard-clipping clamps.
  * 

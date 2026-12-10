@@ -1,11 +1,11 @@
-/* SecureCurtain OS - 64-bit Interrupt Descriptor Table (IDT) & ISR Header
+﻿/* SecureCurtain OS - 64-bit Interrupt Descriptor Table (IDT) & ISR Header
  * Author: Jared Busby (jb7572)
  */
 
 #ifndef _SECURECURTAIN_IDT_H
 #define _SECURECURTAIN_IDT_H
 
-#include <stdint.h>
+#include "stdint.h"
 
 #define IDT_MAX_ENTRIES 256
 
@@ -43,3 +43,4 @@ typedef void (*irq_handler_t)(void *frame);
 void idt_register_handler(uint8_t vector, irq_handler_t handler);
 
 #endif /* _SECURECURTAIN_IDT_H */
+

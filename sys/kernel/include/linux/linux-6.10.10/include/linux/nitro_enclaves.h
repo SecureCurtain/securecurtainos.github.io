@@ -9,3 +9,4 @@
 #include <uapi/linux/nitro_enclaves.h>
 
 #endif /* _LINUX_NITRO_ENCLAVES_H_ */
+

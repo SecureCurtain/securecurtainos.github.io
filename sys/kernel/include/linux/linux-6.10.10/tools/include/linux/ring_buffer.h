@@ -72,3 +72,4 @@ static inline void ring_buffer_write_tail(struct perf_event_mmap_page *base,
 }
 
 #endif /* _TOOLS_LINUX_RING_BUFFER_H_ */
+

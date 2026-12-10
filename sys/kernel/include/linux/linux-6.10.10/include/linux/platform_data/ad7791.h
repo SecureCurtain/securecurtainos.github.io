@@ -16,3 +16,4 @@ struct ad7791_platform_data {
 };
 
 #endif
+

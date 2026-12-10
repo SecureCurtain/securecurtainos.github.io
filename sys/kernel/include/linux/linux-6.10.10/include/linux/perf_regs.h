@@ -48,3 +48,4 @@ static inline void perf_get_regs_user(struct perf_regs *regs_user,
 }
 #endif /* CONFIG_HAVE_PERF_REGS */
 #endif /* _LINUX_PERF_REGS_H */
+

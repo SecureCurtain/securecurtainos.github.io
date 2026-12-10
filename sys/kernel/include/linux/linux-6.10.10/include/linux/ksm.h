@@ -155,3 +155,4 @@ static inline void folio_migrate_ksm(struct folio *newfolio, struct folio *old)
 #endif /* !CONFIG_KSM */
 
 #endif /* __LINUX_KSM_H */
+

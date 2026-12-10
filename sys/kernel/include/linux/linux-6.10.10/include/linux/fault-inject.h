@@ -113,3 +113,4 @@ static inline bool __should_failslab(struct kmem_cache *s, gfp_t gfpflags)
 #endif /* CONFIG_FAILSLAB */
 
 #endif /* _LINUX_FAULT_INJECT_H */
+

@@ -1,7 +1,7 @@
 #include "uefi.h"
 #include "pmm.h"
 #include "kernel.h"
-#include <string.h>
+#include "string.h"
 
 // 🛡️ SECURITY FIXED: Expand the memory map buffer pool to hold up to 256 fragments safely.
 // Statically allocated inside the pre-boot loader binary context.
@@ -119,3 +119,4 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
 
     return EFI_SUCCESS;
 }
+

@@ -1,10 +1,10 @@
-#include "pm_core.h"
+﻿#include "pm_core.h"
 #include "pm_trig.h"
 #include "security_audit.h"
-#include <stdint.h>
-#include <stdbool.h>
-#include <string.h>
-#include <stdio.h>
+#include "stdint.h"
+#include "stdbool.h"
+#include "kstring.h"
+
 
 #define POWER_STATE_SLEEP      1  // ACPI S3 (Suspend to RAM)
 #define POWER_STATE_HYBRID     2  // ACPI S3 + Persistent Disk Image Backup
@@ -48,7 +48,7 @@ void generate_transient_storage_key(void) {
         g_hibernation_crypto.key_buffer[i] = query_hardware_entropy();
     }
     g_hibernation_crypto.is_initialized = true;
-    printf("[Kernel Security]: Transient 256-bit hibernation encryption matrix generated.\\n");
+    printk("[Kernel Security]: Transient 256-bit hibernation encryption matrix generated.\\n");
 }
 
 // Low-overhead block-scrambling matrix matching your 4KB physical memory pages
@@ -73,7 +73,7 @@ void encrypt_system_ram_image(const uint8_t* source_page, uint8_t* destination_b
 }
 
 bool commit_volatile_ram_to_vfs_swap(void) {
-    printf("[Kernel PM]: Starting encrypted serialization of system image...\\n");
+    printk("[Kernel PM]: Starting encrypted serialization of system image...\\n");
     
     uint32_t total_pages = query_total_system_pages();
     uint8_t crypto_staging_buffer[SWAP_STORAGE_BLOCK_SIZE];
@@ -90,7 +90,7 @@ bool commit_volatile_ram_to_vfs_swap(void) {
         write_block_to_vfs_swap_node(p * 8, crypto_staging_buffer); // 8 * 512-byte sectors = 4KB
     }
 
-    printf("[Kernel PM]: Encrypted memory snapshot successfully committed to VFS swap allocations.\\n");
+    printk("[Kernel PM]: Encrypted memory snapshot successfully committed to VFS swap allocations.\\n");
     return true;
 }
 
@@ -209,3 +209,4 @@ bool check_and_execute_system_resume(void) {
     restore_cpu_registers_and_resume(header.saved_cpu_context);
     return true; 
 }
+

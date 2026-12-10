@@ -14,3 +14,4 @@ int bitmap_parselist_user(const char __user *ubuf, unsigned int ulen,
 					unsigned long *dst, int nbits);
 
 #endif /* __LINUX_BITMAP_STR_H */
+

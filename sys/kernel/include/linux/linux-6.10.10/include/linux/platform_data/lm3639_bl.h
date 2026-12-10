@@ -63,3 +63,4 @@ struct lm3639_platform_data {
 	int (*pwm_get_intensity) (void);
 };
 #endif /* __LINUX_LM3639_H */
+

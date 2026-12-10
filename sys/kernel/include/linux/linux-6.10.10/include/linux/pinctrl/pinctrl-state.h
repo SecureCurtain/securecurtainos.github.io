@@ -36,3 +36,4 @@
 #define PINCTRL_STATE_SLEEP "sleep"
 
 #endif /* __LINUX_PINCTRL_PINCTRL_STATE_H */
+

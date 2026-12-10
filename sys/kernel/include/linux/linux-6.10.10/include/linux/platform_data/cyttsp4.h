@@ -60,3 +60,4 @@ struct cyttsp4_platform_data {
 };
 
 #endif /* _CYTTSP4_H_ */
+

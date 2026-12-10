@@ -1,14 +1,14 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 #include "ipc.h" // Needed to route structural states over secure handles
 
-// 🛡️ SECURITY: Standardized HARDWARE SENTINEL IPC Command Identifiers
+// ðŸ›¡ï¸ SECURITY: Standardized HARDWARE SENTINEL IPC Command Identifiers
 #define SENTINEL_CMD_AUDIT_TOPOLOGY  0x1501
 #define SENTINEL_CMD_COMMIT_BASELINE 0x1502
 #define SIGNAL_CMD_AUDIT_TOPOLOGY   0x1501
 
-// 🛡️ STRUCTURED TOPOLOGY AUDIT PACKET
+// ðŸ›¡ï¸ STRUCTURED TOPOLOGY AUDIT PACKET
 // Encapsulates current hardware signatures safely inside standard ipc_message_t envelopes
 typedef struct {
     uint32_t current_pci_device_hash;  // Combined hash sum of all discovered vendor/device IDs
@@ -24,7 +24,7 @@ typedef struct {
 void init_hardware_sentinel(void);
 
 /**
- * 🛡️ SANDBOXED HARDWARE TOPOLOGY AUDIT DAEMON
+ * ðŸ›¡ï¸ SANDBOXED HARDWARE TOPOLOGY AUDIT DAEMON
  * Executes entirely within the unprivileged user-space 'hardware_sentinel.bin' process container.
  * Safely cross-examines device hash states and handles security lockouts without touching Ring 0.
  */

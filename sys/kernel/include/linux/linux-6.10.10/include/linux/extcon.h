@@ -329,3 +329,4 @@ struct extcon_specific_cable_nb {
        unsigned long previous_value;
 };
 #endif /* __LINUX_EXTCON_H__ */
+

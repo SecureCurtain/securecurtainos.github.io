@@ -561,3 +561,4 @@ static inline int split_folio_to_order(struct folio *folio, int new_order)
 #define split_folio(f) split_folio_to_order(f, 0)
 
 #endif /* _LINUX_HUGE_MM_H */
+

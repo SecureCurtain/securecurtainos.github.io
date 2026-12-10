@@ -925,3 +925,4 @@ static inline int zynqmp_pm_set_gem_config(u32 node,
 #endif
 
 #endif /* __FIRMWARE_ZYNQMP_H__ */
+

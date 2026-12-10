@@ -1,4 +1,4 @@
-/*
+﻿/*
  * SecureCurtain OS - SATA Advanced Host Controller Interface (AHCI) Driver
  * Author: Jared Busby (jb7572)
  *
@@ -10,9 +10,9 @@
  * - DMA Read/Write using ATA READ DMA EXT (0x25) and WRITE DMA EXT (0x35)
  */
 
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
+#include "stdint.h"
+#include "stdbool.h"
+#include "stddef.h"
 
 #define SATA_SIG_ATA    0x00000101
 #define SATA_SIG_ATAPI  0xEB140101
@@ -132,3 +132,4 @@ int ahci_init(uint64_t abar_physical_base) {
 
     return 0;
 }
+

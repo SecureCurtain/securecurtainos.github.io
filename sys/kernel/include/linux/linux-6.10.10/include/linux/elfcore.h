@@ -134,3 +134,4 @@ static inline size_t elf_core_extra_data_size(struct coredump_params *cprm)
 #endif /* CONFIG_ARCH_BINFMT_ELF_EXTRA_PHDRS */
 
 #endif /* _LINUX_ELFCORE_H */
+

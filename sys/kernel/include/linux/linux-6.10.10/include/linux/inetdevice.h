@@ -303,3 +303,4 @@ static __inline__ int inet_mask_len(__be32 mask)
 
 
 #endif /* _LINUX_INETDEVICE_H */
+

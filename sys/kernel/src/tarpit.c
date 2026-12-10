@@ -1,8 +1,8 @@
-#include "tarpit.h"
+﻿#include "tarpit.h"
 #include "sys_timer.h"
 #include "security_audit.h"
 #include "kstring.h"
-#include <stdio.h>
+
 
 static TarpitControlRegistry g_tarpit_core;
 
@@ -29,7 +29,7 @@ void init_stateful_tarpit_subsystem(void) {
     g_tarpit_core.magic = TARPIT_MAGIC_TAG;
     g_tarpit_core.total_active_stalls = 0;
     g_tarpit_core.total_connections_neutralized = 0;
-    printf("[Kernel Tarpit]: 128-slot stateful TCP zero-window attacker trap online.\\n");
+    printk("[Kernel Tarpit]: 128-slot stateful TCP zero-window attacker trap online.\\n");
 }
 
 bool sys_tarpit_track_connection(uint32_t ip, uint16_t port) {
@@ -57,7 +57,7 @@ bool sys_tarpit_track_connection(uint32_t ip, uint16_t port) {
             char audit_desc[64];
             ksnprintf(audit_desc, sizeof(audit_desc), "TARPIT ENGAGED: Malicious node IP 0x%X trapped on Port %u", ip, port);
             commit_security_audit_entry(0x0003, "TARPIT_SHIELD", audit_desc);
-            printf("[Kernel Tarpit]: %s -> Entrapped in slot %d\\n", audit_desc, i);
+            printk("[Kernel Tarpit]: %s -> Entrapped in slot %d\\n", audit_desc, i);
             return true;
         }
     }
@@ -124,3 +124,4 @@ bool sys_tarpit_evaluate_and_stall_packet(const uint8_t* raw_ip_packet, uint32_t
     }
     return false;
 }
+

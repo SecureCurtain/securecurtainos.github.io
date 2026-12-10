@@ -222,3 +222,4 @@ int cpu_has_pvr(void);
 void get_pvr(struct pvr_s *pvr);
 
 #endif /* _ASM_MICROBLAZE_PVR_H */
+

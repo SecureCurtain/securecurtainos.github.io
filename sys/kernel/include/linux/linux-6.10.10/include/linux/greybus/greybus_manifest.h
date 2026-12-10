@@ -179,3 +179,4 @@ struct greybus_manifest {
 } __packed;
 
 #endif /* __GREYBUS_MANIFEST_H */
+

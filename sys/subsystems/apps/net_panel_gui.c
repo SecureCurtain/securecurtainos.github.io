@@ -1,6 +1,7 @@
+﻿#include "net_panel_gui.h"
 #include "../../kernel/include/net_config.h"
-#include <stdio.h>
-#include <string.h>
+#include "kstring.h"
+
 
 #define NET_WIN_X  140
 #define NET_WIN_Y  140
@@ -41,13 +42,13 @@ void render_network_configuration_panel(void) {
 
     char ip_buf[48], dns_buf[48], subnet_buf[48];
     if (g_dhcp_toggle_switch) {
-        snprintf(ip_buf,  sizeof(ip_buf),  "IPv4 Lease Address : 192.168.1.101 (DHCP Allocated)");
-        snprintf(dns_buf, sizeof(dns_buf), "Primary DNS Server : 1.1.1.1");
-        snprintf(subnet_buf, sizeof(subnet_buf), "Subnet Allocation  : 255.255.255.0");
+        ksnprintf(ip_buf,  sizeof(ip_buf),  "IPv4 Lease Address : 192.168.1.101 (DHCP Allocated)");
+        ksnprintf(dns_buf, sizeof(dns_buf), "Primary DNS Server : 1.1.1.1");
+        ksnprintf(subnet_buf, sizeof(subnet_buf), "Subnet Allocation  : 255.255.255.0");
     } else {
-        snprintf(ip_buf,  sizeof(ip_buf),  "IPv4 Fixed Address   : 192.168.1.42 (Static Manual)");
-        snprintf(dns_buf, sizeof(dns_buf), "Primary DNS Server : 8.8.8.8");
-        snprintf(subnet_buf, sizeof(subnet_buf), "Subnet Allocation  : 255.255.255.0");
+        ksnprintf(ip_buf,  sizeof(ip_buf),  "IPv4 Fixed Address   : 192.168.1.42 (Static Manual)");
+        ksnprintf(dns_buf, sizeof(dns_buf), "Primary DNS Server : 8.8.8.8");
+        ksnprintf(subnet_buf, sizeof(subnet_buf), "Subnet Allocation  : 255.255.255.0");
     }
 
     gfx_draw_string(NET_WIN_X + 36, details_y + 20, ip_buf, 0xCCCCCC);
@@ -69,7 +70,8 @@ void process_network_panel_mouse_clicks(uint32_t mx, uint32_t my) {
     }
     // Intercept APPLY CHANGES button execution bounds
     else if (mx >= NET_WIN_X + 20 && mx <= NET_WIN_X + 140 && my >= NET_WIN_Y + 296 && my <= NET_WIN_Y + 320) {
-        sys_set_computer_name(g_temp_host_input);
-        printf("[Network Panel]: Configuration states pushed down to microkernel registries.\\n");
+        sys_set_computer_name(0, g_temp_host_input);
+        printk("[Network Panel]: Configuration states pushed down to microkernel registries.\\n");
     }
 }
+

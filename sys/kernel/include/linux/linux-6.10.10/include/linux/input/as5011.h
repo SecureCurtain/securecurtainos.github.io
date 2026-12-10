@@ -14,3 +14,4 @@ struct as5011_platform_data {
 };
 
 #endif /* _AS5011_H */
+

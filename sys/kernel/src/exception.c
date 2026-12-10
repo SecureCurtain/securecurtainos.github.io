@@ -1,4 +1,4 @@
-#include <stdint.h>
+﻿#include "stdint.h"
 #include "thread.h"
 
 // Mock external declarations representing your system's IPC and task manager
@@ -43,3 +43,4 @@ void kernel_handle_cpu_exception(uint32_t exception_vector, uint64_t faulting_ad
     print_kernel_panic("Fatal Native Exception. System Halted.", exception_vector);
     while(1);
 }
+

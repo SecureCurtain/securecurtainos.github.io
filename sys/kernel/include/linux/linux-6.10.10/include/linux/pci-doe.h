@@ -23,3 +23,4 @@ int pci_doe(struct pci_doe_mb *doe_mb, u16 vendor, u8 type,
 	    void *response, size_t response_sz);
 
 #endif
+

@@ -1,9 +1,9 @@
-#include "ipc_gate.h"
+﻿#include "ipc_gate.h"
 #include "sandbox_watchdog.h"
 #include "sandbox.h"
 #include "pm_core.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static IpcGateControlRegistry g_ipc_gate;
 
@@ -21,9 +21,9 @@ static void ipc_crypto_transform(uint32_t pid_seed, const uint8_t* input, uint8_
 }
 
 void init_ipc_gate_subsystem(void) {
-    memset(&g_ipc_gate, 0, sizeof(IpcGateControlRegistry));
+    kmemset(&g_ipc_gate, 0, sizeof(IpcGateControlRegistry));
     g_ipc_gate.total_allocated_channels = 0;
-    printf("[Kernel IPC Gate]: Cross-sandbox transactional routing matrix operational.\\n");
+    printk("[Kernel IPC Gate]: Cross-sandbox transactional routing matrix operational.\\n");
 }
 
 int32_t open_secure_ipc_channel(uint32_t source_pid, uint32_t dest_pid) {
@@ -39,7 +39,7 @@ int32_t open_secure_ipc_channel(uint32_t source_pid, uint32_t dest_pid) {
     chan->is_locked = false;
 
     g_ipc_gate.total_allocated_channels++;
-    printf("[Kernel IPC]: Opened secure communication gate channel %d (%d -> %d)\\n", chan->channel_id, source_pid, dest_pid);
+    printk("[Kernel IPC]: Opened secure communication gate channel %d (%d -> %d)\\n", chan->channel_id, source_pid, dest_pid);
     return (int32_t)chan->channel_id;
 }
 
@@ -108,7 +108,7 @@ bool sys_ipc_receive_secure_message(uint32_t channel_id, uint32_t recipient_pid,
             ipc_crypto_transform(packet->sender_pid ^ recipient_pid, packet->encrypted_payload, out_clear_buffer, bytes_to_copy);
 
             // Flush queue states cleanly
-            memset(packet, 0, sizeof(IpcMessagePacket));
+            kmemset(packet, 0, sizeof(IpcMessagePacket));
             chan->has_message = false;
             chan->is_locked = false;
             return true;
@@ -116,3 +116,4 @@ bool sys_ipc_receive_secure_message(uint32_t channel_id, uint32_t recipient_pid,
     }
     return false; // Unauthorized receiver access query
 }
+

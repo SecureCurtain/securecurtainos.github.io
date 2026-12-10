@@ -486,3 +486,4 @@ static inline void set_kexec_sig_enforced(void) {}
 #endif /* !defined(__ASSEBMLY__) */
 
 #endif /* LINUX_KEXEC_H */
+

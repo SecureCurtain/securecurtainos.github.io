@@ -42,3 +42,4 @@ static inline unsigned long iommu_num_pages(unsigned long addr,
 }
 
 #endif
+

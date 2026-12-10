@@ -206,3 +206,4 @@ void armpmu_free_irq(int irq, int cpu);
 			  ATTR_CFG_FLD_##name##_HI)
 
 #endif /* __ARM_PMU_H__ */
+

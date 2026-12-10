@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define WIN32_SUB_MAGIC_TAG   0x57333253 // "W32S" binary tracking token
 #define MAX_WIN32_HANDLES     512
@@ -41,3 +41,4 @@ void init_user_space_win32_subsystem(void);
 void run_win32_subsystem_server_loop(void);
 uint32_t sys_win32_bridge_virtual_alloc(uint32_t client_pid, uint64_t desired_addr, uint32_t allocation_size_bytes);
 uint32_t sys_win32_translate_handle_to_fd(uint32_t client_pid, uint32_t win32_handle);
+

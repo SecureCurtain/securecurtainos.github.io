@@ -49,3 +49,4 @@ static __always_inline u64 gen_cookie_next(struct gen_cookie *gc)
 }
 
 #endif /* __LINUX_COOKIE_H */
+

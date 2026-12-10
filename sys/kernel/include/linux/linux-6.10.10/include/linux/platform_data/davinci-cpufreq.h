@@ -23,3 +23,4 @@ static inline int davinci_cpufreq_init(void) { return 0; }
 #endif
 
 #endif /* _MACH_DAVINCI_CPUFREQ_H */
+

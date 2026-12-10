@@ -13,3 +13,4 @@ void atomic_long_set(atomic_long_t *v, long i);
 #endif /* atomic_cmpxchg_relaxed */
 
 #endif /* __TOOLS_LINUX_ATOMIC_H */
+

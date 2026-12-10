@@ -1,4 +1,4 @@
-/* SecureCurtain OS - 64-bit Global Descriptor Table (GDT) Header
+﻿/* SecureCurtain OS - 64-bit Global Descriptor Table (GDT) Header
  * Author: Jared Busby (jb7572)
  * Architecture: x86_64 Long Mode
  */
@@ -6,8 +6,8 @@
 #ifndef _SECURECURTAIN_GDT_H
 #define _SECURECURTAIN_GDT_H
 
-#include <stdint.h>
-#include <stddef.h>
+#include "stdint.h"
+#include "stddef.h"
 
 #define GDT_KERNEL_CODE  0x08
 #define GDT_KERNEL_DATA  0x10
@@ -27,3 +27,4 @@ struct gdt_ptr {
 void gdt_init(void);
 
 #endif /* _SECURECURTAIN_GDT_H */
+

@@ -74,3 +74,4 @@ static inline void *gnss_get_drvdata(struct gnss_device *gdev)
 }
 
 #endif /* _LINUX_GNSS_H */
+

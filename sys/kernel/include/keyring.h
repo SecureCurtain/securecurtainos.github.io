@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define KEYRING_MAX_SLOTS   8
 #define KEYRING_KEY_SIZE    32 // 256-bit cryptographic keys
@@ -33,3 +33,4 @@ void init_hardware_keyring_vault(void);
 int32_t generate_and_seal_master_key(KeyUsageType type, uint32_t owner_pid);
 bool retrieve_sealed_key_bytes(uint32_t slot_id, uint32_t caller_pid, uint8_t* out_key_buffer);
 void lock_down_hardware_keyring(void);void sys_manually_override_master_key(const uint8_t* key_bytes);
+

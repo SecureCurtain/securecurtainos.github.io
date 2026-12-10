@@ -72,3 +72,4 @@ struct rmnet_map_v5_csum_header {
 
 #define RMNET_MAP_HEADER_TYPE_CSUM_OFFLOAD 2
 #endif /* !(_LINUX_IF_RMNET_H_) */
+

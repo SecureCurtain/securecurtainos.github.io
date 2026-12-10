@@ -16,3 +16,4 @@
 void sun4i_usb_phy_set_squelch_detect(struct phy *phy, bool enabled);
 
 #endif
+

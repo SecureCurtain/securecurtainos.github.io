@@ -95,3 +95,4 @@ static inline void unflatten_and_copy_device_tree(void) {}
 
 #endif /* __ASSEMBLY__ */
 #endif /* _LINUX_OF_FDT_H */
+

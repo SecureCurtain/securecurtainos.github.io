@@ -1808,3 +1808,4 @@ static inline unsigned long virt_to_hvpfn(void *addr)
 #define page_to_hvpfn(page)	(page_to_pfn(page) * NR_HV_HYP_PAGES_IN_PAGE)
 
 #endif /* _HYPERV_H */
+

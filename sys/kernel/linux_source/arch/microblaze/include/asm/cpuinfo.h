@@ -103,3 +103,4 @@ static inline unsigned int fcpu(struct device_node *cpu, char *n)
 }
 
 #endif /* _ASM_MICROBLAZE_CPUINFO_H */
+

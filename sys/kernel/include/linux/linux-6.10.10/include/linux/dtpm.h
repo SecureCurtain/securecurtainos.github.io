@@ -71,3 +71,4 @@ int dtpm_create_hierarchy(struct of_device_id *dtpm_match_table);
 
 void dtpm_destroy_hierarchy(void);
 #endif
+

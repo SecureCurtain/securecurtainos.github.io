@@ -125,3 +125,4 @@ static inline struct device_node *of_graph_get_remote_node(
 #endif /* CONFIG_OF */
 
 #endif /* __LINUX_OF_GRAPH_H */
+

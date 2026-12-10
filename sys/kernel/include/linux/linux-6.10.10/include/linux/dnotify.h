@@ -48,3 +48,4 @@ static inline int fcntl_dirnotify(int fd, struct file *filp, unsigned int arg)
 #endif /* __KERNEL __ */
 
 #endif /* _LINUX_DNOTIFY_H */
+

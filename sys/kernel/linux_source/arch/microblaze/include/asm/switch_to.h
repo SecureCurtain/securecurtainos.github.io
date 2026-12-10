@@ -19,3 +19,4 @@ extern struct task_struct *_switch_to(struct thread_info *prev,
 	} while (0)
 
 #endif /* _ASM_MICROBLAZE_SWITCH_TO_H */
+

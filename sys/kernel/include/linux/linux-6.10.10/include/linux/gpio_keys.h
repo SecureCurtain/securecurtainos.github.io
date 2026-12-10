@@ -60,3 +60,4 @@ struct gpio_keys_platform_data {
 };
 
 #endif
+

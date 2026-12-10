@@ -29,3 +29,4 @@ gmin_camera_platform_data(
     enum atomisp_input_format csi_format,
     enum atomisp_bayer_order csi_bayer);
 #endif
+

@@ -206,3 +206,4 @@ async_raid6_datap_recov(int src_num, size_t bytes, int faila,
 
 void async_tx_quiesce(struct dma_async_tx_descriptor **tx);
 #endif /* _ASYNC_TX_H_ */
+

@@ -51,3 +51,4 @@ ksz_tagger_data(struct dsa_switch *ds)
 }
 
 #endif /* _NET_DSA_KSZ_COMMON_H_ */
+

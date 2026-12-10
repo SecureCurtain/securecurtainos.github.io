@@ -20,3 +20,4 @@ struct cryp_platform_data {
 };
 
 #endif
+

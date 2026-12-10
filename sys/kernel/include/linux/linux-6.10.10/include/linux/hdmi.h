@@ -443,3 +443,4 @@ void hdmi_infoframe_log(const char *level, struct device *dev,
 			const union hdmi_infoframe *frame);
 
 #endif /* _DRM_HDMI_H */
+

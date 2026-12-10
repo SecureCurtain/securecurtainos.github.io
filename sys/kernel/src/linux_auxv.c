@@ -1,8 +1,10 @@
+﻿#include "stdint.h"
+static uint8_t query_true_hardware_random_byte(void) { uint32_t lo; __asm__ volatile ("rdtsc" : "=a"(lo) : : "edx"); return (uint8_t)(lo & 0xFF); }
 #include "linux_auxv.h"
 #include "swap_sanitizer.h"
 #include "sandbox.h"
-#include <stdio.h>
-#include <string.h>
+#include "kstring.h"
+
 
 uint64_t setup_linux_process_stack(uint32_t pid,
                                   uint64_t stack_top,
@@ -53,3 +55,4 @@ uint64_t setup_linux_process_stack(uint32_t pid,
     // Return the adjusted initial stack pointer ready for user-space entry
     return (sp - 512) & ~0xF;
 }
+

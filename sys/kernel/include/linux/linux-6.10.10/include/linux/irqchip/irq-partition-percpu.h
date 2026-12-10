@@ -51,3 +51,4 @@ struct irq_domain *partition_get_domain(struct partition_desc *dsc)
 #endif
 
 #endif /* __LINUX_IRQCHIP_IRQ_PARTITION_PERCPU_H */
+

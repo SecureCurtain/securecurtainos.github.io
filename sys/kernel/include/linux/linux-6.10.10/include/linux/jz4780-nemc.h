@@ -37,3 +37,4 @@ extern void jz4780_nemc_assert(struct device *dev, unsigned int bank,
 			       bool assert);
 
 #endif /* __LINUX_JZ4780_NEMC_H__ */
+

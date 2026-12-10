@@ -1,5 +1,5 @@
-#include <stdint.h>
-#include <stddef.h>
+﻿#include "stdint.h"
+#include "stddef.h"
 #include "../network/fw_ipc.h"
 
 // Reference system's compiled UI or proxy Window layout kit (user32.dll style framework)
@@ -27,3 +27,4 @@ void on_click_apply_rule_button(void) {
 void fw_config_window_paint(void) {
     ui_draw_button(50, 100, "Block Incoming Port Target");
 }
+

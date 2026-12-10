@@ -6449,3 +6449,4 @@ struct ec_params_usb_pd_mux_ack {
 
 
 #endif  /* __CROS_EC_COMMANDS_H */
+

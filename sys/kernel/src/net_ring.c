@@ -1,10 +1,10 @@
-// =========================================================================
+﻿// =========================================================================
 // PHYSICAL BUS-MASTERING NETWORK RING BUFFER DESCRIPTOR TRACKER
 // =========================================================================
 #include "net_ring.h"
 #include "security_panic.h"
 #include "kstring.h"
-#include <stdio.h>
+
 
 static NetworkHardwareRingRegistry g_net_ring;
 
@@ -30,7 +30,7 @@ void init_hardware_network_ring_buffers(void) {
     }
 
     g_net_ring.is_dma_link_active = true;
-    printf("[Kernel Net Ring]: Bare-metal Bus-Mastering network descriptor rings armed.\\n");
+    printk("[Kernel Net Ring]: Bare-metal Bus-Mastering network descriptor rings armed.\\n");
 }
 
 bool sys_net_ring_push_transmit(uint32_t client_pid, const uint8_t* linear_packet, uint32_t len) {
@@ -50,7 +50,7 @@ bool sys_net_ring_push_transmit(uint32_t client_pid, const uint8_t* linear_packe
     desc->hardware_status = 0x80;     // Flip ownership bit to 1 to notify the network card to transmit
 
     // Force immediate out-of-band update write to physical card register
-    asm volatile("outl %0, %1" : : "a"(head), "Nd")((uint16_t)0xC010 /* Base Transmit Tail Register Port */);
+    asm volatile("outl %0, %1" : : "a"(head), "Nd"((uint16_t)0xC010));
 
     g_net_ring.tx_head_idx = (g_net_ring.tx_head_idx + 1) % NET_RING_CEILING;
     return true;
@@ -152,3 +152,4 @@ int32_t sys_net_getsockopt(int32_t fd, int32_t level, int32_t optname, void* opt
     (void)fd; (void)level; (void)optname; (void)optval; (void)optlen;
     return 0;
 }
+

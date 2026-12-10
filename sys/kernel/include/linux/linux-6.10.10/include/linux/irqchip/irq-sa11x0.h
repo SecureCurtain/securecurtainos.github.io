@@ -12,3 +12,4 @@
 void __init sa11x0_init_irq_nodt(int irq_start, resource_size_t io_start);
 
 #endif
+

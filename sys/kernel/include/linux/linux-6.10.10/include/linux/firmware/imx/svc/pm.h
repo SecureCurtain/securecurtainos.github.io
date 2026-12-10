@@ -83,3 +83,4 @@ enum imx_sc_pm_func {
 #define IMX_SC_PM_PARENT_BYPS	4	/* Parent is a bypass clock. */
 
 #endif /* _SC_PM_API_H */
+

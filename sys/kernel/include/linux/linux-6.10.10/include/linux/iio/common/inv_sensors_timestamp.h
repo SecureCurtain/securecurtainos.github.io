@@ -92,3 +92,4 @@ static inline void inv_sensors_timestamp_reset(struct inv_sensors_timestamp *ts)
 }
 
 #endif
+

@@ -73,3 +73,4 @@ static inline u64 mul_u64_u64_div64(u64 a, u64 b, u64 c)
 #endif
 
 #endif /* _LINUX_MATH64_H */
+

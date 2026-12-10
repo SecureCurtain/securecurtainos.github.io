@@ -90,3 +90,4 @@ static inline void gb_pm_runtime_put_noidle(struct gb_bundle *bundle) {}
 #endif
 
 #endif /* __BUNDLE_H */
+

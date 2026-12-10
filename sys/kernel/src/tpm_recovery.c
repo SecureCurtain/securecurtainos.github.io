@@ -1,10 +1,10 @@
-#include "tpm_recovery.h"
+﻿#include "tpm_recovery.h"
 #include "keyring.h"
 #include "rbac.h"
 #include "security_panic.h"
 #include "security_audit.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static TpmRecoveryRegistry g_tpm_recovery;
 
@@ -12,7 +12,7 @@ extern void issue_hardware_bus_command(uint16_t port, uint16_t command);
 extern uint32_t query_hardware_bus_register(uint16_t port);
 
 void init_tpm_recovery_subsystem(void) {
-    memset(&g_tpm_recovery, 0, sizeof(TpmRecoveryRegistry));
+    kmemset(&g_tpm_recovery, 0, sizeof(TpmRecoveryRegistry));
     g_tpm_recovery.magic = TPM_RECOVERY_MAGIC_TAG;
     g_tpm_recovery.failed_recovery_attempts = 0;
     g_tpm_recovery.system_unlocked_via_kek = false;
@@ -22,7 +22,7 @@ void init_tpm_recovery_subsystem(void) {
 
     if (!g_tpm_recovery.is_hardware_tpm_present) {
         commit_security_audit_entry(0x0003, "TPM_SHIELD", "CRITICAL: Physical TPM device missing or damaged! Redirecting to KEK recovery.");
-        printf("[TPM Shield Error]: Motherboard crypto-hardware broken. System locked until KEK authentication.\\n");
+        printk("[TPM Shield Error]: Motherboard crypto-hardware broken. System locked until KEK authentication.\\n");
     }
 }
 
@@ -46,7 +46,7 @@ bool sys_bypass_tpm_with_recovery_kek(uint32_t calling_pid, const uint8_t* input
         return false;
     }
 
-    printf("[TPM Recovery]: Evaluating out-of-band KEK signature strings...\\n");
+    printk("[TPM Recovery]: Evaluating out-of-band KEK signature strings...\\n");
 
     // Perform a constant-time cryptographic validation loop against pre-calculated installation hash
     uint32_t mismatch_accumulator = 0;
@@ -64,11 +64,12 @@ bool sys_bypass_tpm_with_recovery_kek(uint32_t calling_pid, const uint8_t* input
         sys_manually_override_master_key(input_kek_bytes);
 
         commit_security_audit_entry(0x0002, "TPM_RECOVERY", "Emergency bypass completed successfully. Whole-Drive volume unlocked via master KEK.");
-        printf("[TPM Recovery]: Volume validation unlocked successfully! System restored via backup KEK.\\n");
+        printk("[TPM Recovery]: Volume validation unlocked successfully! System restored via backup KEK.\\n");
         return true;
     }
 
     g_tpm_recovery.failed_recovery_attempts++;
-    printf("[TPM Recovery Warning]: Invalid KEK input signature bytes. Attempt %d of 3 registered.\\n", g_tpm_recovery.failed_recovery_attempts);
+    printk("[TPM Recovery Warning]: Invalid KEK input signature bytes. Attempt %d of 3 registered.\\n", g_tpm_recovery.failed_recovery_attempts);
     return false;
 }
+

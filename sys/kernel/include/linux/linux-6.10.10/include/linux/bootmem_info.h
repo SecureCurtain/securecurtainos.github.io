@@ -66,3 +66,4 @@ static inline void free_bootmem_page(struct page *page)
 #endif
 
 #endif /* __LINUX_BOOTMEM_INFO_H */
+

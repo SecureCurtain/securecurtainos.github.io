@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define MAX_TIMEOUT_LIMIT_MS  300000 // 5-minute absolute inactivity timeout limit
 

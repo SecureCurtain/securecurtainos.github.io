@@ -1,6 +1,7 @@
+﻿#include "hw_agent.h"
 #pragma once
-#include <stdint.h>
-#include <stdbool.h>
+#include "stdint.h"
+#include "stdbool.h"
 
 #define HW_GATE_MAGIC_TAG    0x48574754 // "HWGT" binary tracking token
 
@@ -29,4 +30,5 @@ bool sys_execute_bare_metal_baseline_check(void);
 const HardwareValidationReport* sys_get_hardware_gate_report(void);
 
 struct HardwareManifest;
-void sys_hardware_gate_override_discovered_bounds(const struct HardwareManifest* m);
+void sys_hardware_gate_override_discovered_bounds(const HardwareManifest* m);
+

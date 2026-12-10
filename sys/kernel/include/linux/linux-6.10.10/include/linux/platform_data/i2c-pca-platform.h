@@ -8,3 +8,4 @@ struct i2c_pca9564_pf_platform_data {
 };
 
 #endif /* I2C_PCA9564_PLATFORM_H */
+

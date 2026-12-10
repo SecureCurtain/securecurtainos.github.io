@@ -2172,3 +2172,4 @@ struct gb_log_send_log_request {
 
 #endif /* __GREYBUS_PROTOCOLS_H */
 
+

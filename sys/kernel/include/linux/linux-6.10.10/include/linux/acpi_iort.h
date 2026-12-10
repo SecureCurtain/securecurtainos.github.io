@@ -68,3 +68,4 @@ static inline phys_addr_t acpi_iort_dma_get_max_cpu_address(void)
 #endif
 
 #endif /* __ACPI_IORT_H__ */
+

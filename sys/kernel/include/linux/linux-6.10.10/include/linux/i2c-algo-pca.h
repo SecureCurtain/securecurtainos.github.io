@@ -85,3 +85,4 @@ int i2c_pca_add_bus(struct i2c_adapter *);
 int i2c_pca_add_numbered_bus(struct i2c_adapter *);
 
 #endif /* _LINUX_I2C_ALGO_PCA_H */
+

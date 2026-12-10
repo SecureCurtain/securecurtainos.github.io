@@ -344,3 +344,4 @@ extern int ipmi_get_smi_info(int if_num, struct ipmi_smi_info *data);
 unsigned char ipmb_checksum(unsigned char *data, int size);
 
 #endif /* __LINUX_IPMI_H */
+

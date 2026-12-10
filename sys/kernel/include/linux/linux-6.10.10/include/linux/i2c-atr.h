@@ -114,3 +114,4 @@ void i2c_atr_set_driver_data(struct i2c_atr *atr, void *data);
 void *i2c_atr_get_driver_data(struct i2c_atr *atr);
 
 #endif /* _LINUX_I2C_ATR_H */
+

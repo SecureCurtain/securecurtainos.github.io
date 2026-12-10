@@ -32,3 +32,4 @@ static inline size_t crush_work_size(const struct crush_map *map,
 void crush_init_workspace(const struct crush_map *map, void *v);
 
 #endif
+

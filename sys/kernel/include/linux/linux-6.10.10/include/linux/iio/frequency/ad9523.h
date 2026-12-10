@@ -192,3 +192,4 @@ struct ad9523_platform_data {
 };
 
 #endif /* IIO_FREQUENCY_AD9523_H_ */
+

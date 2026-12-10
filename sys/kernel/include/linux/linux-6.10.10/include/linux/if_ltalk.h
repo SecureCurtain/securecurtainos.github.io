@@ -6,3 +6,4 @@
 
 extern struct net_device *alloc_ltalkdev(int sizeof_priv);
 #endif
+

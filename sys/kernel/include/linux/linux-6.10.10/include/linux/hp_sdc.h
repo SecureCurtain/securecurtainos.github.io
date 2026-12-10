@@ -299,3 +299,4 @@ typedef struct {
 } hp_i8042_sdc;
 
 #endif /* _LINUX_HP_SDC_H */
+

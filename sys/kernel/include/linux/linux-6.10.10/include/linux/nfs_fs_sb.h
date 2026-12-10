@@ -297,3 +297,4 @@ struct nfs_server {
 #define NFS_CAP_FS_LOCATIONS	(1U << 30)
 #define NFS_CAP_MOVEABLE	(1U << 31)
 #endif
+

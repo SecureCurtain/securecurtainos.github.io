@@ -64,3 +64,4 @@ static inline bool dev_is_mac_header_xmit(const struct net_device *dev)
 }
 
 #endif	/* _LINUX_IF_ARP_H */
+

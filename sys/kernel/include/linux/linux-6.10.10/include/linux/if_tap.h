@@ -83,3 +83,4 @@ int tap_create_cdev(struct cdev *tap_cdev, dev_t *tap_major,
 void tap_destroy_cdev(dev_t major, struct cdev *tap_cdev);
 
 #endif /*_LINUX_IF_TAP_H_*/
+

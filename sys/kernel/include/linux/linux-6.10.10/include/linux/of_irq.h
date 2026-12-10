@@ -124,3 +124,4 @@ static inline unsigned int irq_of_parse_and_map(struct device_node *dev,
 #endif /* !CONFIG_OF */
 
 #endif /* __OF_IRQ_H */
+

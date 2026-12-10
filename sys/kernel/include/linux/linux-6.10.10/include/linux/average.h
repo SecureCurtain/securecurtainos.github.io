@@ -69,3 +69,4 @@
 	}
 
 #endif /* _LINUX_AVERAGE_H */
+

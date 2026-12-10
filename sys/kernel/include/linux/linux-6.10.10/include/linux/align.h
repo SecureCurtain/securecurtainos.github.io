@@ -13,3 +13,4 @@
 #define IS_ALIGNED(x, a)		(((x) & ((typeof(x))(a) - 1)) == 0)
 
 #endif	/* _LINUX_ALIGN_H */
+

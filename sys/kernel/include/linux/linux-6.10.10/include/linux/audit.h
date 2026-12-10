@@ -719,3 +719,4 @@ static inline bool audit_loginuid_set(struct task_struct *tsk)
 }
 
 #endif
+

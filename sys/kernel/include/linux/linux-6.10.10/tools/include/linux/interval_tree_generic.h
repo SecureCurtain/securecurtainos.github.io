@@ -185,3 +185,4 @@ ITPREFIX ## _iter_next(ITSTRUCT *node, ITTYPE start, ITTYPE last)	      \
 			return node;					      \
 	}								      \
 }
+

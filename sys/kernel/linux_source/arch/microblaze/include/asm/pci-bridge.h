@@ -47,3 +47,4 @@ static inline int isa_vaddr_is_ioport(void __iomem *address)
 
 #endif	/* __KERNEL__ */
 #endif	/* _ASM_MICROBLAZE_PCI_BRIDGE_H */
+

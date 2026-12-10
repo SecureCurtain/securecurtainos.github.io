@@ -887,3 +887,4 @@ bool fb_modesetting_disabled(const char *drvname);
 	fb_WARN_ONCE(fb_info, (x), "%s", "fb_WARN_ON_ONCE(" __stringify(x) ")")
 
 #endif /* _LINUX_FB_H */
+

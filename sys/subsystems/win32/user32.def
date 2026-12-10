@@ -3,3 +3,4 @@ EXPORTS
     CreateWindowExW
     GetMessageW
     DispatchMessageW
+

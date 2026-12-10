@@ -633,3 +633,4 @@ struct counter_array {
 }
 
 #endif /* _COUNTER_H_ */
+

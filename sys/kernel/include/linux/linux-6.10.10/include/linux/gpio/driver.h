@@ -894,3 +894,4 @@ static inline struct fwnode_handle *gpiochip_node_get_first(struct device *dev)
 }
 
 #endif /* __LINUX_GPIO_DRIVER_H */
+

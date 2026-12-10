@@ -122,3 +122,4 @@ struct	ishtp_fw_client *ishtp_fw_cl_get_client(struct ishtp_device *dev,
 int ishtp_get_fw_client_id(struct ishtp_fw_client *fw_client);
 int ish_hw_reset(struct ishtp_device *dev);
 #endif /* _INTEL_ISH_CLIENT_IF_H_ */
+

@@ -1,0 +1,4 @@
+# SecureCurtain OS - Linux Kernel Source Reference
+# Official repository paths:
+#   https://www.kernel.org/pub/linux/kernel/v7.x/linux-7.2.3.tar.gz
+#   https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.10.10.tar.xz

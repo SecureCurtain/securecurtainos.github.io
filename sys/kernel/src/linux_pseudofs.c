@@ -1,3 +1,5 @@
+﻿#include "stdint.h"
+static uint8_t query_true_hardware_random_byte(void) { uint32_t lo; __asm__ volatile ("rdtsc" : "=a"(lo) : : "edx"); return (uint8_t)(lo & 0xFF); }
 // =========================================================================
 // LINUX SYNTHETIC PSEUDO-FS & NATIVE DESKTOP RUNTIME EMULATION SUBSYSTEM
 // =========================================================================
@@ -6,9 +8,8 @@
 #include "swap_sanitizer.h"
 #include "core_allocator.h"
 #include "security_audit.h"
-#include <stdio.h>
-#include <string.h>
-#include <stdlib.h>
+#include "kstring.h"
+
 
 #define PSEUDO_FD_BASE 0x70000000
 #define MAX_PSEUDO_HANDLES 64
@@ -65,16 +66,16 @@ typedef struct {
 static PseudoHandle g_pseudo_handles[MAX_PSEUDO_HANDLES];
 
 void init_linux_pseudofs(void) {
-    memset(g_pseudo_handles, 0, sizeof(g_pseudo_handles));
-    printf("[Kernel Subsystem]: Linux synthetic pseudofs (/dev, /proc, /sys, SecureCurtain Native Desktop emulation) mounted.\\n");
+    kmemset(g_pseudo_handles, 0, sizeof(g_pseudo_handles));
+    printk("[Kernel Subsystem]: Linux synthetic pseudofs (/dev, /proc, /sys, SecureCurtain Native Desktop emulation) mounted.\\n");
 }
 
 bool is_linux_pseudofs_path(const char* path) {
     if (!path) return false;
-    if (strncmp(path, "/dev/", 5) == 0) return true;
-    if (strncmp(path, "/proc/", 6) == 0) return true;
-    if (strncmp(path, "/sys/", 5) == 0) return true;
-    if (strncmp(path, "/run/systemd", 12) == 0) return true;
+    if (kstrncmp(path, "/dev/", 5) == 0) return true;
+    if (kstrncmp(path, "/proc/", 6) == 0) return true;
+    if (kstrncmp(path, "/sys/", 5) == 0) return true;
+    if (kstrncmp(path, "/run/systemd", 12) == 0) return true;
     if (strstr(path, "baloo") != NULL) return true;
     if (strstr(path, "drkonqi") != NULL) return true;
     return false;
@@ -86,20 +87,20 @@ int32_t linux_pseudofs_open(const char* path, const char* mode) {
     PseudoFileType type = (PseudoFileType)0;
 
     // --- Device Nodes (/dev) ---
-    if (strcmp(path, "/dev/null") == 0)                     type = PSEUDO_TYPE_DEV_NULL;
-    else if (strcmp(path, "/dev/zero") == 0)                type = PSEUDO_TYPE_DEV_ZERO;
-    else if (strcmp(path, "/dev/urandom") == 0 ||
-             strcmp(path, "/dev/random") == 0)              type = PSEUDO_TYPE_DEV_URANDOM;
-    else if (strcmp(path, "/dev/tty") == 0)                 type = PSEUDO_TYPE_DEV_TTY;
+    if (kstrcmp(path, "/dev/null") == 0)                     type = PSEUDO_TYPE_DEV_NULL;
+    else if (kstrcmp(path, "/dev/zero") == 0)                type = PSEUDO_TYPE_DEV_ZERO;
+    else if (kstrcmp(path, "/dev/urandom") == 0 ||
+             kstrcmp(path, "/dev/random") == 0)              type = PSEUDO_TYPE_DEV_URANDOM;
+    else if (kstrcmp(path, "/dev/tty") == 0)                 type = PSEUDO_TYPE_DEV_TTY;
     else if (strstr(path, "/dev/snd/control") != NULL)      type = PSEUDO_TYPE_DEV_SND_CONTROL;
     else if (strstr(path, "/dev/snd/pcm") != NULL)          type = PSEUDO_TYPE_DEV_SND_PCM;
 
     // --- Linux Kernel Telemetry (/proc) ---
-    else if (strcmp(path, "/proc/version") == 0)            type = PSEUDO_TYPE_PROC_VERSION;
-    else if (strcmp(path, "/proc/cpuinfo") == 0)            type = PSEUDO_TYPE_PROC_CPUINFO;
-    else if (strcmp(path, "/proc/meminfo") == 0)            type = PSEUDO_TYPE_PROC_MEMINFO;
-    else if (strcmp(path, "/proc/stat") == 0)               type = PSEUDO_TYPE_PROC_STAT;
-    else if (strcmp(path, "/proc/uptime") == 0)             type = PSEUDO_TYPE_PROC_UPTIME;
+    else if (kstrcmp(path, "/proc/version") == 0)            type = PSEUDO_TYPE_PROC_VERSION;
+    else if (kstrcmp(path, "/proc/cpuinfo") == 0)            type = PSEUDO_TYPE_PROC_CPUINFO;
+    else if (kstrcmp(path, "/proc/meminfo") == 0)            type = PSEUDO_TYPE_PROC_MEMINFO;
+    else if (kstrcmp(path, "/proc/stat") == 0)               type = PSEUDO_TYPE_PROC_STAT;
+    else if (kstrcmp(path, "/proc/uptime") == 0)             type = PSEUDO_TYPE_PROC_UPTIME;
     else if (strstr(path, "/proc/sys/kernel/core_pattern")) type = PSEUDO_TYPE_PROC_CORE_PATTERN;
     else if (strstr(path, "/status") != NULL)               type = PSEUDO_TYPE_PROC_SELF_STATUS;
     else if (strstr(path, "/maps") != NULL)                 type = PSEUDO_TYPE_PROC_SELF_MAPS;
@@ -157,11 +158,11 @@ int32_t linux_pseudofs_open(const char* path, const char* mode) {
 
 static int32_t stream_string_to_buffer(PseudoHandle* h, const char* str, uint8_t* buffer, uint32_t len) {
     if (!str || !buffer || len == 0) return 0;
-    uint32_t total = (uint32_t)strlen(str);
+    uint32_t total = (uint32_t)kstrlen(str);
     if (h->cursor >= total) return 0; // EOF
     uint32_t avail = total - h->cursor;
     uint32_t copy_bytes = (len < avail) ? len : avail;
-    memcpy(buffer, str + h->cursor, copy_bytes);
+    kmemcpy(buffer, str + h->cursor, copy_bytes);
     h->cursor += copy_bytes;
     return (int32_t)copy_bytes;
 }
@@ -181,7 +182,7 @@ int32_t linux_pseudofs_read(int32_t fd, uint8_t* buffer, uint32_t len) {
             return 0; // EOF / Null Audio Sink
 
         case PSEUDO_TYPE_DEV_ZERO:
-            memset(buffer, 0, len);
+            kmemset(buffer, 0, len);
             return (int32_t)len;
 
         case PSEUDO_TYPE_DEV_URANDOM:
@@ -195,7 +196,7 @@ int32_t linux_pseudofs_read(int32_t fd, uint8_t* buffer, uint32_t len) {
 
         case PSEUDO_TYPE_PROC_CPUINFO: {
             char cpu_buf[512];
-            snprintf(cpu_buf, sizeof(cpu_buf),
+            ksnprintf(cpu_buf, sizeof(cpu_buf),
                      "processor\\t: 0\\nvendor_id\\t: AuthenticAMD\\n"
                      "cpu family\\t: 26\\nmodel name\\t: AMD Ryzen 9 9950X 16-Core / 32-Thread Processor\\n"
                      "cpu MHz\\t\\t: 4300.000\\ncache size\\t: 65536 KB\\nflags\\t\\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl nonstop_tsc cpuid extd_apicid aperfmperf rapl pni pclmulqdq monitor ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy svm extapic cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext perfctr_core perfctr_nb bpext perfctr_llc mwaitx cpb cat_l3 cdp_l3 hw_pstate ssbd mba ibrs ibpb stibp vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid rdt_a avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves\\n\\n");
@@ -206,7 +207,7 @@ int32_t linux_pseudofs_read(int32_t fd, uint8_t* buffer, uint32_t len) {
             extern uint64_t sys_query_bare_metal_free_page_frames(void);
             uint64_t free_ram_kb = (sys_query_bare_metal_free_page_frames() * 4096) / 1024;
             char mem_buf[256];
-            snprintf(mem_buf, sizeof(mem_buf),
+            ksnprintf(mem_buf, sizeof(mem_buf),
                      "MemTotal:       67108864 kB\\nMemFree:        %llu kB\\nMemAvailable:   %llu kB\\nBuffers:          524288 kB\\nCached:          8388608 kB\\nSwapTotal:      16777216 kB\\nSwapFree:       16777216 kB\\n",
                      free_ram_kb > 0 ? free_ram_kb : 50331648ULL,
                      free_ram_kb > 0 ? free_ram_kb : 58720256ULL);
@@ -217,7 +218,7 @@ int32_t linux_pseudofs_read(int32_t fd, uint8_t* buffer, uint32_t len) {
             extern uint32_t sys_query_active_ryzen_core_load_weight(void);
             uint32_t live_cpu = sys_query_active_ryzen_core_load_weight();
             char stat_buf[256];
-            snprintf(stat_buf, sizeof(stat_buf),
+            ksnprintf(stat_buf, sizeof(stat_buf),
                      "cpu  %u 0 0 %u 0 0 0 0 0 0\\nintr 1024 0 0 0\\nctxt 2048\\nbtime 1776540000\\nprocesses 64\\nprocs_running 1\\nprocs_blocked 0\\n",
                      live_cpu * 100, (100 - live_cpu) * 100);
             return stream_string_to_buffer(h, stat_buf, buffer, len);
@@ -286,7 +287,7 @@ void linux_pseudofs_close(int32_t fd) {
 int32_t linux_pseudofs_stat(const char* path, void* statbuf) {
     if (!statbuf) return -1;
     LinuxStat* st = (LinuxStat*)statbuf;
-    memset(st, 0, sizeof(LinuxStat));
+    kmemset(st, 0, sizeof(LinuxStat));
     st->st_dev = 1;
     st->st_ino = 100;
     st->st_nlink = 1;
@@ -303,11 +304,12 @@ int32_t linux_pseudofs_stat(const char* path, void* statbuf) {
 
 // Power Action Bridges
 void sys_desktop_power_shutdown(void) {
-    printf("[Kernel Power Gate]: SecureCurtain Desktop initiated ACPI S5 Soft-Off.\\n");
+    printk("[Kernel Power Gate]: SecureCurtain Desktop initiated ACPI S5 Soft-Off.\\n");
     commit_security_audit_entry(0x0001, "KDE_POWER_SHUTDOWN", "ACPI S5 Soft-Off requested by user session.");
 }
 
 void sys_desktop_power_reboot(void) {
-    printf("[Kernel Power Gate]: SecureCurtain Desktop initiated ACPI Reset.\\n");
+    printk("[Kernel Power Gate]: SecureCurtain Desktop initiated ACPI Reset.\\n");
     commit_security_audit_entry(0x0001, "KDE_POWER_REBOOT", "ACPI Reset requested by user session.");
 }
+

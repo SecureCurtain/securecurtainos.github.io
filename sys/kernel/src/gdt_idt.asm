@@ -1,3 +1,4 @@
+section .text
 bits 64
 global flush_gdt
 global load_idt
@@ -7,7 +8,7 @@ global page_fault_asm_stub
 extern core_page_fault_handler_c
 
 ; ------------------------------------------------------------------------------
-; 🛡️ SECURE GDT FLUSH & Privileged Segment Synchronization
+; ðŸ›¡ï¸ SECURE GDT FLUSH & Privileged Segment Synchronization
 ; ------------------------------------------------------------------------------
 flush_gdt:
     lgdt [rdi]        ; Load the GDT descriptor layout passed from C
@@ -35,7 +36,7 @@ flush_gdt:
     ret
 
 ; ------------------------------------------------------------------------------
-; 🛡️ SECURE TASK REGISTER BINDING
+; ðŸ›¡ï¸ SECURE TASK REGISTER BINDING
 ; ------------------------------------------------------------------------------
 load_tss:
     ; RDI contains the TSS GDT byte offset selector (0x28 passed from gdt_idt.c)
@@ -43,7 +44,7 @@ load_tss:
     ret
 
 ; ------------------------------------------------------------------------------
-; 🛡️ SECURE INTERRUPT DESCRIPTOR BINDING
+; ðŸ›¡ï¸ SECURE INTERRUPT DESCRIPTOR BINDING
 ; ------------------------------------------------------------------------------
 load_idt:
     lidt [rdi]        ; Load the IDT descriptor layout passed from C
@@ -51,7 +52,7 @@ load_idt:
     ret
 
 ; ------------------------------------------------------------------------------
-; 🛡️ HARDENED EXCEPTION HANDLING INTERCEPTOR (Exception Vector 14)
+; ðŸ›¡ï¸ HARDENED EXCEPTION HANDLING INTERCEPTOR (Exception Vector 14)
 ; ------------------------------------------------------------------------------
 page_fault_asm_stub:
     ; 1. PRESERVE INTEL VOLATILE CONTEXT IMMEDIATELY
@@ -101,3 +102,4 @@ page_fault_asm_stub:
     add rsp, 8        ; Securely drop the 8-byte error code allocation from stack frame
 
     iretq             ; Safely restore privilege rings back to execution target
+

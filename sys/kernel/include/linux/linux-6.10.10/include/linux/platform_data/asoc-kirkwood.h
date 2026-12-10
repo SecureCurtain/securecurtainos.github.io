@@ -6,3 +6,4 @@ struct kirkwood_asoc_platform_data {
 	int burst;
 };
 #endif
+

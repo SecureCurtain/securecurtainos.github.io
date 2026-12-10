@@ -41,3 +41,4 @@ static inline bool hypervisor_isolated_pci_functions(void)
 }
 
 #endif /* __LINUX_HYPEVISOR_H */
+

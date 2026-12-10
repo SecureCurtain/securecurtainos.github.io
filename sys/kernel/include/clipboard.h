@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define CLIPBOARD_HISTORY_LIMIT  5
 #define CLIPBOARD_MAX_DATA_SIZE  256

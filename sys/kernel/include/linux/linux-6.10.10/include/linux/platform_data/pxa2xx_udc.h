@@ -32,3 +32,4 @@ extern void pxa27x_clear_otgph(void);
 #endif
 
 #endif
+

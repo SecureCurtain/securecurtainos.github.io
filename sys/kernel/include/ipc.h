@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 
 #define IPC_MAX_PAYLOAD_SIZE 256
 #define IPC_SUCCESS           0
@@ -9,7 +9,7 @@
 #define IPC_ERR_BUFFER_EMPTY -3
 #define IPC_ERR_ACCESS_DENIED -4
 
-// 🛡️ SECURITY: Structured packet frame instead of raw bytes
+// ðŸ›¡ï¸ SECURITY: Structured packet frame instead of raw bytes
 typedef struct {
     uint32_t sender_pid;                  // Filled by the kernel, never trusted from user-space
     uint32_t message_type;               // Identifies the command (e.g., VFS_OPEN, NT_CREATE)

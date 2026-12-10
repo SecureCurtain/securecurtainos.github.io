@@ -1846,3 +1846,4 @@ static inline int jbd2_handle_buffer_credits(handle_t *handle)
 #define EFSCORRUPTED	EUCLEAN		/* Filesystem is corrupted */
 
 #endif	/* _LINUX_JBD2_H */
+

@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 typedef uint32_t sys_mutex_t;
 typedef uint32_t sys_sem_t;
@@ -25,3 +25,4 @@ uint32_t sys_arch_mbox_fetch(sys_mbox_t* mbox, void** msg, uint32_t timeout);
 uint32_t sys_mutex_new(sys_mutex_t* mutex);
 void sys_mutex_lock(sys_mutex_t* mutex);
 void sys_mutex_unlock(sys_mutex_t* mutex);
+

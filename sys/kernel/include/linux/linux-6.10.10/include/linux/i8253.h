@@ -28,3 +28,4 @@ extern void clockevent_i8253_init(bool oneshot);
 extern void setup_pit_timer(void);
 
 #endif /* __LINUX_I8253_H */
+

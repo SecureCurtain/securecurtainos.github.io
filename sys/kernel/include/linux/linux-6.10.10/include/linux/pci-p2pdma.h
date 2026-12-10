@@ -105,3 +105,4 @@ static inline struct pci_dev *pci_p2pmem_find(struct device *client)
 }
 
 #endif /* _LINUX_PCI_P2P_H */
+

@@ -18,3 +18,4 @@ int prcmu_copy_gic_settings(void);
 void ux500_pm_init(u32 phy_base, u32 size);
 
 #endif /* ARM_UX500_PM_H */
+

@@ -1,9 +1,9 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 #include "ipc.h" // Needed to route file browser states over secure handles
 
-// 🛡️ SECURITY: Standardized FILE MANAGER IPC Command Identifiers
+// ðŸ›¡ï¸ SECURITY: Standardized FILE MANAGER IPC Command Identifiers
 #define FM_CMD_LIST_DIRECTORY    0x1401
 #define FM_CMD_GET_FILE_ATTR     0x1402
 
@@ -17,7 +17,7 @@ typedef struct {
     size_t   file_size;                  // Total file size in bytes
 } __attribute__((packed)) fm_directory_entry_t;
 
-// 🛡️ STRUCTURED DIRECTORY LIST REQUEST PACKET
+// ðŸ›¡ï¸ STRUCTURED DIRECTORY LIST REQUEST PACKET
 // Encapsulates directory queries safely inside standard ipc_message_t envelopes
 typedef struct {
     char     target_path[256];           // Absolute directory path to browse (e.g., /home/aaa/documents)
@@ -32,7 +32,7 @@ typedef struct {
 void init_file_manager_server(void);
 
 /**
- * 🛡️ SANDBOXED FILE BROWSER SERVER MODULE
+ * ðŸ›¡ï¸ SANDBOXED FILE BROWSER SERVER MODULE
  * Executes entirely within the unprivileged user-space 'file_manager_server.bin' 
  * process container. It safely tokenizes paths, parses folder listings, and handles
  * directory layout queries without touching supervisor memory.

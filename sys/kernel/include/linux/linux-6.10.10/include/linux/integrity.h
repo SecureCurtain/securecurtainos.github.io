@@ -63,3 +63,4 @@ integrity_inode_attrs_changed(const struct integrity_inode_attributes *attrs,
 
 
 #endif /* _LINUX_INTEGRITY_H */
+

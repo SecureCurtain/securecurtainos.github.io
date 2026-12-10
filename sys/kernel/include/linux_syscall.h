@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define LINUX_SYSCALL_MAGIC_TAG  0x4C535953 // "LSYS" binary tracking tag
 
@@ -66,6 +66,7 @@
 #define LINUX_SYS_EXIT_GROUP       231
 #define LINUX_SYS_EPOLL_WAIT       232
 #define LINUX_SYS_EPOLL_CTL        233
+#define LINUX_SYS_OPENAT           257
 #define LINUX_SYS_NEWFSTATAT       262
 #define LINUX_SYS_SET_ROBUST_LIST  273
 #define LINUX_SYS_PIPE2            293

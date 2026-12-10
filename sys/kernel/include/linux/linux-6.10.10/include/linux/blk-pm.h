@@ -21,3 +21,4 @@ static inline void blk_pm_runtime_init(struct request_queue *q,
 #endif
 
 #endif /* _BLK_PM_H_ */
+

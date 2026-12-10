@@ -41,3 +41,4 @@ void arch_sync_dma_for_cpu(phys_addr_t paddr, size_t size,
 {
 	__dma_sync(paddr, size, dir);
 }
+

@@ -154,3 +154,4 @@ void k3_udma_glue_rx_cppi5_to_dma_addr(struct k3_udma_glue_rx_channel *rx_chn,
 				       dma_addr_t *addr);
 
 #endif /* K3_UDMA_GLUE_H_ */
+

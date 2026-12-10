@@ -20,3 +20,4 @@ struct mv_xor_platform_data {
 };
 
 #endif
+

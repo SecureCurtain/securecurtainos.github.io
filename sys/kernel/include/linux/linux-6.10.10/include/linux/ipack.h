@@ -284,3 +284,4 @@ static inline void ipack_put_carrier(struct ipack_device *dev)
 {
 	module_put(dev->bus->owner);
 }
+

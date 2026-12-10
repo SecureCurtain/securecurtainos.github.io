@@ -33,3 +33,4 @@ extern void ks0108_page(unsigned char page);
 extern unsigned char ks0108_isinited(void);
 
 #endif /* _KS0108_H_ */
+

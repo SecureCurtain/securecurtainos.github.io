@@ -46,3 +46,4 @@ static inline void __init reserve_crashkernel_generic(char *cmdline,
 {}
 #endif
 #endif /* LINUX_CRASH_RESERVE_H */
+

@@ -19,3 +19,4 @@ static inline int viot_iommu_configure(struct device *dev)
 #endif
 
 #endif /* __ACPI_VIOT_H__ */
+

@@ -1,6 +1,6 @@
-#include "input_router.h"
+﻿#include "input_router.h"
 #include "ipc.h"
-#include <string.h>
+#include "kstring.h"
 
 // Forward declaration
 void run_input_router_event_loop(ipc_handle_t kernel_hw_channel);
@@ -15,7 +15,7 @@ static int  local_translate_mouse_byte(uint8_t raw_byte, input_packet_t* out_pac
 #define SUBSYSTEM_POSIX  1
 #define SUBSYSTEM_WIN32  2
 
-// 🛡️ SECURITY FIXED: Tracking maps are maintained entirely via safe Capability Handles (integers)
+// ðŸ›¡ï¸ SECURITY FIXED: Tracking maps are maintained entirely via safe Capability Handles (integers)
 typedef struct {
     uint32_t     pid_owner;         // Kernel-verified process identifier
     uint8_t      subsystem_profile; // SUBSYSTEM_POSIX or SUBSYSTEM_WIN32
@@ -37,7 +37,7 @@ static size_t                g_ui_surfaces_count = 0;
 
 extern void print_string(const char* str, int row);
 
-// 🛡️ SECURITY CONSTANTS: Explicitly define hardware input translation constraints
+// ðŸ›¡ï¸ SECURITY CONSTANTS: Explicitly define hardware input translation constraints
 #define SCANCODE_TABLE_SIZE  128
 #define MOUSE_PACKET_SIZE    3    // Standard PS/2 3-byte hardware data packet
 
@@ -53,7 +53,7 @@ static int32_t g_mouse_current_y = 384;
 static uint8_t  g_mouse_packet_buffer[MOUSE_PACKET_SIZE];
 static uint8_t  g_mouse_packet_index = 0;
 
-// 🛡️ HARDENED SCANCODE TRANSLATION SHEET
+// ðŸ›¡ï¸ HARDENED SCANCODE TRANSLATION SHEET
 // Statically maps raw motherboard bus scancodes directly to standardized UI keycodes.
 // Unassigned indexes default safely to zero to prevent ambient out-of-bounds pointer writes.
 static const uint32_t g_secure_scancode_map[SCANCODE_TABLE_SIZE] = {
@@ -65,7 +65,7 @@ static const uint32_t g_secure_scancode_map[SCANCODE_TABLE_SIZE] = {
 };
 
 /**
- * 🛡️ SANDBOXED KEYBOARD SCANCODE TRANSLATOR
+ * ðŸ›¡ï¸ SANDBOXED KEYBOARD SCANCODE TRANSLATOR
  * Processes a raw hardware scancode byte inside Ring 3 boundaries.
  */
 static void local_translate_keyboard_byte(uint8_t scancode, input_packet_t* out_packet) {
@@ -89,7 +89,7 @@ static void local_translate_keyboard_byte(uint8_t scancode, input_packet_t* out_
 }
 
 /**
- * 🛡️ BOUNDS-SAFE MOUSE PACKET DECODER
+ * ðŸ›¡ï¸ BOUNDS-SAFE MOUSE PACKET DECODER
  * Processes raw asynchronous bytes from the mouse hardware stream.
  * Once a full 3-byte packet is constructed, it translates deltas and applies strict resolution clipping.
  */
@@ -123,7 +123,7 @@ static int local_translate_mouse_byte(uint8_t raw_byte, input_packet_t* out_pack
     // PS/2 mouse Y axis points upwards, invert to align with modern screen coordinates
     g_mouse_current_y -= delta_y;
 
-    // 4. 🛡️ CRITICAL COORDINATE CANVAS CLIPPING: Defeat memory probing loop attacks
+    // 4. ðŸ›¡ï¸ CRITICAL COORDINATE CANVAS CLIPPING: Defeat memory probing loop attacks
     // Attackers pass extreme deltas to trick focus code into executing math outside screen boundaries.
     if (g_mouse_current_x < 0) g_mouse_current_x = 0;
     if (g_mouse_current_x >= g_router_screen_width) g_mouse_current_x = g_router_screen_width - 1;
@@ -141,20 +141,20 @@ static int local_translate_mouse_byte(uint8_t raw_byte, input_packet_t* out_pack
 
 void init_input_router(void) {
     // This now executes inside the unprivileged user-space initialization segment of input_router.bin
-    memset(g_subsystem_targets, 0, sizeof(g_subsystem_targets));
-    memset(g_ui_surfaces, 0, sizeof(g_ui_surfaces));
+    kmemset(g_subsystem_targets, 0, sizeof(g_subsystem_targets));
+    kmemset(g_ui_surfaces, 0, sizeof(g_ui_surfaces));
     g_registered_targets_count = 0;
     g_ui_surfaces_count = 0;
     
     print_string("[OK] Sandboxed User-Space Input Router Active.", 46);
 }
 
-// 🛡️ SECURITY CONSTANTS: Explicitly define focus tracking bounds
+// ðŸ›¡ï¸ SECURITY CONSTANTS: Explicitly define focus tracking bounds
 #define INPUT_CMD_SET_FOCUS      0x703
 #define INPUT_CMD_ADD_SURFACE    0x704
 
 /**
- * 🛡️ Z-ORDER BUBBLE FOCUS ENGINE
+ * ðŸ›¡ï¸ Z-ORDER BUBBLE FOCUS ENGINE
  * Re-arranges the window layout stack to bring the targeted window index to the front.
  * Uses a strict index-swap boundary loop instead of dynamic pointer re-allocations.
  */
@@ -176,13 +176,13 @@ static void local_bring_window_to_front(size_t hit_index) {
 }
 
 /**
- * 🛡️ EXTENDED SANDBOXED REQUEST MULTIPLEXER ROUTER
+ * ðŸ›¡ï¸ EXTENDED SANDBOXED REQUEST MULTIPLEXER ROUTER
  * Processes advanced interface management actions safely inside the Ring 3 container.
  * Append these command routes into your existing handle_input_router_message switch block.
  */
 int extend_input_router_focus_logic(const ipc_message_t* msg, int32_t* return_status) {
     // --------------------------------------------------------------------------
-    // 🛡️ INTERCEPT ROUTE: AUTHORIZED SURFACE LAYOUT REGISTRATION
+    // ðŸ›¡ï¸ INTERCEPT ROUTE: AUTHORIZED SURFACE LAYOUT REGISTRATION
     // --------------------------------------------------------------------------
     if (msg->message_type == INPUT_CMD_ADD_SURFACE) {
         if (g_ui_surfaces_count >= MAX_SANDBOXED_SURFACES) {
@@ -193,7 +193,7 @@ int extend_input_router_focus_logic(const ipc_message_t* msg, int32_t* return_st
         // Map layout request data from the message payload cleanly
         const sandboxed_surface_t* new_surf = (const sandboxed_surface_t*)msg->payload;
 
-        // 🛡️ SECURITY FIXED: Enforce owner binding validation checks.
+        // ðŸ›¡ï¸ SECURITY FIXED: Enforce owner binding validation checks.
         // The router explicitly links the window tracking entry to the authenticated
         // sender_pid provided by the core microkernel's system call gate.
         size_t idx = g_ui_surfaces_count++;
@@ -210,12 +210,12 @@ int extend_input_router_focus_logic(const ipc_message_t* msg, int32_t* return_st
     }
 
     // --------------------------------------------------------------------------
-    // 🛡️ INTERCEPT ROUTE: EXPLICIT FOCUS OVERRIDE REQUESTS
+    // ðŸ›¡ï¸ INTERCEPT ROUTE: EXPLICIT FOCUS OVERRIDE REQUESTS
     // --------------------------------------------------------------------------
     else if (msg->message_type == INPUT_CMD_SET_FOCUS) {
         uint32_t target_pid_request = *(uint32_t*)msg->payload;
 
-        // 🛡️ SECURITY FIXED: Block unauthenticated focus-stealing attacks.
+        // ðŸ›¡ï¸ SECURITY FIXED: Block unauthenticated focus-stealing attacks.
         // A process container can only bring a window to the front if it explicitly
         // matches its own kernel-verified sender PID, blocking click-jacking attempts.
         if (target_pid_request != msg->sender_pid) {
@@ -240,14 +240,14 @@ int extend_input_router_focus_logic(const ipc_message_t* msg, int32_t* return_st
 }
 
 /**
- * 🛡️ SANDBOXED PROCESS EVENT MULTIPLEXER
+ * ðŸ›¡ï¸ SANDBOXED PROCESS EVENT MULTIPLEXER
  * This routine handles incoming command requests securely inside user space.
  * It uses kernel-authenticated process IDs to protect against identity spoofing.
  */
 int handle_input_router_message(const ipc_message_t* msg, ipc_message_t* out_response) {
     if (!msg || !out_response) return -1;
 
-    memset(out_response, 0, sizeof(ipc_message_t));
+    kmemset(out_response, 0, sizeof(ipc_message_t));
     out_response->message_type = msg->message_type;
     out_response->payload_length = sizeof(int32_t);
     int32_t* return_status = (int32_t*)out_response->payload;
@@ -257,7 +257,7 @@ int handle_input_router_message(const ipc_message_t* msg, ipc_message_t* out_res
     }
 
     // --------------------------------------------------------------------------
-    // 🛡️ INTERCEPT ROUTE: AUTHORIZED SUBSYSTEM PIPELINE REGISTRATION
+    // ðŸ›¡ï¸ INTERCEPT ROUTE: AUTHORIZED SUBSYSTEM PIPELINE REGISTRATION
     // --------------------------------------------------------------------------
     if (msg->message_type == INPUT_CMD_REG_SUBSYSTEM) {
         if (g_registered_targets_count >= MAX_ROUTING_TARGETS) {
@@ -269,7 +269,7 @@ int handle_input_router_message(const ipc_message_t* msg, ipc_message_t* out_res
         uint8_t requested_profile = msg->payload[0];
         ipc_handle_t client_handle = *(ipc_handle_t*)&msg->payload[1];
 
-        // 🛡️ SECURITY FIXED: Enforce absolute identity verification via Sender PID.
+        // ðŸ›¡ï¸ SECURITY FIXED: Enforce absolute identity verification via Sender PID.
         // We look up msg->sender_pid (populated strictly by the kernel system call layer).
         // If an untrusted process attempts to register as a secure Windows handler, the check blocks it.
         if (requested_profile == SUBSYSTEM_WIN32 && msg->sender_pid != 5) { // Assuming PID 5 is nt_env.bin
@@ -287,7 +287,7 @@ int handle_input_router_message(const ipc_message_t* msg, ipc_message_t* out_res
     }
 
     // --------------------------------------------------------------------------
-    // 🛡️ INTERCEPT ROUTE: HARDWARE INPUT BOUNDARY ROUTING & TRANSLATION
+    // ðŸ›¡ï¸ INTERCEPT ROUTE: HARDWARE INPUT BOUNDARY ROUTING & TRANSLATION
     // --------------------------------------------------------------------------
     else if (msg->message_type == 0x100) { // Raw hardware data message forwarded straight from hardware_io.c
         if (msg->payload_length < 2) {
@@ -299,7 +299,7 @@ int handle_input_router_message(const ipc_message_t* msg, ipc_message_t* out_res
         uint8_t raw_data   = msg->payload[1];
 
         input_packet_t compiled_packet;
-        memset(&compiled_packet, 0, sizeof(input_packet_t));
+        kmemset(&compiled_packet, 0, sizeof(input_packet_t));
         int ready_to_route = 0;
 
         // Route the raw hardware bytes to the correct sandboxed translator sub-engine
@@ -353,7 +353,7 @@ int handle_input_router_message(const ipc_message_t* msg, ipc_message_t* out_res
                     print_string("[INPUT] Keystroke/Mouse coordinate proxied to native desktop workspace.", 47);
                 }
 
-                memcpy(forward_frame.payload, &compiled_packet, sizeof(input_packet_t));
+                kmemcpy(forward_frame.payload, &compiled_packet, sizeof(input_packet_t));
                 ipc_send_message(final_target_ipc, &forward_frame);
             }
         }
@@ -366,11 +366,11 @@ int handle_input_router_message(const ipc_message_t* msg, ipc_message_t* out_res
 }
 
 // ==============================================================================
-// 🛡️ USER-SPACE PERIPHERAL INPUT ENGINE (Pasted into input_router.c)
+// ðŸ›¡ï¸ USER-SPACE PERIPHERAL INPUT ENGINE (Pasted into input_router.c)
 // ==============================================================================
 
 /**
- * 🛡️ ASYNCHRONOUS PACKET EVENT MULTIPLEXER LOOP
+ * ðŸ›¡ï¸ ASYNCHRONOUS PACKET EVENT MULTIPLEXER LOOP
  * Continually reads raw device frames from the microkernel's hardware IPC channel.
  * Translates bytes, updates screen states, and dispatches data to foreground windows.
  */
@@ -396,7 +396,7 @@ void run_input_router_event_loop(ipc_handle_t kernel_hw_channel) {
         uint8_t raw_device_byte     = incoming_msg.payload[1];
 
         input_packet_t translated_packet;
-        memset(&translated_packet, 0, sizeof(input_packet_t));
+        kmemset(&translated_packet, 0, sizeof(input_packet_t));
         int packet_assembled_ready = 0;
 
         // 3. Dispatch the raw byte to the correct internal translation sub-engine
@@ -408,7 +408,7 @@ void run_input_router_event_loop(ipc_handle_t kernel_hw_channel) {
             packet_assembled_ready = local_translate_mouse_byte(raw_device_byte, &translated_packet);
         }
 
-        // 4. 🛡️ CRITICAL HIT-TEST SEARCH ROUTINE
+        // 4. ðŸ›¡ï¸ CRITICAL HIT-TEST SEARCH ROUTINE
         // If a full event packet is compiled, search the sandboxed window stack from front to back
         if (packet_assembled_ready) {
             ipc_handle_t final_target_ipc = -1;
@@ -441,7 +441,7 @@ void run_input_router_event_loop(ipc_handle_t kernel_hw_channel) {
                 }
             }
 
-            // 6. 🛡️ BOUNDARY SECURED FORWARDING STEP
+            // 6. ðŸ›¡ï¸ BOUNDARY SECURED FORWARDING STEP
             // Package the translated parameters and broadcast them straight down the wire over IPC
             if (final_target_ipc >= 0) {
                 ipc_message_t forward_frame;
@@ -458,7 +458,7 @@ void run_input_router_event_loop(ipc_handle_t kernel_hw_channel) {
                     print_string("[ROUTER] Proxied click/keystroke update to native desktop workspace.", 47);
                 }
 
-                memcpy(forward_frame.payload, &translated_packet, sizeof(input_packet_t));
+                kmemcpy(forward_frame.payload, &translated_packet, sizeof(input_packet_t));
                 
                 // Dispatch the complete envelope to the target subsystem environment container
                 ipc_send_message(final_target_ipc, &forward_frame);
@@ -466,3 +466,4 @@ void run_input_router_event_loop(ipc_handle_t kernel_hw_channel) {
         }
     }
 }
+

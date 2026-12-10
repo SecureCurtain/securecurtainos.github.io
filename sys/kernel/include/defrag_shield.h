@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define DEFRAG_MAGIC_TAG     0x44465247 // "DFRG" binary tracking tag
 #define MAX_DEFRAG_QUEUE     64

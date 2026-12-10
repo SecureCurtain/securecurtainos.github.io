@@ -38,3 +38,4 @@ _start:
 section .data
 align 16
 ; UEFI-compliant metadata allocations can be stationed here if doing low-level relocations
+

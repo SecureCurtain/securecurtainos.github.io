@@ -32,3 +32,4 @@ struct xdma_platdata {
 };
 
 #endif /* _PLATDATA_AMD_XDMA_H */
+

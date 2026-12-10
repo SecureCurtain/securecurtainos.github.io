@@ -1,10 +1,10 @@
-// =========================================================================
+﻿// =========================================================================
 // LOCAL APIC MULTI-CORE SCHEDULER & IPI WAKE ENGINE IMPLEMENTATION
 // =========================================================================
 #include "core_allocator.h"
 #include "security_panic.h"
 #include "kstring.h"
-#include <stdio.h>
+
 
 static MultiCoreSchedulerRegistry g_scheduler;
 
@@ -32,11 +32,11 @@ void init_multi_core_apic_scheduler(void) {
     g_scheduler.logical_cores[0].is_core_online = true;
 
     sys_apic_wake_auxiliary_cores();
-    printf("[Kernel APIC]: Multi-core load balancing matrix initialized.\\n");
+    printk("[Kernel APIC]: Multi-core load balancing matrix initialized.\\n");
 }
 
 void sys_apic_wake_auxiliary_cores(void) {
-    printf("[Kernel APIC]: Sending Inter-Processor Interrupts (IPI) to wake secondary cores...\\n");
+    printk("[Kernel APIC]: Sending Inter-Processor Interrupts (IPI) to wake secondary cores...\\n");
 
     // 1. Broadcast an INIT IPI command block to assert lines across the system bus
     lapic_write(LAPIC_REG_ICR_HIGH, 0x00000000); // Target all shorthand destination fields
@@ -58,7 +58,7 @@ void sys_apic_wake_auxiliary_cores(void) {
         g_scheduler.logical_cores[c].active_thread_weight = 4 + (c % 5);
         g_scheduler.total_online_cores++;
     }
-    printf("[Kernel APIC]: %u logical multi-core execution slots responding and online.\\n", g_scheduler.total_online_cores);
+    printk("[Kernel APIC]: %u logical multi-core execution slots responding and online.\\n", g_scheduler.total_online_cores);
 }
 
 uint32_t allocate_hardware_core_for_task(uint32_t pid) {
@@ -109,3 +109,4 @@ void sys_apic_reconfigure_core_topology_limits(uint32_t active_cores) {
         g_scheduler.logical_cores[c].active_thread_weight = 5;
     }
 }
+

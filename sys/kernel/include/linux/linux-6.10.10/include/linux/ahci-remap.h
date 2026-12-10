@@ -27,3 +27,4 @@ static inline unsigned int ahci_remap_base(int i)
 }
 
 #endif /* _LINUX_AHCI_REMAP_H */
+

@@ -80,3 +80,4 @@ struct iio_dev_opaque {
 	container_of((_indio_dev), struct iio_dev_opaque, indio_dev)
 
 #endif
+

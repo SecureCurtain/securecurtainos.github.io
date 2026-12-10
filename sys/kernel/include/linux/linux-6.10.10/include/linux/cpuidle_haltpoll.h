@@ -14,3 +14,4 @@ static inline void arch_haltpoll_disable(unsigned int cpu)
 }
 #endif
 #endif
+

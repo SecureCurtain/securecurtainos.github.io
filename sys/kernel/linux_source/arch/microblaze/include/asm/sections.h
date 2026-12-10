@@ -18,3 +18,4 @@ extern u32 _fdt_start[], _fdt_end[];
 
 # endif /* !__ASSEMBLER__ */
 #endif /* _ASM_MICROBLAZE_SECTIONS_H */
+

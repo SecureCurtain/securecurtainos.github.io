@@ -15,3 +15,4 @@
 int alt_pr_register(struct device *dev, void __iomem *reg_base);
 
 #endif /* _ALT_PR_IP_CORE_H */
+

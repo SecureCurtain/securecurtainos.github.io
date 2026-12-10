@@ -72,3 +72,4 @@ enum iio_chan_info_enum {
 };
 
 #endif /* _IIO_TYPES_H_ */
+

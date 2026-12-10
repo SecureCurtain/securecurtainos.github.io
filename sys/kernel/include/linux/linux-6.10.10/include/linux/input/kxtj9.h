@@ -46,3 +46,4 @@ struct kxtj9_platform_data {
 	int (*power_off)(void);
 };
 #endif  /* __KXTJ9_H__ */
+

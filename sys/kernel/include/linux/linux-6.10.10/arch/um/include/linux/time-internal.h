@@ -89,3 +89,4 @@ extern void time_travel_not_configured(void);
  */
 void time_travel_ndelay(unsigned long nsec);
 #endif /* __TIMER_INTERNAL_H__ */
+

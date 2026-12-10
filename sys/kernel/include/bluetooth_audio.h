@@ -1,9 +1,9 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 #include "ipc.h" // Needed to route Bluetooth packets over secure handles
 
-// 🛡️ SECURITY: Standardized BLUETOOTH IPC Command Identifiers
+// ðŸ›¡ï¸ SECURITY: Standardized BLUETOOTH IPC Command Identifiers
 #define BT_CMD_START_DISCOVERY   0x1801
 #define BT_CMD_PAIR_DEVICE       0x1802
 #define BT_CMD_STREAM_A2DP       0x1803
@@ -12,7 +12,7 @@
 #define BT_NAME_MAX_LEN          32
 #define BT_AUDIO_MAX_SAMPLES     256
 
-// 🛡️ STRUCTURED BLUETOOTH PAIRING REQUEST PACKET
+// ðŸ›¡ï¸ STRUCTURED BLUETOOTH PAIRING REQUEST PACKET
 // Encapsulates hardware device addresses safely inside standard ipc_message_t envelopes
 typedef struct {
     uint8_t  target_mac_addr[BT_MAC_ADDR_LEN]; // Target headphone physical hardware MAC address
@@ -29,7 +29,7 @@ typedef struct {
 void init_bluetooth_audio_server(void);
 
 /**
- * 🛡️ SANDBOXED BLUETOOTH AUDIO CORE
+ * ðŸ›¡ï¸ SANDBOXED BLUETOOTH AUDIO CORE
  * Executes entirely within the unprivileged user-space 'bluetooth_audio_server.bin' process container.
  * Enforces strictly unidirectional audio streaming and drops all unauthorized inbound data channels.
  * 

@@ -43,3 +43,4 @@ struct gsc_hwmon_platform_data {
 	struct gsc_hwmon_channel channels[] __counted_by(nchannels);
 };
 #endif
+

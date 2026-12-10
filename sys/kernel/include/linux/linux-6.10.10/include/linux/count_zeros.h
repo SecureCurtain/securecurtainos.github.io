@@ -51,3 +51,4 @@ static inline int count_trailing_zeros(unsigned long x)
 }
 
 #endif /* _LINUX_BITOPS_COUNT_ZEROS_H_ */
+

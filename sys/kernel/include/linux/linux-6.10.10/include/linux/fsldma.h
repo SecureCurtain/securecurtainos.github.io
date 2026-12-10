@@ -8,3 +8,4 @@
 int fsl_dma_external_start(struct dma_chan *dchan, int enable);
 
 #endif
+

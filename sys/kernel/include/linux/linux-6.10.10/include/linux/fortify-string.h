@@ -809,3 +809,4 @@ char *strcpy(char * const POS p, const char * const POS q)
 #undef POS0
 
 #endif /* _LINUX_FORTIFY_STRING_H_ */
+

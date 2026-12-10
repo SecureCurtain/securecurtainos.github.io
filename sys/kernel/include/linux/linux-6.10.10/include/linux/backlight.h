@@ -464,3 +464,4 @@ devm_of_find_backlight(struct device *dev)
 #endif
 
 #endif
+

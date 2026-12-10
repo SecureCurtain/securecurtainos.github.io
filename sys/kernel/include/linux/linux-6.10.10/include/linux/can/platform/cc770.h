@@ -32,3 +32,4 @@ struct cc770_platform_data {
 };
 
 #endif	/* !_CAN_PLATFORM_CC770_H */
+

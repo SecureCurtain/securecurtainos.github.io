@@ -109,3 +109,4 @@ extern int vchiq_get_peer_version(struct vchiq_instance *instance, unsigned int 
 extern struct vchiq_header *vchiq_msg_hold(struct vchiq_instance *instance, unsigned int handle);
 
 #endif /* VCHIQ_H */
+

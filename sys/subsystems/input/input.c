@@ -1,5 +1,5 @@
-#include <stdbool.h>
-#include <string.h>
+﻿#include "stdbool.h"
+#include "kstring.h"
 #include "input_ipc.h"
 
 // Hardcoded resolution limitations for your graphics canvas view boundaries
@@ -74,3 +74,4 @@ void input_daemon_main_loop(void) {
         }
     }
 }
+

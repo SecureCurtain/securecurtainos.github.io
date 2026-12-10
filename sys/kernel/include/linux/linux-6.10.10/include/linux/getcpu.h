@@ -17,3 +17,4 @@ struct getcpu_cache {
 };
 
 #endif
+

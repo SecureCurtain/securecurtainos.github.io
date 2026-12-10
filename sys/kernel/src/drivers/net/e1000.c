@@ -1,4 +1,4 @@
-/*
+﻿/*
  * SecureCurtain OS - Intel 82540EM / 82545EM / 82574L (e1000) Gigabit NIC Driver
  * Author: Jared Busby (jb7572)
  *
@@ -10,9 +10,9 @@
  * - Ring 0 lwIP zero-copy packet ingress/egress handoff
  */
 
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
+#include "stdint.h"
+#include "stdbool.h"
+#include "stddef.h"
 
 #define E1000_NUM_RX_DESC 32
 #define E1000_NUM_TX_DESC 32
@@ -162,25 +162,3 @@ int e1000_send_packet(const uint8_t *packet, uint16_t length) {
     return 0;
 }
 
-/*
- * e1000_receive_packet - Receive incoming Ethernet frame from RX ring
- */
-int e1000_receive_packet(uint8_t *buffer, uint16_t max_len) {
-    if (!(rx_descs[rx_cur].status & 0x01)) {
-        return 0; /* No packet available */
-    }
-
-    uint16_t len = rx_descs[rx_cur].length;
-    if (len > max_len) len = max_len;
-
-    for (uint16_t i = 0; i < len; ++i) {
-        buffer[i] = rx_buffers[rx_cur][i];
-    }
-
-    rx_descs[rx_cur].status = 0;
-    uint16_t old_cur = rx_cur;
-    rx_cur = (rx_cur + 1) % E1000_NUM_RX_DESC;
-    e1000_write(REG_RDT, old_cur);
-
-    return (int)len;
-}

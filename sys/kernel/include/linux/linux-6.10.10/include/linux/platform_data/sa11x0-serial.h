@@ -36,3 +36,4 @@ static inline void sa1100_register_uart(int idx, int port)
 #endif
 
 #endif
+

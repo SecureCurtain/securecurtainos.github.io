@@ -1,7 +1,7 @@
-#pragma once
-#include <stdint.h>
+﻿#pragma once
+#include "stdint.h"
 
-// --- 🛡️ HARDWARE ENFORCED IDT GATE ATTRIBUTES ---
+// --- ðŸ›¡ï¸ HARDWARE ENFORCED IDT GATE ATTRIBUTES ---
 // 0x8E = 10001110b -> Present, Ring 0 Only, 64-bit Interrupt Gate
 #define IDT_GATE_KERNEL  0x8E  
 
@@ -31,14 +31,14 @@ typedef struct {
     uint64_t base;
 } __attribute__((packed)) gdt_ptr_t;
 
-// --- 🛡️ MANDATORY TASK STATE SEGMENT (TSS) FOR x86_64 ---
+// --- ðŸ›¡ï¸ MANDATORY TASK STATE SEGMENT (TSS) FOR x86_64 ---
 typedef struct {
     uint32_t reserved0;
-    uint64_t rsp0;      // 🛡️ The secure kernel stack used when transitioning from Ring 3 -> Ring 0
+    uint64_t rsp0;      // ðŸ›¡ï¸ The secure kernel stack used when transitioning from Ring 3 -> Ring 0
     uint64_t rsp1;
     uint64_t rsp2;
     uint64_t reserved1;
-    uint64_t ist[7];    // 🛡️ Interrupt Stack Table: 7 completely isolated alternative hardware stacks
+    uint64_t ist[7];    // ðŸ›¡ï¸ Interrupt Stack Table: 7 completely isolated alternative hardware stacks
     uint64_t reserved2;
     uint16_t reserved3;
     uint16_t iomap_base;
@@ -48,7 +48,7 @@ typedef struct {
 typedef struct {
     uint16_t offset_1;   // offset bits 0..15
     uint16_t selector;   // a code segment selector in GDT
-    uint8_t  ist;        // 🛡️ IST Offset (1..7) to assign this interrupt a dedicated safe stack
+    uint8_t  ist;        // ðŸ›¡ï¸ IST Offset (1..7) to assign this interrupt a dedicated safe stack
     uint8_t  type_attributes; 
     uint16_t offset_2;   // offset bits 16..31
     uint32_t offset_3;   // offset bits 32..63
@@ -78,3 +78,5 @@ void set_idt_gate(int num, uint64_t base, uint16_t sel, uint8_t flags, uint8_t i
 extern void flush_gdt(uint64_t gdt_ptr_address);
 extern void load_idt(uint64_t idt_ptr_address);
 extern void load_tss(uint16_t tss_selector); // Loaded via 'ltr' instruction in assembly
+
+typedef tss_t external_tss_t;

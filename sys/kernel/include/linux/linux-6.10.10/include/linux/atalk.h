@@ -184,3 +184,4 @@ static inline void atalk_proc_exit(void)
 #endif /* CONFIG_PROC_FS */
 
 #endif /* __LINUX_ATALK_H__ */
+

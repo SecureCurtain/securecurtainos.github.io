@@ -30,3 +30,4 @@ struct omap_dss_board_info {
 };
 
 #endif /* __OMAPDSS_PDATA_H */
+

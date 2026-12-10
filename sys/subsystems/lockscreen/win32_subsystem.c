@@ -1,8 +1,8 @@
-#include "win32_subsystem.h"
+﻿#include "win32_subsystem.h"
 #include "../../kernel/include/kstring.h"
 #include "../../kernel/include/sandbox.h"
 #include "../../kernel/include/security_audit.h"
-#include <stdio.h>
+#include "kstring.h"
 
 #define IPC_PAYLOAD_SIZE 256
 #define USER_SPACE_MAX_LIMIT 0x00007FFFFFFFFFFF
@@ -20,11 +20,11 @@ void init_user_space_win32_subsystem(void) {
     g_win32_server.magic = WIN32_SUB_MAGIC_TAG;
     g_win32_server.total_allocated_handles = 0;
     g_win32_server.total_translated_api_calls = 0;
-    printf("[Win32 Server]: User-Space Win32 translation personality subsystem online.\\n");
+    printk("[Win32 Server]: User-Space Win32 translation personality subsystem online.\\n");
 }
 
 uint32_t sys_win32_bridge_virtual_alloc(uint32_t client_pid, uint64_t desired_addr, uint32_t allocation_size_bytes) {
-    // 🛡️ SECURITY: Bounds check allocation size and address against null-page and kernel ranges
+    // ðŸ›¡ï¸ SECURITY: Bounds check allocation size and address against null-page and kernel ranges
     if (allocation_size_bytes == 0 || allocation_size_bytes > 256 * 1024 * 1024) { // Max 256MB per alloc
         return 0; // STATUS_INVALID_PARAMETER
     }
@@ -40,7 +40,7 @@ uint32_t sys_win32_bridge_virtual_alloc(uint32_t client_pid, uint64_t desired_ad
     bool map_success = sys_mmu_map_user_pages_range(client_pid, target_addr, pages_needed);
     
     if (map_success) {
-        printf("[Win32 Bridge]: VirtualAlloc allocated %u pages for Windows PID %u\\n", pages_needed, client_pid);
+        printk("[Win32 Bridge]: VirtualAlloc allocated %u pages for Windows PID %u\\n", pages_needed, client_pid);
         return (uint32_t)target_addr;
     }
     return 0; // STATUS_NO_MEMORY
@@ -62,16 +62,16 @@ bool sys_win32_pe_loader_validate(const uint8_t* raw_exe_buffer, uint32_t len) {
     // 3. Verify the core Portable Executable Magic Signature Token ('PE\\0\\0')
     const uint8_t* pe_sig = raw_exe_buffer + pe_header_offset;
     if (pe_sig[0] != 'P' || pe_sig[1] != 'E' || pe_sig[2] != '\\0' || pe_sig[3] != '\\0') {
-        printf("[PE Loader Rejection]: Invalid PE header signature footprint.\\n");
+        printk("[PE Loader Rejection]: Invalid PE header signature footprint.\\n");
         return false;
     }
 
-    printf("[PE Loader]: Windows PE32+ signature validated successfully. Authorized for injection.\\n");
+    printk("[PE Loader]: Windows PE32+ signature validated successfully. Authorized for injection.\\n");
     return true;
 }
 
 void run_win32_subsystem_server_loop(void) {
-    // 🛡️ FULL-ALIGNED 256-BYTE IPC STAGING BUFFER
+    // ðŸ›¡ï¸ FULL-ALIGNED 256-BYTE IPC STAGING BUFFER
     uint8_t ipc_message_staging_buffer[IPC_PAYLOAD_SIZE];
     uint32_t client_pid = 0;
     
@@ -124,7 +124,7 @@ void run_win32_subsystem_server_loop(void) {
                 }
 
                 default:
-                    printf("[Win32 Server Warning]: Unimplemented Win32 API intercept ID: %d\\n", api_call_id);
+                    printk("[Win32 Server Warning]: Unimplemented Win32 API intercept ID: %d\\n", api_call_id);
                     translation_return_register = 0;
                     break;
             }
@@ -141,6 +141,8 @@ void run_win32_subsystem_server_loop(void) {
 // =============================================================================
 // HARDWARE THREAD ENVIRONMENT BLOCK (TEB) PROVISIONING VIA RING 0 SYSCALL
 // =============================================================================
+typedef struct { uint64_t exception_list; uint64_t stack_base; uint64_t stack_limit; uint32_t process_id; uint32_t thread_id; uint32_t last_error_code; uint64_t self_teb_ptr; } Win32ThreadEnvironmentBlock;
+typedef struct { uint32_t total_tebs_allocated; Win32ThreadEnvironmentBlock active_teb_slots[32]; } Win32TebControlRegistry;
 static Win32TebControlRegistry g_teb_manager;
 
 void sys_win32_provision_hardware_thread_context(uint32_t pid, uint64_t stack_base_addr) {
@@ -160,15 +162,16 @@ void sys_win32_provision_hardware_thread_context(uint32_t pid, uint64_t stack_ba
     // gs:[0x30] self pointer
     teb->self_teb_ptr = (uint64_t)(uintptr_t)teb;
 
-    // 🛡️ CALL SECURE RING 0 SYSCALL FOR MSR PROGRAMMING
+    // ðŸ›¡ï¸ CALL SECURE RING 0 SYSCALL FOR MSR PROGRAMMING
     #define ARCH_SET_GS 0x1001
     uint64_t teb_addr = (uint64_t)(uintptr_t)teb;
     int32_t ret = sys_arch_prctl(ARCH_SET_GS, teb_addr);
 
     if (ret == 0) {
         g_teb_manager.total_tebs_allocated++;
-        printf("[Win32 Core]: Successfully bound hardware GS segment to TEB at 0x%llX via Ring 0\\n", teb_addr);
+        printk("[Win32 Core]: Successfully bound hardware GS segment to TEB at 0x%llX via Ring 0\\n", teb_addr);
     } else {
-        printf("[Win32 Core Error]: Failed to set GS segment register for PID %u (ret: %d)\\n", pid, ret);
+        printk("[Win32 Core Error]: Failed to set GS segment register for PID %u (ret: %d)\\n", pid, ret);
     }
 }
+

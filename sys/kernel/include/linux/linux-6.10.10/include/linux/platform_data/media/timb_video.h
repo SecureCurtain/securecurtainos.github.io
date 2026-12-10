@@ -19,3 +19,4 @@ struct timb_video_platform_data {
 };
 
 #endif
+

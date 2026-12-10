@@ -259,3 +259,4 @@ __devm_fpga_mgr_register(struct device *parent, const char *name,
 			 struct module *owner);
 
 #endif /*_LINUX_FPGA_MGR_H */
+

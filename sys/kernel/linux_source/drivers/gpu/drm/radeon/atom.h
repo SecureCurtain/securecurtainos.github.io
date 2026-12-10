@@ -166,3 +166,4 @@ u32 radeon_atom_hw_i2c_func(struct i2c_adapter *adap);
 #include "ObjectID.h"
 
 #endif
+

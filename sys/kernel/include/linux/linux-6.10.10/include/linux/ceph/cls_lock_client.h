@@ -56,3 +56,4 @@ int ceph_cls_assert_locked(struct ceph_osd_request *req, int which,
 			   char *lock_name, u8 type, char *cookie, char *tag);
 
 #endif
+

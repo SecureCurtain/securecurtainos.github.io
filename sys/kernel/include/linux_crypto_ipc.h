@@ -1,9 +1,9 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
+#include "stdbool.h"
 
-// 🛡️ COPYLEFT LICENSE ISOLATION & CRYPTO IPC MAGIC IDENTIFIERS
+// ðŸ›¡ï¸ COPYLEFT LICENSE ISOLATION & CRYPTO IPC MAGIC IDENTIFIERS
 #define LINUX_CRYPTO_IPC_MAGIC        0x4C435250 // "LCRP" Linux Crypto IPC Protocol
 #define LINUX_CRYPTO_IPC_VERSION      0x0100     // Version 1.0
 
@@ -40,7 +40,7 @@
 #define CRYPTO_IPC_MAX_TAG_LEN     32
 
 /**
- * 🛡️ STRICT GPL BOUNDARY CRYPTO ENGINE IPC PACKET
+ * ðŸ›¡ï¸ STRICT GPL BOUNDARY CRYPTO ENGINE IPC PACKET
  * Encapsulates cryptographic transformations over neutral Unix domain sockets / IPC channels
  * without referencing Linux kernel symbols in Ring 0 microkernel space.
  */
@@ -76,3 +76,4 @@ bool sys_linux_crypto_encrypt_sector(uint64_t lba, const uint8_t* in, uint8_t* o
 bool sys_linux_crypto_sha256(const uint8_t* in, uint32_t len, uint8_t* out_digest);
 bool sys_linux_crypto_hmac_sha256(const uint8_t* key, uint32_t key_len, const uint8_t* in, uint32_t len, uint8_t* out_tag);
 bool sys_linux_crypto_get_random(uint8_t* out_buf, uint32_t len);
+

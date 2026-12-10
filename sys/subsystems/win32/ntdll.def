@@ -3,3 +3,4 @@ EXPORTS
     NtAllocateVirtualMemory
     NtOpenFile
     NtClose
+

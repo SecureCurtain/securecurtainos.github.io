@@ -1,4 +1,4 @@
-/* SecureCurtain OS - Process & Dual-Persona Userland Execution Header
+﻿/* SecureCurtain OS - Process & Dual-Persona Userland Execution Header
  * Author: Jared Busby (jb7572)
  * Target: x86_64 Long Mode
  */
@@ -6,9 +6,9 @@
 #ifndef _SECURECURTAIN_PROCESS_H
 #define _SECURECURTAIN_PROCESS_H
 
-#include <stdint.h>
-#include <stddef.h>
-#include <stdbool.h>
+#include "stdint.h"
+#include "stddef.h"
+#include "stdbool.h"
 #include "sched.h"
 
 #define USER_STACK_TOP      0x00007FFFFFFFF000ULL
@@ -45,3 +45,4 @@ struct process *process_spawn(const char *path, os_personality_t persona_hint);
 void ring3_jump(uint64_t entry_point, uint64_t user_rsp);
 
 #endif /* _SECURECURTAIN_PROCESS_H */
+

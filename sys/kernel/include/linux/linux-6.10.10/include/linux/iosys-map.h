@@ -514,3 +514,4 @@ static inline void iosys_map_memset(struct iosys_map *dst, size_t offset,
 })
 
 #endif /* __IOSYS_MAP_H__ */
+

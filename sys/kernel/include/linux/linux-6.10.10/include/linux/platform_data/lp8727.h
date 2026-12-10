@@ -63,3 +63,4 @@ struct lp8727_platform_data {
 };
 
 #endif
+

@@ -26,3 +26,4 @@ static inline u16 crc16_byte(u16 crc, const u8 data)
 
 #endif /* __CRC16_H */
 
+

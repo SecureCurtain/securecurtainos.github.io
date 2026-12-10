@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define MAX_STAGED_COMPONENTS 16
 #define UPDATER_MAGIC_TAG     0x4C555044 // "LUPD" binary tracking tag

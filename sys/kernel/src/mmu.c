@@ -1,5 +1,5 @@
-#include <stddef.h>
-#include <string.h>
+﻿#include "stddef.h"
+#include "kstring.h"
 #include "mmu.h"
 
 // Reference external routines from your basic kernel physical memory manager
@@ -102,3 +102,4 @@ void kernel_mmu_switch_context(pt_entry_t* target_pml4_phys_addr) {
     // The physical hardware immediately applies the memory table constraints instantly!
     __asm__ __volatile__("mov %0, %%cr3" :: "r"(target_pml4_phys_addr) : "memory");
 }
+

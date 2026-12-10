@@ -35,3 +35,4 @@ extern unsigned long __initramfs_size;
 void console_on_rootfs(void);
 
 #endif /* __LINUX_INITRD_H */
+

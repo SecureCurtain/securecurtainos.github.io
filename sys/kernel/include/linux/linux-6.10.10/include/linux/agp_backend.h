@@ -107,3 +107,4 @@ extern struct agp_bridge_data *agp_backend_acquire(struct pci_dev *);
 extern void agp_backend_release(struct agp_bridge_data *);
 
 #endif				/* _AGP_BACKEND_H */
+

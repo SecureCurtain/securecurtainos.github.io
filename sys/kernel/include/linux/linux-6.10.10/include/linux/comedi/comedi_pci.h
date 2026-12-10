@@ -54,3 +54,4 @@ void comedi_pci_driver_unregister(struct comedi_driver *comedi_driver,
 			comedi_pci_driver_unregister, &(__pci_driver))
 
 #endif /* _COMEDI_PCI_H */
+

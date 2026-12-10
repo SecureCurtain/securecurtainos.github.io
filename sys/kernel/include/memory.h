@@ -1,14 +1,14 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 
-// 🛡️ HARDWARE ENFORCED ARCHITECTURAL FLAGS
+// ðŸ›¡ï¸ HARDWARE ENFORCED ARCHITECTURAL FLAGS
 #define PAGE_PRESENT   (1ULL << 0)   // Page is loaded in RAM
 #define PAGE_WRITABLE  (1ULL << 1)   // Read/Write if set, Read-Only if cleared
 #define PAGE_USER      (1ULL << 2)   // Ring 3 User-space access if set, Ring 0 Only if cleared
 #define PAGE_PWT       (1ULL << 3)   // Write-Through caching (Critical for hardware drivers)
 #define PAGE_PCD       (1ULL << 4)   // Cache-Disable (Critical for direct hardware I/O MMIO)
-#define PAGE_NX        (1ULL << 63)  // 🛡️ NO-EXECUTE: Prevents malicious buffer overflow execution
+#define PAGE_NX        (1ULL << 63)  // ðŸ›¡ï¸ NO-EXECUTE: Prevents malicious buffer overflow execution
 
 #define PT_ENTRIES     512
 
@@ -38,7 +38,7 @@ void init_paging(void);
 vm_space_t memory_create_address_space(void);
 
 /**
- * 🛡️ CONTEXT-ISOLATED MAPPING FUNCTION
+ * ðŸ›¡ï¸ CONTEXT-ISOLATED MAPPING FUNCTION
  * Maps a virtual page to a physical address inside a SPECIFIC, isolated address space context.
  * 
  * @param space The destination virtual address space token (PML4 root directory address).

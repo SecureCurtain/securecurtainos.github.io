@@ -18,3 +18,4 @@ struct mmp_dma_platdata {
 };
 
 #endif /* MMP_DMA_H */
+

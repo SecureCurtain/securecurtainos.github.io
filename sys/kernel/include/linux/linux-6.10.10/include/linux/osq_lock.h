@@ -34,3 +34,4 @@ static inline bool osq_is_locked(struct optimistic_spin_queue *lock)
 }
 
 #endif
+

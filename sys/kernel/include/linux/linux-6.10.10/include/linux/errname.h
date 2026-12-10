@@ -14,3 +14,4 @@ static inline const char *errname(int err)
 #endif
 
 #endif /* _LINUX_ERRNAME_H */
+

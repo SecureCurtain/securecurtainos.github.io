@@ -34,3 +34,4 @@ extern int of_mm_gpiochip_add_data(struct device_node *np,
 extern void of_mm_gpiochip_remove(struct of_mm_gpio_chip *mm_gc);
 
 #endif /* __LINUX_GPIO_LEGACY_OF_MM_GPIO_CHIP_H */
+

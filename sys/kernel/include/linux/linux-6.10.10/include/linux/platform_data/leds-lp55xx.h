@@ -88,3 +88,4 @@ struct lp55xx_platform_data {
 };
 
 #endif /* _LEDS_LP55XX_H */
+

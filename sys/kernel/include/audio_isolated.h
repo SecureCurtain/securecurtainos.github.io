@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define AUDIO_BUFFER_PCM_SIZE  512  // 512-byte raw Pulse Code Modulation audio streaming chunks
 #define AUDIO_MAGIC_TAG        0x4155444F // "AUDO" binary hardware registry tag

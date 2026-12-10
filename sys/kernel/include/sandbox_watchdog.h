@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define WATCHDOG_MAGIC_TAG       0x57444743 // "WDGC" binary tracking token
 #define MAX_WATCHED_PROCESSES    32

@@ -152,3 +152,4 @@ static inline const struct dmi_system_id *
 #endif
 
 #endif	/* __DMI_H__ */
+

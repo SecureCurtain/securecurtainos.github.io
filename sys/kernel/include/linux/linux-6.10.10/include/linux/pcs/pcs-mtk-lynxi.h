@@ -11,3 +11,4 @@ struct phylink_pcs *mtk_pcs_lynxi_create(struct device *dev,
 					 u32 ana_rgc3, u32 flags);
 void mtk_pcs_lynxi_destroy(struct phylink_pcs *pcs);
 #endif
+

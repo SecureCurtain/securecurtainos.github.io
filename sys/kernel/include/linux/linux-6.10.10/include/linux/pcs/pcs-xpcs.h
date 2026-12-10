@@ -49,3 +49,4 @@ struct dw_xpcs *xpcs_create_mdiodev(struct mii_bus *bus, int addr,
 void xpcs_destroy(struct dw_xpcs *xpcs);
 
 #endif /* __LINUX_PCS_XPCS_H */
+

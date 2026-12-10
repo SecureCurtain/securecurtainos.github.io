@@ -143,3 +143,4 @@ void *krealloc(void *ptr, size_t new_size) {
     kfree(ptr);
     return new_ptr;
 }
+

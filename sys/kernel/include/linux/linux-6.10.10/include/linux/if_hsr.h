@@ -45,3 +45,4 @@ static inline int hsr_get_version(struct net_device *dev,
 #endif /* CONFIG_HSR */
 
 #endif /*_LINUX_IF_HSR_H_*/
+

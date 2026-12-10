@@ -24,3 +24,4 @@ struct isl9305_pdata {
 };
 
 #endif
+

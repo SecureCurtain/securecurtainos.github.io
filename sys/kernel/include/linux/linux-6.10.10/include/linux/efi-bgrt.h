@@ -24,3 +24,4 @@ static inline int __init acpi_parse_bgrt(struct acpi_table_header *table)
 #endif /* !CONFIG_ACPI_BGRT */
 
 #endif /* _LINUX_EFI_BGRT_H */
+

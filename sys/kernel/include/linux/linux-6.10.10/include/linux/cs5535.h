@@ -234,3 +234,4 @@ static inline int cs5535_mfgpt_release_irq(struct cs5535_mfgpt_timer *timer,
 }
 
 #endif
+

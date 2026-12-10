@@ -64,3 +64,4 @@ extern void __set_fixmap(enum fixed_addresses idx,
 
 #endif /* !__ASSEMBLER__ */
 #endif
+

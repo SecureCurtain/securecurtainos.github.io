@@ -178,3 +178,4 @@ struct adp5589_gpio_platform_data {
 };
 
 #endif
+

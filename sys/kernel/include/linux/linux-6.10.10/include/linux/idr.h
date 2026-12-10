@@ -329,3 +329,4 @@ static inline bool ida_is_empty(const struct ida *ida)
 	return xa_empty(&ida->xa);
 }
 #endif /* __IDR_H__ */
+

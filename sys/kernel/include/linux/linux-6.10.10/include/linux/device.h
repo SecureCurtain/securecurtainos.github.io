@@ -1262,3 +1262,4 @@ void device_link_wait_removal(void);
 	MODULE_ALIAS("char-major-" __stringify(major) "-*")
 
 #endif /* _DEVICE_H_ */
+

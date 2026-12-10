@@ -127,3 +127,4 @@ static inline void page_ext_put(struct page_ext *page_ext)
 }
 #endif /* CONFIG_PAGE_EXTENSION */
 #endif /* __LINUX_PAGE_EXT_H */
+

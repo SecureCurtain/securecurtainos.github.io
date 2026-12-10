@@ -12,3 +12,4 @@ struct pic32_sdhci_platform_data {
 };
 
 #endif
+

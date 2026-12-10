@@ -24,3 +24,4 @@
 #    error "could not determine byte order"
 #  endif
 #endif /* _LINUX_PATCHKEY_H */
+

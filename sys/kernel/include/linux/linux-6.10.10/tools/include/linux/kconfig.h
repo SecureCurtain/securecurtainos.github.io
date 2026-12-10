@@ -65,3 +65,4 @@
 #define IS_ENABLED(option) __or(IS_BUILTIN(option), IS_MODULE(option))
 
 #endif /* _TOOLS_LINUX_KCONFIG_H */
+

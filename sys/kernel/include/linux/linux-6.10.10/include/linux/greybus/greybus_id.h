@@ -25,3 +25,4 @@ struct greybus_bundle_id {
 #define GREYBUS_ID_MATCH_CLASS		BIT(2)
 
 #endif /* __LINUX_GREYBUS_ID_H */
+

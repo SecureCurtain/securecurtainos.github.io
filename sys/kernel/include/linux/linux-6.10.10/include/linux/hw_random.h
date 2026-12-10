@@ -66,3 +66,4 @@ extern long hwrng_msleep(struct hwrng *rng, unsigned int msecs);
 extern long hwrng_yield(struct hwrng *rng);
 
 #endif /* LINUX_HWRANDOM_H_ */
+

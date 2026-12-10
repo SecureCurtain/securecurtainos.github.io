@@ -112,3 +112,4 @@ static inline void comedi_isadma_free(struct comedi_isadma *dma)
 #endif	/* !IS_ENABLED(CONFIG_ISA_DMA_API) */
 
 #endif	/* #ifndef _COMEDI_ISADMA_H */
+

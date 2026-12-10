@@ -1,8 +1,8 @@
-#include "hotkey_mgr.h"
+﻿#include "hotkey_mgr.h"
 #include "kbd_shield.h"
 #include "security_panic.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static SecureHotKeyRegistry g_hotkey_manager;
 
@@ -12,12 +12,12 @@ extern int32_t sys_power_management(uint32_t state);
 extern void handle_sandbox_violation(uint32_t pid, uint64_t address, bool is_write);
 
 void init_global_hotkey_manager(void) {
-    memset(&g_hotkey_manager, 0, sizeof(SecureHotKeyRegistry));
+    kmemset(&g_hotkey_manager, 0, sizeof(SecureHotKeyRegistry));
     g_hotkey_manager.magic = HOTKEY_MAGIC_TAG;
     g_hotkey_manager.total_registered_bindings = 0;
     g_hotkey_manager.current_hardware_modifiers = MOD_NONE;
 
-    printf("[Kernel Hot-Keys]: Native hardware keyboard shortcut routing grid online.\\n");
+    printk("[Kernel Hot-Keys]: Native hardware keyboard shortcut routing grid online.\\n");
 
     // =========================================================================
     // PROVISION AND REGISTRATION OF THE CHRONOLOGICAL STANDARD SYSTEM HOT-KEYS
@@ -66,7 +66,7 @@ bool register_custom_system_hotkey(uint8_t modifiers, uint8_t scancode, HotKeyAc
     node->is_active = true;
 
     g_hotkey_manager.total_registered_bindings++;
-    printf("[Hot-Key Config]: Bound Shortcut Matrix (Modifiers: 0x%02X, Scancode: 0x%02X -> Action: %d)\\n", modifiers, scancode, action);
+    printk("[Hot-Key Config]: Bound Shortcut Matrix (Modifiers: 0x%02X, Scancode: 0x%02X -> Action: %d)\\n", modifiers, scancode, action);
     return true;
 }
 
@@ -115,7 +115,7 @@ bool process_scancode_through_hotkey_intercept(uint8_t scancode, bool is_pressed
 }
 
 void dispatch_hotkey_system_action(HotKeyActionType action, uint32_t param) {
-    printf("[Hot-Key Intercept]: Executing secure Ring 0 action sequence ID: %d\\n", action);
+    printk("[Hot-Key Intercept]: Executing secure Ring 0 action sequence ID: %d\\n", action);
 
     switch (action) {
         case ACT_SYS_SHUTDOWN:
@@ -128,19 +128,19 @@ void dispatch_hotkey_system_action(HotKeyActionType action, uint32_t param) {
 
         case ACT_LAUNCH_CHAT:
             // Inter-Process signaling to force visibility context to your secure VPN chat window
-            printf("[Hot-Key Router]: Restoring visibility focus context to Secure Chat client.\\n");
+            printk("[Hot-Key Router]: Restoring visibility focus context to Secure Chat client.\\n");
             break;
 
         case ACT_LAUNCH_MAP:
             // Inter-Process signaling to maximize your Global Time Zone Map Console
-            printf("[Hot-Key Router]: Restoring visibility focus context to Timezone Vector Map.\\n");
+            printk("[Hot-Key Router]: Restoring visibility focus context to Timezone Vector Map.\\n");
             break;
 
         case ACT_EVICT_WINDOW: {
             extern uint32_t query_active_focused_window_pid(void);
             uint32_t culprit_pid = query_active_focused_window_pid();
             if (culprit_pid > 0) {
-                printf("[Emergency Kill]: Hot-key eviction triggered against misbehaving process PID %d\\n", culprit_pid);
+                printk("[Emergency Kill]: Hot-key eviction triggered against misbehaving process PID %d\\n", culprit_pid);
                 // Force a sandbox eviction trap to immediately clear process contexts from thread scheduling queues
                 handle_sandbox_violation(culprit_pid, 0x0000000000000000 /* Explicit termination signal */, false);
             }
@@ -149,11 +149,12 @@ void dispatch_hotkey_system_action(HotKeyActionType action, uint32_t param) {
 
         case ACT_CYCLE_CLIPBOARD:
             // Instructs your Encrypted Clipboard manager to iterate index layers for your next paste action
-            printf("[Hot-Key Router]: Cycling encrypted clipboard pointer focus to historical slot.\\n");
+            printk("[Hot-Key Router]: Cycling encrypted clipboard pointer focus to historical slot.\\n");
             break;
 
         case ACT_USER_CUSTOM:
-            printf("[Hot-Key Router]: Invoking custom registered hook vector ID %d\\n", param);
+            printk("[Hot-Key Router]: Invoking custom registered hook vector ID %d\\n", param);
             break;
     }
 }
+

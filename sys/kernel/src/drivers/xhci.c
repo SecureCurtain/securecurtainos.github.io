@@ -1,4 +1,4 @@
-/*
+﻿/*
  * SecureCurtain OS - USB 3.0 / 3.1 / 3.2 Extensible Host Controller Interface (xHCI)
  * Author: Jared Busby (jb7572)
  *
@@ -11,9 +11,9 @@
  * - Slot Management & Endpoint 0 Control Transfers for USB HID & Mass Storage
  */
 
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
+#include "stdint.h"
+#include "stdbool.h"
+#include "stddef.h"
 
 /* xHCI Capability Register Offsets */
 #define XHCI_CAP_CAPLENGTH    0x00
@@ -192,3 +192,4 @@ uint32_t xhci_poll_ports(void) {
     }
     return connected_ports;
 }
+

@@ -75,3 +75,4 @@ struct cw1200_platform_data_sdio {
 void __init cw1200_sdio_set_platform_data(struct cw1200_platform_data_sdio *pdata);
 
 #endif /* CW1200_PLAT_H_INCLUDED */
+

@@ -1,8 +1,8 @@
-#include "sandbox_widget.h"
+﻿#include "sandbox_widget.h"
 #include "../../kernel/include/core_allocator.h"
-#include <stdio.h>
-#include <string.h>
-#include <stdbool.h>
+#include "kstring.h"
+
+#include "stdbool.h"
 
 extern void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color);
 extern void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t color);
@@ -45,7 +45,7 @@ void render_sandbox_memory_monitor_widget(void) {
         gfx_draw_filled_rect(grid_x, grid_y, 44, 18, element_color);
         
         char id_str[16];
-        snprintf(id_str, sizeof(id_str), "T%02d", t);
+        ksnprintf(id_str, sizeof(id_str), "T%02d", t);
         gfx_draw_string(grid_x + 6, grid_y + 4, id_str, is_thread_active ? 0xFFFFFF : 0x666666);
     }
 
@@ -60,3 +60,4 @@ void render_sandbox_memory_monitor_widget(void) {
     gfx_draw_filled_rect(WDGT_X + 152, legend_y, 10, 10, 0x26C6DA);
     gfx_draw_string(WDGT_X + 168, legend_y - 2, "User", 0x8A8D9A);
 }
+

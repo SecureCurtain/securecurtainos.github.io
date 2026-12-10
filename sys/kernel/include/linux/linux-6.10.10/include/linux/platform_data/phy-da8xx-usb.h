@@ -19,3 +19,4 @@ struct da8xx_usb_phy_platform_data {
 };
 
 #endif /* __LINUX_PLATFORM_DATA_PHY_DA8XX_USB_H__ */
+

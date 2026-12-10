@@ -29,3 +29,4 @@ struct mlxcpld_mux_plat_data {
 };
 
 #endif /* _LINUX_I2C_MLXCPLD_H */
+

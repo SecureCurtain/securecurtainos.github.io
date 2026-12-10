@@ -299,3 +299,4 @@ static inline void *offset_to_ptr(const int *off)
 #include <asm/rwonce.h>
 
 #endif /* __LINUX_COMPILER_H */
+

@@ -1,8 +1,8 @@
-#include "linux_crypto_ipc.h"
+﻿#include "linux_crypto_ipc.h"
 #include "crypto_disk.h"
 #include "ipc.h"
 #include "vfs.h"
-#include <string.h>
+#include "kstring.h"
 
 // Add this near the top of crypto_disk.c under your #includes:
 static void local_crypt_sector(const uint8_t* source, uint8_t* dest, uint64_t lba, const uint8_t* key, int encrypt_mode);
@@ -19,7 +19,7 @@ static secure_crypto_disk_t g_crypto_disk;
 extern void print_string(const char* str, int row);
 
 void init_crypto_disk_server(void) {
-    memset(&g_crypto_disk, 0, sizeof(secure_crypto_disk_t));
+    kmemset(&g_crypto_disk, 0, sizeof(secure_crypto_disk_t));
     g_crypto_disk.backing_file_vfs_handle = -1;
     g_crypto_disk.is_unlocked = 0;
     g_crypto_disk.total_backing_sectors = 2097152; // Mocked 1GB storage boundary cap (2,097,152 sectors)
@@ -28,12 +28,12 @@ void init_crypto_disk_server(void) {
 }
 
 /**
- * 🛡️ INTERNAL SECTOR-TWEAK CIPHER CORE
+ * ðŸ›¡ï¸ INTERNAL SECTOR-TWEAK CIPHER CORE
  * Executes a simulated XTS-AES-256 data block transformation on a 512-byte sector.
  * Running heavy cryptography algorithms completely inside user space shields the Ring 0 stack.
  */
 static void local_crypt_sector(const uint8_t* source, uint8_t* dest, uint64_t lba, const uint8_t* key, int encrypt_mode) {
-    // 🛡️ OFFLOAD TO LINUX DRIVER SERVER CRYPTO ENGINE VIA IPC
+    // ðŸ›¡ï¸ OFFLOAD TO LINUX DRIVER SERVER CRYPTO ENGINE VIA IPC
     if (sys_linux_crypto_encrypt_sector(lba, source, dest, CRYPTO_SECTOR_SIZE, key, encrypt_mode != 0)) {
         return;
     }
@@ -50,7 +50,7 @@ static void local_crypt_sector(const uint8_t* source, uint8_t* dest, uint64_t lb
 int handle_crypto_disk_message(const ipc_message_t* msg, ipc_message_t* out_response) {
     if (!msg || !out_response) return -1;
 
-    memset(out_response, 0, sizeof(ipc_message_t));
+    kmemset(out_response, 0, sizeof(ipc_message_t));
     out_response->message_type = msg->message_type;
 
     // Configure the response envelope parameters safely
@@ -58,7 +58,7 @@ int handle_crypto_disk_message(const ipc_message_t* msg, ipc_message_t* out_resp
     int32_t* return_status = (int32_t*)out_response->payload;
 
     // --------------------------------------------------------------------------
-    // 🛡️ INTERCEPT ROUTE: HARDWARE KEY MOUNTING AND HANDSHAKE
+    // ðŸ›¡ï¸ INTERCEPT ROUTE: HARDWARE KEY MOUNTING AND HANDSHAKE
     // --------------------------------------------------------------------------
     if (msg->message_type == CRYPTO_CMD_MOUNT_BACKING) {
         if (msg->payload_length < CRYPTO_KEY_LEN + sizeof(ipc_handle_t)) {
@@ -66,7 +66,7 @@ int handle_crypto_disk_message(const ipc_message_t* msg, ipc_message_t* out_resp
             return 0;
         }
 
-        // 1. 🛡️ SECURITY FIXED: Enforce authorized key load validation checks.
+        // 1. ðŸ›¡ï¸ SECURITY FIXED: Enforce authorized key load validation checks.
         // We look up msg->sender_pid (populated strictly by the kernel system call gate).
         // Ensures that a regular user process cannot forge messages to pass a fake volume key.
         if (msg->sender_pid != 10) { // Assuming PID 10 is your sandboxed tpm_lockbox_server.bin
@@ -77,7 +77,7 @@ int handle_crypto_disk_message(const ipc_message_t* msg, ipc_message_t* out_resp
 
         // Extract key and backing file handles cleanly from the verified payload envelope
         g_crypto_disk.backing_file_vfs_handle = *(ipc_handle_t*)msg->payload;
-        memcpy(g_crypto_disk.volume_key, msg->payload + sizeof(ipc_handle_t), CRYPTO_KEY_LEN);
+        kmemcpy(g_crypto_disk.volume_key, msg->payload + sizeof(ipc_handle_t), CRYPTO_KEY_LEN);
         g_crypto_disk.is_unlocked = 1;
 
         print_string("[CRYPTO DISK] Master Key unsealed via TPM. Encrypted volume unlocked.", 36);
@@ -86,7 +86,7 @@ int handle_crypto_disk_message(const ipc_message_t* msg, ipc_message_t* out_resp
     }
 
     // --------------------------------------------------------------------------
-    // 🛡️ INTERCEPT ROUTE: BOUNDS-SAFE ENCRYPTED SECTOR OPERATIONS
+    // ðŸ›¡ï¸ INTERCEPT ROUTE: BOUNDS-SAFE ENCRYPTED SECTOR OPERATIONS
     // --------------------------------------------------------------------------
     else if (msg->message_type == CRYPTO_CMD_READ_SECTORS || msg->message_type == CRYPTO_CMD_WRITE_SECTORS) {
         if (!g_crypto_disk.is_unlocked) {
@@ -96,7 +96,7 @@ int handle_crypto_disk_message(const ipc_message_t* msg, ipc_message_t* out_resp
 
         const crypto_ipc_sector_frame_t* frame = (const crypto_ipc_sector_frame_t*)msg->payload;
 
-        // 2. 🛡️ SECURITY FIXED: Protect sector loops against integer wrap-around attacks.
+        // 2. ðŸ›¡ï¸ SECURITY FIXED: Protect sector loops against integer wrap-around attacks.
         // Attackers pass massive sector counts (e.g. 0xFFFFFFF0) to force calculation overflows.
         uint64_t end_lba_check = frame->target_lba + frame->sector_count;
         if (end_lba_check < frame->target_lba || end_lba_check > g_crypto_disk.total_backing_sectors) {
@@ -121,7 +121,7 @@ int handle_crypto_disk_message(const ipc_message_t* msg, ipc_message_t* out_resp
                 
                 // Append the decrypted chunk to the response message data segment safely
                 uint8_t* out_buffer_ptr = out_response->payload + sizeof(int32_t) + (s * CRYPTO_SECTOR_SIZE);
-                memcpy(out_buffer_ptr, plaintext_sector, CRYPTO_SECTOR_SIZE);
+                kmemcpy(out_buffer_ptr, plaintext_sector, CRYPTO_SECTOR_SIZE);
             } 
             else if (msg->message_type == CRYPTO_CMD_WRITE_SECTORS) {
                 const uint8_t* raw_user_bytes = msg->payload + frame->payload_offset + (s * CRYPTO_SECTOR_SIZE);
@@ -134,10 +134,10 @@ int handle_crypto_disk_message(const ipc_message_t* msg, ipc_message_t* out_resp
             }
         }
 
-        // 3. 🛡️ SECURITY FIXED: Strict Stack Sanitization.
+        // 3. ðŸ›¡ï¸ SECURITY FIXED: Strict Stack Sanitization.
         // Forcefully overwrite temporary stack structures to destroy transient keys and plaintext blocks.
-        memset(plaintext_sector, 0, CRYPTO_SECTOR_SIZE);
-        memset(ciphertext_sector, 0, CRYPTO_SECTOR_SIZE);
+        kmemset(plaintext_sector, 0, CRYPTO_SECTOR_SIZE);
+        kmemset(ciphertext_sector, 0, CRYPTO_SECTOR_SIZE);
 
         out_response->payload_length = sizeof(int32_t) + (msg->message_type == CRYPTO_CMD_READ_SECTORS ? (frame->sector_count * CRYPTO_SECTOR_SIZE) : 0);
         *return_status = 0; // Operation successful
@@ -146,3 +146,4 @@ int handle_crypto_disk_message(const ipc_message_t* msg, ipc_message_t* out_resp
 
     return -1;
 }
+

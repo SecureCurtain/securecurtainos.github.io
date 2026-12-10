@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 
 typedef uint8_t  u8_t;
 typedef int8_t   s8_t;
@@ -11,3 +11,4 @@ typedef int32_t  s32_t;
 typedef uintptr_t mem_ptr_t;
 
 #define BYTE_ORDER LITTLE_ENDIAN
+

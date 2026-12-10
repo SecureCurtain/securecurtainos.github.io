@@ -83,3 +83,4 @@ int gb_hd_init(void);
 void gb_hd_exit(void);
 
 #endif	/* __HD_H */
+

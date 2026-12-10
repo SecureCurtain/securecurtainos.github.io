@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define PRINT_SPOOL_MAX_LEN  1024
 #define PRINT_MAGIC_TAG      0x50524E54 // "PRNT" binary tracking tag

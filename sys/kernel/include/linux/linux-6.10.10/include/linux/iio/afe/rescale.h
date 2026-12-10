@@ -34,3 +34,4 @@ int rescale_process_offset(struct rescale *rescale, int scale_type,
 			   int scale, int scale2, int schan_off,
 			   int *val, int *val2);
 #endif /* __IIO_RESCALE_H__ */
+

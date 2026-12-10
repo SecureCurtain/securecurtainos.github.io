@@ -39,3 +39,4 @@ bgl_lock_ptr(struct blockgroup_lock *bgl, unsigned int block_group)
 }
 
 #endif
+

@@ -77,3 +77,4 @@ static inline u32 __crc32c_le_combine(u32 crc1, u32 crc2, size_t len2)
 #define ether_crc_le(length, data) crc32_le(~0, data, length)
 
 #endif /* _LINUX_CRC32_H */
+

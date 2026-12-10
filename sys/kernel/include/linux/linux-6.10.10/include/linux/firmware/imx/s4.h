@@ -18,3 +18,4 @@ struct imx_s4_rpc_msg {
 } __packed;
 
 #endif /* _S4_IPC_H */
+

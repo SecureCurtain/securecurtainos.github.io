@@ -1,5 +1,5 @@
-#include <stdint.h>
-#include <stddef.h>
+﻿#include "stdint.h"
+#include "stddef.h"
 #include "win32_string.h"
 
 typedef void* HANDLE;
@@ -42,3 +42,4 @@ HANDLE __attribute__((stdcall)) CreateThread(void* lpThreadAttributes, size_t dw
     (void)lpThreadAttributes; (void)dwStackSize; (void)lpStartAddress; (void)lpParameter; (void)dwCreationFlags; (void)lpThreadId;
     return (HANDLE)100;
 }
+

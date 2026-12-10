@@ -1,4 +1,4 @@
-#include "net_stack_bridge.h"
+﻿#include "net_stack_bridge.h"
 #include "linux_net_ipc.h"
 #include "net_logger.h"
 #include "malware_scanner.h"
@@ -7,8 +7,8 @@
 #include "sandbox.h"
 #include "security_audit.h"
 #include "security_panic.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static NetStackBridgeRegistry g_net_bridge;
 
@@ -16,20 +16,20 @@ static NetStackBridgeRegistry g_net_bridge;
 extern int linux_network_server_process_ipc(const net_stack_ipc_packet_t* req, net_stack_ipc_packet_t* res);
 
 void init_net_stack_bridge(void) {
-    memset(&g_net_bridge, 0, sizeof(NetStackBridgeRegistry));
+    kmemset(&g_net_bridge, 0, sizeof(NetStackBridgeRegistry));
     g_net_bridge.magic = BRIDGE_MAGIC_TAG;
     g_net_bridge.active_socket_count = 0;
     g_net_bridge.sequence_counter = 100;
     g_net_bridge.is_bridge_online = true;
 
-    printf("[Kernel Net Bridge]: Copyleft-safe Linux IPv4/IPv6 protocol stack IPC gate online.\\n");
+    printk("[Kernel Net Bridge]: Copyleft-safe Linux IPv4/IPv6 protocol stack IPC gate online.\\n");
 }
 
 static int32_t allocate_virtual_socket(uint32_t domain, uint32_t type, uint32_t protocol) {
     for (uint32_t i = 1; i < BRIDGE_MAX_SOCKETS; i++) {
         if (g_net_bridge.sockets[i].state == SOCKET_STATE_UNUSED) {
             MicrokernelSocketDescriptor* sock = &g_net_bridge.sockets[i];
-            memset(sock, 0, sizeof(MicrokernelSocketDescriptor));
+            kmemset(sock, 0, sizeof(MicrokernelSocketDescriptor));
             sock->socket_id = i;
             sock->state = SOCKET_STATE_CREATED;
             sock->domain = domain;
@@ -51,7 +51,7 @@ static MicrokernelSocketDescriptor* get_valid_socket(int32_t sockfd) {
 }
 
 // --------------------------------------------------------------------------
-// 🛡️ POSIX-Compatible Network Socket System Calls (IPC-Bridged)
+// ðŸ›¡ï¸ POSIX-Compatible Network Socket System Calls (IPC-Bridged)
 // --------------------------------------------------------------------------
 
 int32_t sys_net_socket(uint32_t domain, uint32_t type, uint32_t protocol) {
@@ -67,8 +67,8 @@ int32_t sys_net_socket(uint32_t domain, uint32_t type, uint32_t protocol) {
 
     // Formulate IPC Request to Linux Network Server Daemon
     net_stack_ipc_packet_t req, res;
-    memset(&req, 0, sizeof(net_stack_ipc_packet_t));
-    memset(&res, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&req, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&res, 0, sizeof(net_stack_ipc_packet_t));
 
     req.magic = LINUX_NET_IPC_MAGIC;
     req.command_id = NET_IPC_CMD_SOCKET_CREATE;
@@ -94,21 +94,21 @@ int32_t sys_net_bind(int32_t sockfd, const void* addr, uint32_t addrlen) {
     if (!sock || !addr || addrlen == 0) return NET_ERR_INVALID_PARAM;
 
     net_stack_ipc_packet_t req, res;
-    memset(&req, 0, sizeof(net_stack_ipc_packet_t));
-    memset(&res, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&req, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&res, 0, sizeof(net_stack_ipc_packet_t));
 
     req.magic = LINUX_NET_IPC_MAGIC;
     req.command_id = NET_IPC_CMD_SOCKET_BIND;
     req.sequence_num = ++g_net_bridge.sequence_counter;
     req.socket_id = (uint32_t)sockfd;
     req.addr_len = addrlen > sizeof(net_sockaddr_storage_t) ? sizeof(net_sockaddr_storage_t) : addrlen;
-    memcpy(&req.addr, addr, req.addr_len);
+    kmemcpy(&req.addr, addr, req.addr_len);
 
     linux_network_server_process_ipc(&req, &res);
 
     if (res.status_code == NET_STATUS_OK) {
         sock->state = SOCKET_STATE_BOUND;
-        memcpy(&sock->local_addr, addr, req.addr_len);
+        kmemcpy(&sock->local_addr, addr, req.addr_len);
     }
     return res.status_code;
 }
@@ -119,8 +119,8 @@ int32_t sys_net_listen(int32_t sockfd, int32_t backlog) {
     if (sock->type != NET_SOCK_STREAM) return NET_ERR_OP_NOT_SUPP;
 
     net_stack_ipc_packet_t req, res;
-    memset(&req, 0, sizeof(net_stack_ipc_packet_t));
-    memset(&res, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&req, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&res, 0, sizeof(net_stack_ipc_packet_t));
 
     req.magic = LINUX_NET_IPC_MAGIC;
     req.command_id = NET_IPC_CMD_SOCKET_LISTEN;
@@ -141,22 +141,22 @@ int32_t sys_net_connect(int32_t sockfd, const void* addr, uint32_t addrlen) {
     if (!sock || !addr || addrlen == 0) return NET_ERR_INVALID_PARAM;
 
     net_stack_ipc_packet_t req, res;
-    memset(&req, 0, sizeof(net_stack_ipc_packet_t));
-    memset(&res, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&req, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&res, 0, sizeof(net_stack_ipc_packet_t));
 
     req.magic = LINUX_NET_IPC_MAGIC;
     req.command_id = NET_IPC_CMD_SOCKET_CONNECT;
     req.sequence_num = ++g_net_bridge.sequence_counter;
     req.socket_id = (uint32_t)sockfd;
     req.addr_len = addrlen > sizeof(net_sockaddr_storage_t) ? sizeof(net_sockaddr_storage_t) : addrlen;
-    memcpy(&req.addr, addr, req.addr_len);
+    kmemcpy(&req.addr, addr, req.addr_len);
 
     sock->state = SOCKET_STATE_CONNECTING;
     linux_network_server_process_ipc(&req, &res);
 
     if (res.status_code == NET_STATUS_OK) {
         sock->state = SOCKET_STATE_CONNECTED;
-        memcpy(&sock->remote_addr, addr, req.addr_len);
+        kmemcpy(&sock->remote_addr, addr, req.addr_len);
     } else {
         sock->state = SOCKET_STATE_CREATED;
     }
@@ -168,8 +168,8 @@ int32_t sys_net_accept(int32_t sockfd, void* addr, uint32_t* addrlen) {
     if (!listening_sock || listening_sock->state != SOCKET_STATE_LISTENING) return NET_ERR_INVALID_PARAM;
 
     net_stack_ipc_packet_t req, res;
-    memset(&req, 0, sizeof(net_stack_ipc_packet_t));
-    memset(&res, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&req, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&res, 0, sizeof(net_stack_ipc_packet_t));
 
     req.magic = LINUX_NET_IPC_MAGIC;
     req.command_id = NET_IPC_CMD_SOCKET_ACCEPT;
@@ -184,11 +184,11 @@ int32_t sys_net_accept(int32_t sockfd, void* addr, uint32_t* addrlen) {
 
         MicrokernelSocketDescriptor* new_sock = &g_net_bridge.sockets[new_sock_handle];
         new_sock->state = SOCKET_STATE_CONNECTED;
-        memcpy(&new_sock->remote_addr, &res.addr, sizeof(net_sockaddr_storage_t));
+        kmemcpy(&new_sock->remote_addr, &res.addr, sizeof(net_sockaddr_storage_t));
 
         if (addr && addrlen && *addrlen > 0) {
             uint32_t copy_len = res.addr_len < *addrlen ? res.addr_len : *addrlen;
-            memcpy(addr, &res.addr, copy_len);
+            kmemcpy(addr, &res.addr, copy_len);
             *addrlen = copy_len;
         }
         return new_sock_handle;
@@ -210,8 +210,8 @@ int32_t sys_net_sendto(int32_t sockfd, const void* buf, size_t len, int32_t flag
     sys_net_log_capture_packet(DIR_OUTBOUND, (const uint8_t*)buf, (uint32_t)len);
 
     net_stack_ipc_packet_t req, res;
-    memset(&req, 0, sizeof(net_stack_ipc_packet_t));
-    memset(&res, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&req, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&res, 0, sizeof(net_stack_ipc_packet_t));
 
     req.magic = LINUX_NET_IPC_MAGIC;
     req.command_id = (dest_addr != NULL) ? NET_IPC_CMD_SOCKET_SENDTO : NET_IPC_CMD_SOCKET_SEND;
@@ -219,11 +219,11 @@ int32_t sys_net_sendto(int32_t sockfd, const void* buf, size_t len, int32_t flag
     req.socket_id = (uint32_t)sockfd;
     req.flags = flags;
     req.payload_len = (uint32_t)len;
-    memcpy(req.payload, buf, len);
+    kmemcpy(req.payload, buf, len);
 
     if (dest_addr && addrlen > 0) {
         req.addr_len = addrlen > sizeof(net_sockaddr_storage_t) ? sizeof(net_sockaddr_storage_t) : addrlen;
-        memcpy(&req.addr, dest_addr, req.addr_len);
+        kmemcpy(&req.addr, dest_addr, req.addr_len);
     }
 
     linux_network_server_process_ipc(&req, &res);
@@ -245,8 +245,8 @@ int32_t sys_net_recvfrom(int32_t sockfd, void* buf, size_t len, int32_t flags, v
     if (len > NET_IPC_PAYLOAD_MAX_SIZE) len = NET_IPC_PAYLOAD_MAX_SIZE;
 
     net_stack_ipc_packet_t req, res;
-    memset(&req, 0, sizeof(net_stack_ipc_packet_t));
-    memset(&res, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&req, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&res, 0, sizeof(net_stack_ipc_packet_t));
 
     req.magic = LINUX_NET_IPC_MAGIC;
     req.command_id = (src_addr != NULL) ? NET_IPC_CMD_SOCKET_RECVFROM : NET_IPC_CMD_SOCKET_RECV;
@@ -269,12 +269,12 @@ int32_t sys_net_recvfrom(int32_t sockfd, void* buf, size_t len, int32_t flags, v
         sys_net_log_capture_packet(DIR_INBOUND, res.payload, res.payload_len);
 
         uint32_t copy_bytes = (uint32_t)len < res.payload_len ? (uint32_t)len : res.payload_len;
-        memcpy(buf, res.payload, copy_bytes);
+        kmemcpy(buf, res.payload, copy_bytes);
         sock->rx_bytes_total += copy_bytes;
 
         if (src_addr && addrlen && *addrlen > 0) {
             uint32_t addr_copy = res.addr_len < *addrlen ? res.addr_len : *addrlen;
-            memcpy(src_addr, &res.addr, addr_copy);
+            kmemcpy(src_addr, &res.addr, addr_copy);
             *addrlen = addr_copy;
         }
         return (int32_t)copy_bytes;
@@ -288,8 +288,8 @@ int32_t sys_net_shutdown(int32_t sockfd, int32_t how) {
     if (!sock) return NET_ERR_INVALID_PARAM;
 
     net_stack_ipc_packet_t req, res;
-    memset(&req, 0, sizeof(net_stack_ipc_packet_t));
-    memset(&res, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&req, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&res, 0, sizeof(net_stack_ipc_packet_t));
 
     req.magic = LINUX_NET_IPC_MAGIC;
     req.command_id = NET_IPC_CMD_SOCKET_SHUTDOWN;
@@ -306,8 +306,8 @@ int32_t sys_net_close(int32_t sockfd) {
     if (!sock) return NET_ERR_INVALID_PARAM;
 
     net_stack_ipc_packet_t req, res;
-    memset(&req, 0, sizeof(net_stack_ipc_packet_t));
-    memset(&res, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&req, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&res, 0, sizeof(net_stack_ipc_packet_t));
 
     req.magic = LINUX_NET_IPC_MAGIC;
     req.command_id = NET_IPC_CMD_SOCKET_CLOSE;
@@ -326,8 +326,8 @@ int32_t sys_net_setsockopt(int32_t sockfd, int32_t level, int32_t optname, const
     if (!sock) return NET_ERR_INVALID_PARAM;
 
     net_stack_ipc_packet_t req, res;
-    memset(&req, 0, sizeof(net_stack_ipc_packet_t));
-    memset(&res, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&req, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&res, 0, sizeof(net_stack_ipc_packet_t));
 
     req.magic = LINUX_NET_IPC_MAGIC;
     req.command_id = NET_IPC_CMD_SOCKET_SETSOCKOPT;
@@ -336,7 +336,7 @@ int32_t sys_net_setsockopt(int32_t sockfd, int32_t level, int32_t optname, const
     req.flags = (level << 16) | (optname & 0xFFFF);
     req.payload_len = optlen > NET_IPC_PAYLOAD_MAX_SIZE ? NET_IPC_PAYLOAD_MAX_SIZE : optlen;
     if (optval && req.payload_len > 0) {
-        memcpy(req.payload, optval, req.payload_len);
+        kmemcpy(req.payload, optval, req.payload_len);
     }
 
     linux_network_server_process_ipc(&req, &res);
@@ -348,8 +348,8 @@ int32_t sys_net_getsockopt(int32_t sockfd, int32_t level, int32_t optname, void*
     if (!sock || !optval || !optlen) return NET_ERR_INVALID_PARAM;
 
     net_stack_ipc_packet_t req, res;
-    memset(&req, 0, sizeof(net_stack_ipc_packet_t));
-    memset(&res, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&req, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&res, 0, sizeof(net_stack_ipc_packet_t));
 
     req.magic = LINUX_NET_IPC_MAGIC;
     req.command_id = NET_IPC_CMD_SOCKET_GETSOCKOPT;
@@ -361,7 +361,7 @@ int32_t sys_net_getsockopt(int32_t sockfd, int32_t level, int32_t optname, void*
 
     if (res.status_code == NET_STATUS_OK && res.payload_len > 0) {
         uint32_t copy_bytes = *optlen < res.payload_len ? *optlen : res.payload_len;
-        memcpy(optval, res.payload, copy_bytes);
+        kmemcpy(optval, res.payload, copy_bytes);
         *optlen = copy_bytes;
     }
     return res.status_code;
@@ -371,15 +371,15 @@ int32_t sys_net_getaddrinfo(const char* node, const char* service, const void* h
     if (!node && !service) return NET_ERR_INVALID_PARAM;
 
     net_stack_ipc_packet_t req, ipc_res;
-    memset(&req, 0, sizeof(net_stack_ipc_packet_t));
-    memset(&ipc_res, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&req, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&ipc_res, 0, sizeof(net_stack_ipc_packet_t));
 
     req.magic = LINUX_NET_IPC_MAGIC;
     req.command_id = NET_IPC_CMD_GETADDRINFO;
     req.sequence_num = ++g_net_bridge.sequence_counter;
 
-    if (node) strncpy((char*)req.payload, node, 255);
-    if (service) strncpy((char*)(req.payload + 256), service, 63);
+    if (node) kstrncpy((char*)req.payload, node, 255);
+    if (service) kstrncpy((char*)(req.payload + 256), service, 63);
 
     linux_network_server_process_ipc(&req, &ipc_res);
 
@@ -392,21 +392,21 @@ int32_t sys_net_getaddrinfo(const char* node, const char* service, const void* h
 }
 
 // --------------------------------------------------------------------------
-// 🛡️ Layer 2 Ethernet Frame Handoff between Driver Rings and Linux Server
+// ðŸ›¡ï¸ Layer 2 Ethernet Frame Handoff between Driver Rings and Linux Server
 // --------------------------------------------------------------------------
 
 void sys_net_bridge_inject_ethernet_rx(const uint8_t* frame, uint32_t len) {
     if (!frame || len == 0 || len > NET_ETHERNET_MAX_FRAME) return;
 
     net_stack_ipc_packet_t req, res;
-    memset(&req, 0, sizeof(net_stack_ipc_packet_t));
-    memset(&res, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&req, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&res, 0, sizeof(net_stack_ipc_packet_t));
 
     req.magic = LINUX_NET_IPC_MAGIC;
     req.command_id = NET_IPC_CMD_ETHERNET_RX_FRAME;
     req.sequence_num = ++g_net_bridge.sequence_counter;
     req.payload_len = len;
-    memcpy(req.payload, frame, len);
+    kmemcpy(req.payload, frame, len);
 
     linux_network_server_process_ipc(&req, &res);
 }
@@ -415,8 +415,8 @@ uint32_t sys_net_bridge_poll_ethernet_tx(uint8_t* out_buffer, uint32_t max_len) 
     if (!out_buffer || max_len == 0) return 0;
 
     net_stack_ipc_packet_t req, res;
-    memset(&req, 0, sizeof(net_stack_ipc_packet_t));
-    memset(&res, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&req, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&res, 0, sizeof(net_stack_ipc_packet_t));
 
     req.magic = LINUX_NET_IPC_MAGIC;
     req.command_id = NET_IPC_CMD_ETHERNET_TX_POLL;
@@ -427,7 +427,7 @@ uint32_t sys_net_bridge_poll_ethernet_tx(uint8_t* out_buffer, uint32_t max_len) 
 
     if (res.status_code == NET_STATUS_OK && res.payload_len > 0) {
         uint32_t copy_len = max_len < res.payload_len ? max_len : res.payload_len;
-        memcpy(out_buffer, res.payload, copy_len);
+        kmemcpy(out_buffer, res.payload, copy_len);
         return copy_len;
     }
     return 0;
@@ -437,8 +437,8 @@ bool sys_net_bridge_query_ifconfig(net_interface_telemetry_t* out_telemetry) {
     if (!out_telemetry) return false;
 
     net_stack_ipc_packet_t req, res;
-    memset(&req, 0, sizeof(net_stack_ipc_packet_t));
-    memset(&res, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&req, 0, sizeof(net_stack_ipc_packet_t));
+    kmemset(&res, 0, sizeof(net_stack_ipc_packet_t));
 
     req.magic = LINUX_NET_IPC_MAGIC;
     req.command_id = NET_IPC_CMD_GET_IFCONFIG;
@@ -447,7 +447,7 @@ bool sys_net_bridge_query_ifconfig(net_interface_telemetry_t* out_telemetry) {
     linux_network_server_process_ipc(&req, &res);
 
     if (res.status_code == NET_STATUS_OK && res.payload_len >= sizeof(net_interface_telemetry_t)) {
-        memcpy(out_telemetry, res.payload, sizeof(net_interface_telemetry_t));
+        kmemcpy(out_telemetry, res.payload, sizeof(net_interface_telemetry_t));
         return true;
     }
     return false;
@@ -463,7 +463,7 @@ int32_t sys_net_getsockname(int32_t sockfd, void* addr, uint32_t* addrlen) {
     if (!sock || !addr || !addrlen) return NET_ERR_INVALID_PARAM;
     uint32_t copy_bytes = sizeof(net_sockaddr_storage_t);
     if (*addrlen < copy_bytes) copy_bytes = *addrlen;
-    memcpy(addr, &sock->local_addr, copy_bytes);
+    kmemcpy(addr, &sock->local_addr, copy_bytes);
     *addrlen = copy_bytes;
     return NET_STATUS_OK;
 }
@@ -474,7 +474,8 @@ int32_t sys_net_getpeername(int32_t sockfd, void* addr, uint32_t* addrlen) {
     if (sock->state != SOCKET_STATE_CONNECTED) return NET_ERR_NOT_CONNECTED;
     uint32_t copy_bytes = sizeof(net_sockaddr_storage_t);
     if (*addrlen < copy_bytes) copy_bytes = *addrlen;
-    memcpy(addr, &sock->remote_addr, copy_bytes);
+    kmemcpy(addr, &sock->remote_addr, copy_bytes);
     *addrlen = copy_bytes;
     return NET_STATUS_OK;
 }
+

@@ -182,3 +182,4 @@ static inline void unregister_memory_block_under_nodes(struct memory_block *mem_
 #define to_node(device) container_of(device, struct node, dev)
 
 #endif /* _LINUX_NODE_H_ */
+

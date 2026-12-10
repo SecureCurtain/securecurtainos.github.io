@@ -13,3 +13,4 @@
 
 #define I2C_MAJOR	89		/* Device major number		*/
 #endif /* _LINUX_I2C_DEV_H */
+

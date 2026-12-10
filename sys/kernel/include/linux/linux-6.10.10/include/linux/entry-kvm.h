@@ -97,3 +97,4 @@ static inline bool xfer_to_guest_mode_work_pending(void)
 #endif /* CONFIG_KVM_XFER_TO_GUEST_WORK */
 
 #endif
+

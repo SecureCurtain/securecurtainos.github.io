@@ -130,3 +130,4 @@ static inline int madera_set_irq_wake(struct madera *madera, int irq, int on)
 }
 
 #endif
+

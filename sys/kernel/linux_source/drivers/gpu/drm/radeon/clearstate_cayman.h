@@ -1078,3 +1078,4 @@ static const struct cs_section_def cayman_cs_data[] = {
     { SECT_CTRLCONST_defs, SECT_CTRLCONST },
     { NULL, SECT_NONE }
 };
+

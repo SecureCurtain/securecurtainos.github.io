@@ -662,3 +662,4 @@ static inline struct dimm_info *edac_get_dimm(struct mem_ctl_info *mci,
 	return mci->dimms[index];
 }
 #endif /* _LINUX_EDAC_H_ */
+

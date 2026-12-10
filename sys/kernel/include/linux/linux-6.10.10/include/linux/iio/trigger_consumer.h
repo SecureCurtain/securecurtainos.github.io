@@ -51,3 +51,4 @@ irqreturn_t iio_pollfunc_store_time(int irq, void *p);
 void iio_trigger_notify_done(struct iio_trigger *trig);
 
 #endif
+

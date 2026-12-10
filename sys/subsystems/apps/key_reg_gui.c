@@ -1,9 +1,9 @@
-#include "key_reg_gui.h"
-#include "../../kernel/keyring.h"
-#include "../../kernel/rbac.h"
-#include "../../kernel/security_audit.h"
-#include <string.h>
-#include <stdio.h>
+﻿#include "key_reg_gui.h"
+#include "keyring.h"
+#include "rbac.h"
+#include "security_audit.h"
+#include "kstring.h"
+
 
 static KeyRegistrationContext g_key_reg;
 
@@ -13,11 +13,11 @@ extern uint32_t query_active_focused_window_pid(void);
 extern void request_ui_composition_refresh(void);
 
 void init_secure_key_registration_utility(void) {
-    memset(&g_key_reg, 0, sizeof(KeyRegistrationContext));
+    kmemset(&g_key_reg, 0, sizeof(KeyRegistrationContext));
     g_key_reg.selected_target_type = KEY_TARGET_USER_PIN;
     g_key_reg.is_key_masked_hidden = true;
     g_key_reg.is_registration_successful = false;
-    strcpy(g_key_reg.input_buffer, "aB3xPin"); // Pre-seed active verification token
+    kstrcpy(g_key_reg.input_buffer, "aB3xPin"); // Pre-seed active verification token
     g_key_reg.current_char_count = 7;
 }
 
@@ -51,10 +51,10 @@ void render_secure_key_registration_utility(void) {
     // Build the visual text characters or obfuscated bullet circles
     char display_buffer[MAX_KEY_STRING];
     if (g_key_reg.is_key_masked_hidden) {
-        memset(display_buffer, '*', g_key_reg.current_char_count);
+        kmemset(display_buffer, '*', g_key_reg.current_char_count);
         display_buffer[g_key_reg.current_char_count] = '\\0';
     } else {
-        strcpy(display_buffer, g_key_reg.input_buffer);
+        kstrcpy(display_buffer, g_key_reg.input_buffer);
     }
     gfx_draw_string(REG_WIN_X + 54, input_box_y + 16, display_buffer, 0x3CD070); // Green typed values text string
 
@@ -91,11 +91,11 @@ void process_key_registration_keyboard_input(uint32_t scancode, char ascii_char)
 bool sys_commit_key_to_hardware_vault(uint32_t calling_pid, uint8_t type, const char* key_string) {
     // 1. PRIVILEGE BARRIER: Verify calling process context holds authoritative access rights
     if (!rbac_verify_privilege(calling_pid, 0xFFFFFFFF /* Require absolute SuperAdmin clearance tokens */)) {
-        printf("[Key Terminal Rejection]: Access Denied. Insufficient operational tier tokens.\\n");
+        printk("[Key Terminal Rejection]: Access Denied. Insufficient operational tier tokens.\\n");
         return false;
     }
 
-    printf("[Key Terminal]: Forwarding high-entropy token payload up to Ring 0 Keyring Vault...\\n");
+    printk("[Key Terminal]: Forwarding high-entropy token payload up to Ring 0 Keyring Vault...\\n");
     
     // In your complete whole-drive cryptographic pipeline, this registers the string signature 
     // into volatile hardware tables or burns KEK arrays directly into persistent tracking hives.
@@ -104,7 +104,7 @@ bool sys_commit_key_to_hardware_vault(uint32_t calling_pid, uint8_t type, const 
     }
 
     char audit_desc[128];
-    snprintf(audit_desc, sizeof(audit_desc), "Vault Provisioning: Key type %d successfully sealed inside hardware registers.", type);
+    ksnprintf(audit_desc, sizeof(audit_desc), "Vault Provisioning: Key type %d successfully sealed inside hardware registers.", type);
     commit_security_audit_entry(0x0002, "KEY_REG_TERMINAL", audit_desc);
     return true;
 }
@@ -139,3 +139,4 @@ void process_key_registration_mouse_clicks(uint32_t mx, uint32_t my) {
         }
     }
 }
+

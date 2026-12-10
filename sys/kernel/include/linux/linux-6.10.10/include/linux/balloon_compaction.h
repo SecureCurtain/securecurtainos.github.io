@@ -184,3 +184,4 @@ static inline struct page *balloon_page_pop(struct list_head *pages)
 	return page;
 }
 #endif /* _LINUX_BALLOON_COMPACTION_H */
+

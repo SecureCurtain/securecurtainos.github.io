@@ -15,3 +15,4 @@ struct altera_jtaguart_platform_uart {
 };
 
 #endif /* __ALTJUART_H */
+

@@ -1,9 +1,9 @@
-#include "fs_integrity.h"
+﻿#include "fs_integrity.h"
 #include "vfs_journal.h"
 #include "security_panic.h"
 #include "security_audit.h"
 #include "kstring.h"
-#include <stdio.h>
+
 
 static IntegrityControlRegistry g_integrity_engine;
 
@@ -28,7 +28,7 @@ void init_fs_integrity_validator_daemon(void) {
     g_integrity_engine.magic = INTEGRITY_MAGIC_TAG;
     g_integrity_engine.metrics.current_scan_lba = VFS_SECTOR_START_LOG;
     g_integrity_engine.metrics.is_background_scanner_active = true;
-    printf("[Kernel Integrity]: Asynchronous sector background checksum validation daemon active.\\n");
+    printk("[Kernel Integrity]: Asynchronous sector background checksum validation daemon active.\\n");
 }
 
 void sys_fs_execute_asynchronous_background_sweep_tick(void) {
@@ -51,7 +51,7 @@ void sys_fs_execute_asynchronous_background_sweep_tick(void) {
         char error_desc[64];
         ksnprintf(error_desc, sizeof(error_desc), "STORAGE INTEGRITY EXCEPTION: Bit-rot or tamper on LBA %u", target_lba);
         commit_security_audit_entry(0x0004, "FS_INTEGRITY", error_desc);
-        printf("[Kernel Integrity Fault]: %s -> Initiating isolation locks.\\n", error_desc);
+        printk("[Kernel Integrity Fault]: %s -> Initiating isolation locks.\\n", error_desc);
 
         // Force a system halt if a vital system configuration sector metadata block has been corrupted
         if (target_lba < VFS_SECTOR_START_LOG + 1000) {
@@ -65,11 +65,11 @@ void sys_fs_execute_asynchronous_background_sweep_tick(void) {
     g_integrity_engine.metrics.current_scan_lba++;
     if (g_integrity_engine.metrics.current_scan_lba >= VFS_SECTOR_CEILING) {
         g_integrity_engine.metrics.current_scan_lba = VFS_SECTOR_START_LOG; // Loop back and restart the cycle
-        printf("[Kernel Integrity]: Completed whole-drive background validation sweep. Storage pristine.\\n");
+        printk("[Kernel Integrity]: Completed whole-drive background validation sweep. Storage pristine.\\n");
     }
 }
 
-bool sys_commit_filesystem_metadata_update(uint32_t target_lba, const uint8_t* metadata_buffer) {
+bool sys_fs_integrity_commit_metadata_update(uint32_t target_lba, const uint8_t* metadata_buffer) {
     if (!metadata_buffer) return false;
 
     // 1. Open an atomic transaction block inside Ring 0 to protect the data layout
@@ -94,3 +94,4 @@ bool sys_commit_filesystem_metadata_update(uint32_t target_lba, const uint8_t* m
     sys_vfs_journal_update_stage(tx_id, TRANS_STAGE_COMPLETED);
     return true;
 }
+

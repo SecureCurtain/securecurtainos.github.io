@@ -50,3 +50,4 @@ static inline void i2c_register_spd(struct i2c_adapter *adap) { }
 #endif
 
 #endif /* _LINUX_I2C_SMBUS_H */
+

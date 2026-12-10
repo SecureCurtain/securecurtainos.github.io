@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define MAX_TRACKED_WINDOWS 16
 #define MOUSE_MAGIC_TAG     0x4D4F5553 // "MOUS" binary header tracking tag

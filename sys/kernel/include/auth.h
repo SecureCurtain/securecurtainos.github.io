@@ -1,9 +1,9 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 #include "ipc.h" // Needed to route authentication states over secure handles
 
-// 🛡️ SECURITY: Standardized AUTHENTICATION IPC Command Identifiers
+// ðŸ›¡ï¸ SECURITY: Standardized AUTHENTICATION IPC Command Identifiers
 #define AUTH_CMD_LOGIN          0xB01
 #define AUTH_CMD_LOGOUT         0xB02
 #define AUTH_CMD_VALIDATE_TOKEN 0xB03
@@ -12,14 +12,14 @@
 #define AUTH_PASS_MAX_LEN       64
 #define AUTH_TOKEN_MAX_LEN      32
 
-// 🛡️ STRUCTURED USER LOGIN REQUEST PACKET
+// ðŸ›¡ï¸ STRUCTURED USER LOGIN REQUEST PACKET
 // Encapsulates authentication credentials safely inside standard ipc_message_t envelopes
 typedef struct {
     char username[AUTH_USER_MAX_LEN];  // Target username string
     char password[AUTH_PASS_MAX_LEN];  // Raw input password string to be securely hashed
 } __attribute__((packed)) auth_ipc_login_frame_t;
 
-// 🛡️ STRUCTURED SESSION TOKEN RESPONSE PACKET
+// ðŸ›¡ï¸ STRUCTURED SESSION TOKEN RESPONSE PACKET
 typedef struct {
     int32_t  status_code;              // 0 = Success, -4 = Access Denied
     uint32_t authorized_uid;           // Kernel-tracked User ID (e.g., 1000)
@@ -34,7 +34,7 @@ typedef struct {
 void init_auth_system(void);
 
 /**
- * 🛡️ SANDBOXED AUTHENTICATION SERVER MODULE
+ * ðŸ›¡ï¸ SANDBOXED AUTHENTICATION SERVER MODULE
  * Executes entirely within the unprivileged user-space 'auth_server.bin' 
  * process container. It safely parses logins, executes crypto hashes, 
  * and handles session validation loops without touching supervisor memory.

@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define MAX_SANDBOXED_PROCESSES 32
 #define USER_SPACE_MIN_ADDR     0x0000400000000000 // Standard isolated layout lower bound

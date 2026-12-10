@@ -1,4 +1,4 @@
-#include "../network/sig_sync.h"
+﻿#include "../network/sig_sync.h"
 extern bool sys_unseal_hardware_lock_profile(uint32_t calling_pid, const char* input_admin_pin);
 #include "user_management_gui.h"
 #include "../network/net_services.h"
@@ -12,8 +12,8 @@ extern bool sys_unseal_hardware_lock_profile(uint32_t calling_pid, const char* i
 #include "../../kernel/include/driver_translator.h"
 #include "../../kernel/include/policy_engine.h"
 #include "../../kernel/include/defrag_shield.h"
-#include <stdio.h>
-#include <string.h>
+#include "kstring.h"
+
 
 extern void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color);
 extern void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t color);
@@ -44,9 +44,9 @@ void draw_network_telemetry_widget(uint32_t wx, uint32_t wy) {
     // Format binary IP bits back to human-readable strings on the fly
     char ip_str[64];
     char dns_str[64];
-    snprintf(ip_str, sizeof(ip_str), "IPv4 Address : %d.%d.%d.%d", 
+    ksnprintf(ip_str, sizeof(ip_str), "IPv4 Address : %d.%d.%d.%d", 
              (active_ip >> 24) & 0xFF, (active_ip >> 16) & 0xFF, (active_ip >> 8) & 0xFF, active_ip & 0xFF);
-    snprintf(dns_str, sizeof(dns_str), "Primary DNS  : %d.%d.%d.%d", 
+    ksnprintf(dns_str, sizeof(dns_str), "Primary DNS  : %d.%d.%d.%d", 
              (active_dns >> 24) & 0xFF, (active_dns >> 16) & 0xFF, (active_dns >> 8) & 0xFF, active_dns & 0xFF);
 
     gfx_draw_string(wx + 16, wy + 32, ip_str, 0x3CD070); // Eco-green active telemetry text
@@ -113,7 +113,7 @@ void render_administrative_user_management_panel(void) {
 
         uint32_t status_color = user->is_locked_out ? 0xFF3333 : (user->is_logged_in ? 0x3CD070 : 0xCCCCCC);
         char user_row_string[64];
-        snprintf(user_row_string, sizeof(user_row_string), "%-16s TIER:%d  [%s]", 
+        ksnprintf(user_row_string, sizeof(user_row_string), "%-16s TIER:%d  [%s]", 
                  user->username, user->privilege_tier, user->is_locked_out ? "LOCKED" : (user->is_logged_in ? "ACTIVE" : "OFFLINE"));
         gfx_draw_string(left_x + 16, row_y, user_row_string, status_color);
     }
@@ -127,7 +127,7 @@ void render_administrative_user_management_panel(void) {
 
     UserProfileNode* selected_user = &g_user_manager.user_registry[g_selected_user_index];
     char target_lbl[64];
-    snprintf(target_lbl, sizeof(target_lbl), "Target Profile: %s", selected_user->username);
+    ksnprintf(target_lbl, sizeof(target_lbl), "Target Profile: %s", selected_user->username);
     gfx_draw_string(right_x + 16, right_y + 44, target_lbl, 0xFFFFFF);
 
     // Render Account Reset Switch Button Box
@@ -152,7 +152,7 @@ void render_administrative_user_management_panel(void) {
     extern uint32_t query_pending_updates_count(void);
     uint32_t updates_count = query_pending_updates_count();
     char update_lbl[64];
-    snprintf(update_lbl, sizeof(update_lbl), "Staged Update System Elements Pending: %d component nodes", updates_count);
+    ksnprintf(update_lbl, sizeof(update_lbl), "Staged Update System Elements Pending: %d component nodes", updates_count);
     gfx_draw_string(lower_x + 20, lower_y + 48, update_lbl, updates_count > 0 ? 0xFFA726 : 0x8A8D9A);
 
     // Button: Commit Staged Upgrades
@@ -182,50 +182,22 @@ void render_administrative_user_management_panel(void) {
     gfx_draw_string(sync_btn_x + 12, sync_btn_y + 5, "[ FORCE THREAT SYNC ]", 0xFFFFFF);
 
     // Draw the giant slider buttons sequentially onto the dashboard view
+    sync_btn_x = ADMIN_PANEL_X + 460;
+    sync_btn_y = ADMIN_PANEL_Y + 234;
     // (Pulls active state booleans from your user space network configuration tables)
     draw_oversized_slider_toggle_widget(svc_card_x + 16, svc_card_y + 30, g_net_services.is_ssh_enabled, "Secure Terminal Shell (SSH) [Port 22]");
     draw_oversized_slider_toggle_widget(svc_card_x + 16, svc_card_y + 60, g_net_services.is_ftpes_enabled, "Explicit File Transfer (FTPES) [Port 21]");
 
     // Append Enterprise Domain Directory Join configuration shortcut action button
     
-    uint32_t svc_card_x = ADMIN_PANEL_X + 240;
-    uint32_t svc_card_y = ADMIN_PANEL_Y + 234;
+    svc_card_x = ADMIN_PANEL_X + 240;
+    svc_card_y = ADMIN_PANEL_Y + 234;
 
-    uint32_t sync_btn_x = ADMIN_PANEL_X + 460;
-    uint32_t sync_btn_y = ADMIN_PANEL_Y + 234;
+    sync_btn_x = ADMIN_PANEL_X + 460;
+    sync_btn_y = ADMIN_PANEL_Y + 234;
 
-    if (mx >= sync_btn_x && mx <= sync_btn_x + 200 && my >= sync_btn_y && my <= sync_btn_y + 24) {
-        printf("[Admin Cockpit]: Admin manually triggered an out-of-band threat intelligence sync pass...\\n");
-        
-        // Force an immediate fetch sequence across all three standard repositories loops
-        for (uint32_t f = 0; f < 3; f++) {
-            execute_mbedtls_feed_fetch(f);
-        }
-        
-        request_ui_composition_refresh();
-        return;
-    }
 
-    // 1. Collision Check: SSH Slider Bounding Coordinates (64 width x 24 height)
-    if (mx >= svc_card_x + 16 && mx <= svc_card_x + 16 + 64 && my >= svc_card_y + 30 && my <= svc_card_y + 30 + 24) {
-        printf("[Admin Cockpit]: Toggling SSH daemon state variable...\\n");
-        bool current_state = g_net_services.is_ssh_enabled;
-        
-        // Push the administrative adjustment toggle directly down to your services core
-        sys_toggle_network_service_state(my_pid, 1 /* SSH ID */, !current_state);
-        request_ui_composition_refresh();
-        return;
-    }
 
-    // 2. Collision Check: FTPES Slider Bounding Coordinates
-    if (mx >= svc_card_x + 16 && mx <= svc_card_x + 16 + 64 && my >= svc_card_y + 60 && my <= svc_card_y + 60 + 24) {
-        printf("[Admin Cockpit]: Toggling FTPES daemon state variable...\\n");
-        bool current_state = g_net_services.is_ftpes_enabled;
-        
-        sys_toggle_network_service_state(my_pid, 2 /* FTPES ID */, !current_state);
-        request_ui_composition_refresh();
-        return;
-    }
 
     uint32_t domain_btn_x = ADMIN_PANEL_X + 240;
     uint32_t domain_btn_y = ADMIN_PANEL_Y + 374;
@@ -257,8 +229,8 @@ void render_administrative_user_management_panel(void) {
     query_authorized_mirror_string(3400, deb_url, 63);
     query_authorized_mirror_string(3401, arch_url, 63);
 
-    snprintf(mirror_deb_buf,  sizeof(mirror_deb_buf),  "APT Mirror  (DEB) : %s", deb_url[0] ? deb_url : "NONE");
-    snprintf(mirror_arch_buf, sizeof(mirror_arch_buf), "PACMAN Mirror (Arch): %s", arch_url[0] ? arch_url : "NONE");
+    ksnprintf(mirror_deb_buf,  sizeof(mirror_deb_buf),  "APT Mirror  (DEB) : %s", deb_url[0] ? deb_url : "NONE");
+    ksnprintf(mirror_arch_buf, sizeof(mirror_arch_buf), "PACMAN Mirror (Arch): %s", arch_url[0] ? arch_url : "NONE");
 
     gfx_draw_string(repo_card_x + 16, repo_card_y + 32, mirror_deb_buf, 0x26C6DA);  // Debian personality cyan text
     gfx_draw_string(repo_card_x + 16, repo_card_y + 54, mirror_arch_buf, 0x90A4AE); // Arch personality slate text
@@ -287,65 +259,17 @@ void process_administrative_panel_mouse_clicks(uint32_t mx, uint32_t my) {
 
     uint32_t my_pid = query_active_focused_window_pid();
 
-    // 1. Task Item Selection: Detect list clicks inside the registered users window column mapping
-    if (mx >= left_x + 12 && mx <= left_x + 288 && my >= left_y + 40 && my <= left_y + 160) {
-        uint32_t clicked_row = (my - (left_y + 40)) / 24;
-        if (clicked_row < g_user_manager.registered_users_count && clicked_row > 0) { // Keep SuperAdmin (Row 0) locked from modifications
-            g_selected_user_index = clicked_row;
-            request_ui_composition_refresh();
-        }
-        return;
-    }
-
-    // 2. Account Clearance Task: Toggle Account Lockout Reset Switch
-    uint32_t switch_btn_y = right_y + 80;
-    if (mx >= right_x + 16 && mx <= right_x + 236 && my >= switch_btn_y && my <= switch_btn_y + 26) {
-        UserProfileNode* target_user = &g_user_manager.user_registry[g_selected_user_index];
-        if (target_user->is_locked_out) {
-            
-            // SECONDARY PIN CHALLENGE: Elevating or clearing locks requires secondary PIN entry confirmation
-            printf("[Admin Panel]: Triggering secondary case-sensitive verification PIN challenge vector...\\n");
-            const char* input_pin = prompt_admin_for_secondary_pin_dialog();
-            
-            if (sys_validate_superadmin_pin(my_pid, input_pin)) {
-                // Clear the active lockout parameters inside Ring 0 user registers
-                target_user->is_locked_out = false;
-                target_user->consecutive_violations_count = 0;
-                
-                char audit_desc[128];
-                snprintf(audit_desc, sizeof(audit_desc), "Admin Task: Account %s manually unlocked and restored via Admin Panel.", target_user->username);
-                commit_security_audit_entry(0x0002, "ADMIN_CONSOLE", audit_desc);
-                printf("[Admin Panel]: Reset switch applied. Account cleared.\\n");
-            } else {
-                printf("[Admin Panel Error]: Invalid verification PIN. Reset token dismissed.\\n");
-            }
-            request_ui_composition_refresh();
-        }
-        return;
-    }
-
-    // 3. System Staging Update Task: Commit Staged Upgrades Button Loop
-    if (mx >= lower_x + 20 && mx <= lower_x + 220 && my >= lower_y + 70 && my <= lower_y + 94) {
-        printf("[Admin Panel]: Committing live update deployment verification passes...\\n");
-        const char* input_pin = prompt_admin_for_secondary_pin_dialog();
-        
-        if (sys_validate_superadmin_pin(my_pid, input_pin)) {
-            // Seals the configuration registry and forces an immediate clean hardware reboot
-            extern void lock_down_hardware_keyring(void);
-            lock_down_hardware_keyring();
-            
-            extern int32_t sys_power_management(uint32_t state);
-            sys_power_management(4); // Trigger software restart reset
-        }
-        return;
-    }
+    uint32_t svc_card_x = ADMIN_PANEL_X + 240;
+    uint32_t svc_card_y = ADMIN_PANEL_Y + 234;
+    uint32_t sync_btn_x = ADMIN_PANEL_X + 460;
+    uint32_t sync_btn_y = ADMIN_PANEL_Y + 234;
 
     uint32_t domain_btn_x = ADMIN_PANEL_X + 240;
     uint32_t domain_btn_y = ADMIN_PANEL_Y + 374;
 
     // Check if the administrator clicked the Active Directory Enrollment action target button
     if (mx >= domain_btn_x && mx <= domain_btn_x + 200 && my >= domain_btn_y && my <= domain_btn_y + 24) {
-        printf("[Admin Cockpit]: Deploying user-space domain network client daemon loops...\\n");
+        printk("[Admin Cockpit]: Deploying user-space domain network client daemon loops...\\n");
         sys_enroll_into_ad_domain("corp.prototype.internal", "OU=SecuredNodes,DC=corp,DC=internal", 0x2A9C1B04);
         request_ui_composition_refresh();
     }
@@ -354,11 +278,11 @@ void process_administrative_panel_mouse_clicks(uint32_t mx, uint32_t my) {
     uint32_t defrag_btn_y = ADMIN_PANEL_Y + 374;
 
     if (mx >= defrag_btn_x && mx <= defrag_btn_x + 200 && my >= defrag_btn_y && my <= defrag_btn_y + 24) {
-        printf("[Admin Cockpit]: Submitting transactional sector re-alignment request...\\n");
+        printk("[Admin Cockpit]: Submitting transactional sector re-alignment request...\\n");
         bool queued = sys_queue_cluster_optimization(my_pid, 8200, 9500, 16);
         if (queued) {
             execute_secure_defrag_pass();
-            printf("[Admin Cockpit]: Secure defragmentation sweep complete. Obsolete source data blocks shredded.\\n");
+            printk("[Admin Cockpit]: Secure defragmentation sweep complete. Obsolete source data blocks shredded.\\n");
         }
         request_ui_composition_refresh();
     }
@@ -366,7 +290,7 @@ void process_administrative_panel_mouse_clicks(uint32_t mx, uint32_t my) {
     uint32_t wl_btn_x = ADMIN_PANEL_X + 460;
     uint32_t wl_btn_y = ADMIN_PANEL_Y + 330;
     if (mx >= wl_btn_x && mx <= wl_btn_x + 200 && my >= wl_btn_y && my <= wl_btn_y + 24) {
-        printf("[Admin Cockpit]: Registering runtime trusted external IP bypass rule...\\n");
+        printk("[Admin Cockpit]: Registering runtime trusted external IP bypass rule...\\n");
         // Securely whitelist a remote administrative workstation IP node (e.g., 192.168.1.50)
         sys_register_whitelisted_ip(my_pid, 0xC0A80132, "Admin Workstation");
         request_ui_composition_refresh();
@@ -375,11 +299,11 @@ void process_administrative_panel_mouse_clicks(uint32_t mx, uint32_t my) {
     uint32_t unseal_btn_x = ADMIN_PANEL_X + 240;
     uint32_t unseal_btn_y = ADMIN_PANEL_Y + 414;
     if (mx >= unseal_btn_x && mx <= unseal_btn_x + 200 && my >= unseal_btn_y && my <= unseal_btn_y + 24) {
-        printf("[Admin Cockpit]: Initiating secure motherboard profile unseal request...\\n");
+        printk("[Admin Cockpit]: Initiating secure motherboard profile unseal request...\\n");
         const char* admin_pin_input = prompt_admin_for_secondary_pin_dialog();
 
         if (sys_unseal_hardware_lock_profile(my_pid, admin_pin_input)) {
-            printf("[Admin Cockpit]: Hardware profile unsealed. Safe to initiate power down loops.\\n");
+            printk("[Admin Cockpit]: Hardware profile unsealed. Safe to initiate power down loops.\\n");
         }
         request_ui_composition_refresh();
     }

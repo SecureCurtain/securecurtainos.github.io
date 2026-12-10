@@ -10,3 +10,4 @@ struct brcmnand_platform_data {
 };
 
 #endif /* BRCMNAND_PLAT_DATA_H */
+

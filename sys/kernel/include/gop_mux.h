@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define GOP_MUX_MAGIC_TAG     0x474F504D
 #define GOP_MAX_APERTURES     6
@@ -30,3 +30,4 @@ void init_uefi_gop_multiplexer(uint64_t physical_fb_base_addr, uint32_t hw_w, ui
 int32_t sys_register_gop_window_aperture(uint32_t pid, uint32_t x, uint32_t y, uint32_t w, uint32_t h);
 bool sys_gop_blit_pixel_stream(uint32_t aperture_id, uint32_t pid, uint32_t local_x, uint32_t local_y, uint32_t pixel_color);
 uint32_t sys_scale_coordinate_value(uint32_t native_value);
+

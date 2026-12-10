@@ -19,3 +19,4 @@ struct ad7887_platform_data {
 };
 
 #endif /* IIO_ADC_AD7887_H_ */
+

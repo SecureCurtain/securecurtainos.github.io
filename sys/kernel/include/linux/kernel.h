@@ -1,6 +1,6 @@
-#pragma once
-#include <stddef.h>
-#include <stdint.h>
+﻿#pragma once
+#include "stddef.h"
+#include "stdint.h"
 
 #define KERN_EMERG   "<0>"
 #define KERN_ALERT   "<1>"

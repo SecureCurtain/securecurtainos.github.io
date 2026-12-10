@@ -80,3 +80,4 @@ static inline void tun_ptr_free(void *ptr)
 }
 #endif /* CONFIG_TUN */
 #endif /* __IF_TUN_H */
+

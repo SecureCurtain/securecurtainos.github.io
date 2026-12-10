@@ -9,3 +9,4 @@ struct omap_backlight_config {
 };
 
 #endif
+

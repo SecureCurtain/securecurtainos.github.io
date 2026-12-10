@@ -1,4 +1,4 @@
-/*
+﻿/*
  * SecureCurtain OS - Symmetric Multiprocessing (SMP) Subsystem
  * Author: Jared Busby (jb7572)
  *
@@ -10,8 +10,8 @@
  * - Synchronizes CPU core bringup with memory barriers and atomic spinlocks
  */
 
-#include <stdint.h>
-#include <stdbool.h>
+#include "stdint.h"
+#include "stdbool.h"
 
 #define MAX_CPUS 64
 
@@ -69,7 +69,7 @@ static void lapic_write(uint32_t reg, uint32_t value) {
     lapic_base[reg / 4] = value;
 }
 
-static __attribute__((unused)) uint32_t lapic_read(uint32_t reg) {
+static uint32_t lapic_read(uint32_t reg) {
     return lapic_base[reg / 4];
 }
 
@@ -140,3 +140,4 @@ void smp_init(void) {
 uint32_t smp_get_online_cpu_count(void) {
     return online_cpu_count;
 }
+

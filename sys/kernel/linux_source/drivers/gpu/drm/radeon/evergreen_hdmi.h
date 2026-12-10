@@ -67,3 +67,4 @@ void dce4_set_audio_packet(struct drm_encoder *encoder, u32 offset);
 void dce4_set_mute(struct drm_encoder *encoder, u32 offset, bool mute);
 
 #endif				/* __EVERGREEN_HDMI_H__ */
+

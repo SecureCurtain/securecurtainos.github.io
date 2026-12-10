@@ -51,3 +51,4 @@ static inline void bcm47xx_nvram_release_contents(char *nvram)
 #endif
 
 #endif /* __BCM47XX_NVRAM_H */
+

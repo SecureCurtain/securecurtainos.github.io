@@ -1929,3 +1929,4 @@ static inline void perf_lopwr_cb(bool mode)
 #endif
 
 #endif /* _LINUX_PERF_EVENT_H */
+

@@ -1,8 +1,9 @@
+﻿#include "../../kernel/include/swap_pager.h"
 #include "../../kernel/include/security_audit.h"
 #include "../../kernel/include/scim.h"
 #include "../../kernel/include/rbac.h"
-#include <stdio.h>
-#include <string.h>
+#include "kstring.h"
+
 
 #define EXPORT_DESTINATION_PATH "/vfs/home/desktop/SecurityReport.dat"
 
@@ -27,7 +28,7 @@ bool execute_secure_log_export_transaction(const char* admin_user, const char* a
     // 2. Kernel RBAC Verification Hook: Ensure calling PID holds PERM_READ_AUDIT_LOGS
     if (!rbac_verify_privilege(calling_pid, PERM_READ_AUDIT_LOGS)) {
         commit_security_audit_entry(EVENT_AUTH_FAILURE, "LOG_EXPORTER", "RBAC policy rejected log export: missing PERM_READ_AUDIT_LOGS.");
-        printf("[Log Exporter]: Access Denied: PID %d lacks PERM_READ_AUDIT_LOGS.\\n", calling_pid);
+        printk("[Log Exporter]: Access Denied: PID %d lacks PERM_READ_AUDIT_LOGS.\\n", calling_pid);
         return false;
     }
 
@@ -39,7 +40,7 @@ bool execute_secure_log_export_transaction(const char* admin_user, const char* a
 
     // Write a clean ASCII administrative header tag signature into the file
     const char* file_header_tag = "--- PROTOTYPE OS UNIFIED ADMINISTRATIVE SECURITY EXPORT CONSOLE ---\\n";
-    vfs_write(out_fd, (const uint8_t*)file_header_tag, strlen(file_header_tag));
+    vfs_write(out_fd, (const uint8_t*)file_header_tag, kstrlen(file_header_tag));
 
     // 2. Stream, decrypt, and re-serialize the records sequentially
     for (uint32_t i = 0; i < record_count; i++) {
@@ -50,7 +51,8 @@ bool execute_secure_log_export_transaction(const char* admin_user, const char* a
 
         // Reverse cryptographic unmasking matrix loop
         for (uint32_t b = 0; b < AUDIT_LOG_RECORD_SIZE; b++) {
-            extern SwapCryptoContext g_hibernation_crypto;
+            typedef struct { uint8_t key_buffer[32]; bool is_initialized; } SwapCryptoContext;
+    extern SwapCryptoContext g_hibernation_crypto;
             uint8_t key_byte = g_hibernation_crypto.key_buffer[b % SWAP_ENCRYPTION_KEY_SIZE];
             uint8_t cipher_byte = encrypted_block[b];
 
@@ -61,17 +63,17 @@ bool execute_secure_log_export_transaction(const char* admin_user, const char* a
         if (clear_record.magic == AUDIT_MAGIC_HEADER) {
             // Format decrypted data cleanly into a human-readable text block string layout
             char row_string[256];
-            snprintf(row_string, sizeof(row_string), 
+            ksnprintf(row_string, sizeof(row_string), 
                      "RECORD [%04d]  TIME:%010lld ms  TAG:%-12s  DESC:%s\\n", 
                      i, (long long)clear_record.timestamp_ms, clear_record.user_context, clear_record.description);
             
-            vfs_write(out_fd, (const uint8_t*)row_string, strlen(row_string));
+            vfs_write(out_fd, (const uint8_t*)row_string, kstrlen(row_string));
         }
     }
 
     vfs_close(out_fd);
     commit_security_audit_entry(EVENT_LOCKSCREEN_UNLOCKED, admin_user, "Security logs exported safely for inspection.");
-    printf("[Log Exporter]: Successfully compiled security archive file path: %s\\n", EXPORT_DESTINATION_PATH);
+    printk("[Log Exporter]: Successfully compiled security archive file path: %s\\n", EXPORT_DESTINATION_PATH);
     return true;
 }
 
@@ -88,3 +90,4 @@ void render_log_exporter_panel_gui(uint32_t wx, uint32_t wy) {
     gfx_draw_filled_rect(wx + 16, wy + 124, 120, 22, 0x3388AA); // Action box button
     gfx_draw_string(wx + 24, wy + 128, "[ EXPORT NOW ]", 0xFFFFFF);
 }
+

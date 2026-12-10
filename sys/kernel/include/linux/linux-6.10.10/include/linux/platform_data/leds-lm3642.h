@@ -35,3 +35,4 @@ struct lm3642_platform_data {
 };
 
 #endif /* __LINUX_LM3642_H */
+

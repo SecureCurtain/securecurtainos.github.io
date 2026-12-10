@@ -227,3 +227,4 @@ int gb_operation_init(void);
 void gb_operation_exit(void);
 
 #endif /* !__OPERATION_H */
+

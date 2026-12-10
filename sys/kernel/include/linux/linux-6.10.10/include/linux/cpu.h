@@ -236,3 +236,4 @@ static inline bool cpu_mitigations_auto_nosmt(void)
 #endif
 
 #endif /* _LINUX_CPU_H_ */
+

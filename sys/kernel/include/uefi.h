@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 
 typedef void* EFI_HANDLE;
 typedef size_t EFI_STATUS;

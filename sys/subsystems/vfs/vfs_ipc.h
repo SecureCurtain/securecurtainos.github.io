@@ -1,5 +1,5 @@
-#pragma once
-#include <stdint.h>
+﻿#pragma once
+#include "stdint.h"
 
 // Unique VFS IPC Command IDs
 #define VFS_CMD_OPEN   0x601

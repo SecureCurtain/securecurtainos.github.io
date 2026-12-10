@@ -57,3 +57,4 @@ static inline void *mtk_adsp_ipc_get_data(struct mtk_adsp_ipc *ipc)
 int mtk_adsp_ipc_send(struct mtk_adsp_ipc *ipc, unsigned int idx, uint32_t op);
 
 #endif /* MTK_ADSP_IPC_H */
+

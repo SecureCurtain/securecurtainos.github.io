@@ -173,3 +173,4 @@ static inline void print_ip_sym(const char *loglvl, unsigned long ip)
 }
 
 #endif /*_LINUX_KALLSYMS_H*/
+

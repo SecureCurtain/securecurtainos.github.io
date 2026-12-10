@@ -101,3 +101,4 @@ int gb_svc_watchdog_enable(struct gb_svc *svc);
 int gb_svc_watchdog_disable(struct gb_svc *svc);
 
 #endif /* __SVC_H */
+

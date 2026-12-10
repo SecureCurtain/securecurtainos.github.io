@@ -60,3 +60,4 @@ void btc_notify_uvd_to_smc(struct radeon_device *rdev,
 			   struct radeon_ps *radeon_new_state);
 
 #endif
+

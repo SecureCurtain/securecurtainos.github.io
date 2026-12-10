@@ -33,3 +33,4 @@ extern char *bin2hex(char *dst, const void *src, size_t count);
 bool mac_pton(const char *s, u8 *mac);
 
 #endif
+

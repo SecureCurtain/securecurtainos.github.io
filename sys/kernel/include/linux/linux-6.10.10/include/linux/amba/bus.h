@@ -202,3 +202,4 @@ struct amba_device name##_device = {				\
 	builtin_driver(__amba_drv, amba_driver_register)
 
 #endif
+

@@ -1,9 +1,9 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 #include "ipc.h" // Needed to route encryption parameters over secure handles
 
-// 🛡️ SECURITY: Standardized TPM IPC Command Identifiers
+// ðŸ›¡ï¸ SECURITY: Standardized TPM IPC Command Identifiers
 #define TPM_CMD_INIT          0xC01
 #define TPM_CMD_SEAL_KEY      0xC02
 #define TPM_CMD_UNSEAL_KEY    0xC03
@@ -11,7 +11,7 @@
 #define TPM_KEY_MAX_LEN       32   // Standard 256-bit AES cryptographic key size
 #define TPM_BLOB_MAX_LEN      128  // Encapsulated data blob allocation layout boundary
 
-// 🛡️ STRUCTURED TPM SEAL REQUEST PACKET
+// ðŸ›¡ï¸ STRUCTURED TPM SEAL REQUEST PACKET
 // Encapsulates raw cryptographic keys safely inside standard ipc_message_t envelopes
 typedef struct {
     uint32_t target_pcr_mask;              // PCR registers to lock against (e.g. Bit 0 for Core Boot)
@@ -19,7 +19,7 @@ typedef struct {
     uint8_t  raw_key[TPM_KEY_MAX_LEN];     // The plaintext key to be sealed inside the TPM hardware
 } __attribute__((packed)) tpm_ipc_seal_frame_t;
 
-// 🛡️ STRUCTURED TPM UNSEAL RESPONSE PACKET
+// ðŸ›¡ï¸ STRUCTURED TPM UNSEAL RESPONSE PACKET
 typedef struct {
     int32_t  status_code;                  // 0 = Success, -4 = Integrity/PCR Authorization Failure
     uint16_t key_length;
@@ -34,7 +34,7 @@ typedef struct {
 void init_tpm_lockbox(void);
 
 /**
- * 🛡️ SANDBOXED TPM CONTROL SERVER MODULE
+ * ðŸ›¡ï¸ SANDBOXED TPM CONTROL SERVER MODULE
  * Executes entirely within the unprivileged user-space 'tpm_lockbox_server.bin' 
  * process container. It safely formats command buffers, verifies lengths, 
  * and handles hardware register communication loops without touching supervisor memory.

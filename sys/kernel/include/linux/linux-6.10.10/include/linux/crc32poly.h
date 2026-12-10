@@ -18,3 +18,4 @@
 #define CRC32C_POLY_LE 0x82F63B78
 
 #endif /* _LINUX_CRC32_POLY_H */
+

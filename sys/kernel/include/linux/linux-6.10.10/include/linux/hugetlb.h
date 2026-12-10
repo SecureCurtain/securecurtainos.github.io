@@ -1330,3 +1330,4 @@ hugetlb_walk(struct vm_area_struct *vma, unsigned long addr, unsigned long sz)
 }
 
 #endif /* _LINUX_HUGETLB_H */
+

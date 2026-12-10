@@ -598,3 +598,4 @@ static inline struct dentry *d_next_sibling(const struct dentry *dentry)
 }
 
 #endif	/* __LINUX_DCACHE_H */
+

@@ -12,3 +12,4 @@ struct software_node;
 extern const struct software_node swnode_gpio_undefined;
 
 #endif /* __LINUX_GPIO_PROPERTY_H */
+

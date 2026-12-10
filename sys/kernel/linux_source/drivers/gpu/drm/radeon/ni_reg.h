@@ -130,3 +130,4 @@
 #       define NI_DIG_SWAP(x)                          (((x) & 0x1) << 18)
 #       define NI_DIG_SYMCLK_FE_ON                     (0x1 << 24)
 #endif
+

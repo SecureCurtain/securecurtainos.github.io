@@ -49,3 +49,4 @@ struct sdhci_pxa_platdata {
 	unsigned int	pm_caps;
 };
 #endif /* _PXA_SDHCI_H_ */
+

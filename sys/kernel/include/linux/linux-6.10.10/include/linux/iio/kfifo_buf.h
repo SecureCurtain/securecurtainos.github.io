@@ -20,3 +20,4 @@ int devm_iio_kfifo_buffer_setup_ext(struct device *dev,
 	devm_iio_kfifo_buffer_setup_ext((dev), (indio_dev), (setup_ops), NULL)
 
 #endif
+

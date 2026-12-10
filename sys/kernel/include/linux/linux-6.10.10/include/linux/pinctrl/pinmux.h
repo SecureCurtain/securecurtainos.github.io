@@ -82,3 +82,4 @@ struct pinmux_ops {
 };
 
 #endif /* __LINUX_PINCTRL_PINMUX_H */
+

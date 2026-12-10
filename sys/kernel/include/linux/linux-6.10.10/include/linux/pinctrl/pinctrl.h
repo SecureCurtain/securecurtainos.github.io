@@ -241,3 +241,4 @@ extern const char *pinctrl_dev_get_devname(struct pinctrl_dev *pctldev);
 extern void *pinctrl_dev_get_drvdata(struct pinctrl_dev *pctldev);
 
 #endif /* __LINUX_PINCTRL_PINCTRL_H */
+

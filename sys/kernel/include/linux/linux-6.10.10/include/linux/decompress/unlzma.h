@@ -11,3 +11,4 @@ int unlzma(unsigned char *, long,
 	);
 
 #endif
+

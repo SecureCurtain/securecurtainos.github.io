@@ -1,6 +1,6 @@
-#include "linux_signals.h"
-#include <stdio.h>
-#include <string.h>
+﻿#include "linux_signals.h"
+#include "kstring.h"
+
 
 #define MAX_LINUX_SIG_PROCS 64
 #define _NSIG 65
@@ -15,8 +15,8 @@ typedef struct {
 static LinuxProcSignalState g_sig_states[MAX_LINUX_SIG_PROCS];
 
 void init_linux_signals(void) {
-    memset(g_sig_states, 0, sizeof(g_sig_states));
-    printf("[Kernel Subsystem]: Linux POSIX RT-Signal architecture and dispatchers ready.\\n");
+    kmemset(g_sig_states, 0, sizeof(g_sig_states));
+    printk("[Kernel Subsystem]: Linux POSIX RT-Signal architecture and dispatchers ready.\\n");
 }
 
 static LinuxProcSignalState* get_proc_sig_state(uint32_t pid) {
@@ -44,10 +44,10 @@ int32_t sys_linux_rt_sigaction(uint32_t pid, int sig, const LinuxSigaction* act,
     if (!st) return -12; // -ENOMEM
 
     if (oldact) {
-        memcpy(oldact, &st->actions[sig], sizeof(LinuxSigaction));
+        kmemcpy(oldact, &st->actions[sig], sizeof(LinuxSigaction));
     }
     if (act) {
-        memcpy(&st->actions[sig], act, sizeof(LinuxSigaction));
+        kmemcpy(&st->actions[sig], act, sizeof(LinuxSigaction));
     }
     return 0;
 }
@@ -80,3 +80,4 @@ int32_t sys_linux_kill(uint32_t caller_pid, int target_pid, int sig) {
     }
     return 0;
 }
+

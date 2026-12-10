@@ -58,3 +58,4 @@ static inline int digsig_verify(struct key *keyring, const char *sig,
 #endif /* CONFIG_SIGNATURE */
 
 #endif /* _DIGSIG_H */
+

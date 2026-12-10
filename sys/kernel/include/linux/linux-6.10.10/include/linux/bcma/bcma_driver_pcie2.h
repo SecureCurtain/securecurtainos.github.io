@@ -157,3 +157,4 @@ struct bcma_drv_pcie2 {
 #define pcie2_mask32(pcie2, offset, mask)	bcma_mask32((pcie2)->core, offset, mask)
 
 #endif /* LINUX_BCMA_DRIVER_PCIE2_H_ */
+

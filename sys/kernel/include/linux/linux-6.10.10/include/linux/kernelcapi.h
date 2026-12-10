@@ -43,3 +43,4 @@
 #define CAPI_MSGCTRLERONLYSUPPORTEXTEQUIP 0x110b
 
 #endif				/* __KERNELCAPI_H__ */
+

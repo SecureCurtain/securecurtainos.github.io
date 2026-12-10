@@ -46,3 +46,4 @@
 #define IS_SETLKW(cmd)	(IS_SETLKW32(cmd) || IS_SETLKW64(cmd))
 
 #endif
+

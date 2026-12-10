@@ -29,3 +29,4 @@ int meson_sm_call_read(struct meson_sm_firmware *fw, void *buffer,
 struct meson_sm_firmware *meson_sm_get(struct device_node *firmware_node);
 
 #endif /* _MESON_SM_FW_H_ */
+

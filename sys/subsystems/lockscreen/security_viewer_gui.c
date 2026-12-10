@@ -1,7 +1,7 @@
-#include "../../kernel/include/security_audit.h"
+﻿#include "../../kernel/include/security_audit.h"
 #include "lock_screen.h"
-#include <stdio.h>
-#include <string.h>
+#include "kstring.h"
+
 
 #define MAX_VIEWER_RECORDS 128
 static UnifiedViewerRecord g_viewer_records[MAX_VIEWER_RECORDS];
@@ -34,3 +34,4 @@ void render_unified_security_viewer(void) {
 
     gfx_draw_filled_rect(vx + 10, vy + 65, 680, 1, 0x3E3E42);
 }
+

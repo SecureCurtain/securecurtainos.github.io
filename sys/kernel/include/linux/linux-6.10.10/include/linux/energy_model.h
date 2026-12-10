@@ -394,3 +394,4 @@ static inline int em_dev_update_chip_binning(struct device *dev)
 #endif
 
 #endif
+

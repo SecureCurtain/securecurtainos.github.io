@@ -225,3 +225,4 @@ static inline void tick_setup_hrtimer_broadcast(void) { }
 #endif /* !CONFIG_GENERIC_CLOCKEVENTS */
 
 #endif /* _LINUX_CLOCKCHIPS_H */
+

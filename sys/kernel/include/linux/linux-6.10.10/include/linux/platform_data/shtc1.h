@@ -12,3 +12,4 @@ struct shtc1_platform_data {
 	bool high_precision;
 };
 #endif /* __SHTC1_H_ */
+

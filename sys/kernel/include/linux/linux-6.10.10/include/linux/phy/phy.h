@@ -561,3 +561,4 @@ static inline void phy_remove_lookup(struct phy *phy, const char *con_id,
 #endif
 
 #endif /* __DRIVERS_PHY_H */
+

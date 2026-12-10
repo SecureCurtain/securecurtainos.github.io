@@ -9,3 +9,4 @@ int unlzo(unsigned char *inbuf, long len,
 	long *pos,
 	void(*error)(char *x));
 #endif
+

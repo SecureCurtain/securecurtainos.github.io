@@ -21,3 +21,4 @@ int da850_pll0_init(struct device *dev, void __iomem *base, struct regmap *cfgch
 #endif
 
 #endif /* __LINUX_CLK_DAVINCI_PLL_H___ */
+

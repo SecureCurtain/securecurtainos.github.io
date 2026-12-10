@@ -56,3 +56,4 @@ struct dmtimer_platform_data {
 };
 
 #endif /* __PLATFORM_DATA_DMTIMER_OMAP_H__ */
+

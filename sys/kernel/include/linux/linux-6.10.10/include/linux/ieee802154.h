@@ -449,3 +449,4 @@ static inline void ieee802154_random_extended_addr(__le64 *addr)
 }
 
 #endif /* LINUX_IEEE802154_H */
+

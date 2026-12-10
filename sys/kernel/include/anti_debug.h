@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define ANTI_DEBUG_MAGIC_TAG 0x41444247 // "ADBG" tracking token
 

@@ -37,3 +37,4 @@ struct dwc2_hsotg_plat {
 extern void dwc2_hsotg_set_platdata(struct dwc2_hsotg_plat *pd);
 
 #endif /* __LINUX_USB_S3C_HSOTG_H */
+

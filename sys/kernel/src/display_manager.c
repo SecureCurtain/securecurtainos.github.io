@@ -1,7 +1,7 @@
-#include "display_manager.h"
+﻿#include "display_manager.h"
 #include "ipc.h"
 #include "auth.h"
-#include <string.h>
+#include "kstring.h"
 
 // Add this near the top of display_manager.c under your #includes:
 int display_manager_route_pixel(int32_t global_x, int32_t global_y, uint8_t* out_monitor_id, int32_t* out_local_x, int32_t* out_local_y);
@@ -23,7 +23,7 @@ static ipc_handle_t        g_auth_proxy = 8; // Tied directly to your auth_serve
 extern void print_string(const char* str, int row);
 
 void init_display_manager(void) {
-    memset(g_monitors, 0, sizeof(g_monitors));
+    kmemset(g_monitors, 0, sizeof(g_monitors));
     g_connected_monitors_count = 0;
 
     // Primary Display (Monitor 0) defaults to global origin (0,0)
@@ -40,7 +40,7 @@ void init_display_manager(void) {
 }
 
 /**
- * 🛡️ COMPANION GUI: RENDER DISPLAY ARRANGEMENT PANEL
+ * ðŸ›¡ï¸ COMPANION GUI: RENDER DISPLAY ARRANGEMENT PANEL
  * Generates an unprivileged graphical window utility dialog within the compositor 
  * to let authorized users drag and click boxes to change display orientations.
  */
@@ -51,7 +51,7 @@ void display_manager_draw_config_gui(void) {
 }
 
 /**
- * 🛡️ SPATIAL COORDINATE TRANSLATOR LOOP
+ * ðŸ›¡ï¸ SPATIAL COORDINATE TRANSLATOR LOOP
  * Converts a raw coordinate pair from your user-space input_router.bin 
  * and identifies which specific physical screen buffer it maps onto.
  */
@@ -61,7 +61,7 @@ int display_manager_route_pixel(int32_t global_x, int32_t global_y, uint8_t* out
         sandboxed_monitor_t* m = &g_monitors[i];
         if (!m->is_active) continue;
 
-        // 1. 🛡️ CRITICAL SPATIAL BOUNDARY FILTER: Verify vector coordinates fit the current monitor slice
+        // 1. ðŸ›¡ï¸ CRITICAL SPATIAL BOUNDARY FILTER: Verify vector coordinates fit the current monitor slice
         if (global_x >= m->x_offset && global_x < (m->x_offset + (int32_t)m->width) &&
             global_y >= m->y_offset && global_y < (m->y_offset + (int32_t)m->height)) {
             
@@ -79,7 +79,7 @@ int handle_display_manager_message(const ipc_message_t* msg, ipc_message_t* out_
     if (!msg || !out_response) return -1;
     if (msg->message_type != DISP_CMD_SET_ALIGNMENT) return -1;
 
-    memset(out_response, 0, sizeof(ipc_message_t));
+    kmemset(out_response, 0, sizeof(ipc_message_t));
     out_response->message_type = msg->message_type;
     out_response->payload_length = sizeof(int32_t);
     int32_t* return_status = (int32_t*)out_response->payload;
@@ -91,13 +91,13 @@ int handle_display_manager_message(const ipc_message_t* msg, ipc_message_t* out_
 
     const display_ipc_align_frame_t* align = (const display_ipc_align_frame_t*)msg->payload;
 
-    // 2. 🛡️ SECURITY FIXED: Enforce User Authorization Handshake verification
+    // 2. ðŸ›¡ï¸ SECURITY FIXED: Enforce User Authorization Handshake verification
     // Blocks unauthenticated apps from stealthily restructuring monitor grids to execute UI click-jacking attacks.
     ipc_message_t auth_check_tx, auth_check_rx;
-    memset(&auth_check_tx, 0, sizeof(ipc_message_t));
+    kmemset(&auth_check_tx, 0, sizeof(ipc_message_t));
     auth_check_tx.message_type = AUTH_CMD_VALIDATE_TOKEN;
     auth_check_tx.payload_length = 32;
-    memcpy(auth_check_tx.payload, align->session_token, 32);
+    kmemcpy(auth_check_tx.payload, align->session_token, 32);
 
     int auth_status = ipc_send_message(g_auth_proxy, &auth_check_tx);
     if (auth_status != IPC_SUCCESS || ipc_receive_message(g_auth_proxy, &auth_check_rx) != IPC_SUCCESS) {
@@ -107,7 +107,7 @@ int handle_display_manager_message(const ipc_message_t* msg, ipc_message_t* out_
 
     auth_ipc_response_frame_t* auth_resp = (auth_ipc_response_frame_t*)auth_check_rx.payload;
 
-    // 3. 🛡️ REFACTORED WORKSPACE ALIGNMENT MANAGER
+    // 3. ðŸ›¡ï¸ REFACTORED WORKSPACE ALIGNMENT MANAGER
     // Check if the current user session belongs to the verified master "aaa" account (UID 1000)
     if (auth_resp->status_code != 0 || auth_resp->authorized_uid != 1000) {
         print_string("[SECURITY LOCKOUT] Unauthorized display reconfiguration block!", 31);
@@ -136,3 +136,4 @@ int handle_display_manager_message(const ipc_message_t* msg, ipc_message_t* out_
     *return_status = 0; // Success
     return 0;
 }
+

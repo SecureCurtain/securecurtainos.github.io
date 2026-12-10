@@ -198,3 +198,4 @@ int kv_copy_bytes_to_smc(struct radeon_device *rdev,
 			 const u8 *src, u32 byte_count, u32 limit);
 
 #endif
+

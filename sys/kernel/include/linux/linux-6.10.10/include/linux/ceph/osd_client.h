@@ -651,3 +651,4 @@ static inline u64 ceph_sparse_ext_map_end(struct ceph_osd_req_op *op)
 }
 
 #endif
+

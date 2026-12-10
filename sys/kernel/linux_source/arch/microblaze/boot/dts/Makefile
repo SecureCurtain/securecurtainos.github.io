@@ -18,3 +18,4 @@ endif
 
 # Rule to build device tree blobs
 DTC_FLAGS := -p 1024
+

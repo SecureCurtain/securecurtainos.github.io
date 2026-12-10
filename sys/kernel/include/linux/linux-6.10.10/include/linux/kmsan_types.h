@@ -35,3 +35,4 @@ struct kmsan_ctx {
 };
 
 #endif /* _LINUX_KMSAN_TYPES_H */
+

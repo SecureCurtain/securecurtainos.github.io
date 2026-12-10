@@ -29,3 +29,4 @@ int dsa_8021q_rx_source_port(u16 vid);
 bool vid_is_dsa_8021q(u16 vid);
 
 #endif /* _NET_DSA_8021Q_H */
+

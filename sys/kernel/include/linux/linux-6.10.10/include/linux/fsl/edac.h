@@ -7,3 +7,4 @@ struct mpc85xx_edac_pci_plat_data {
 };
 
 #endif
+

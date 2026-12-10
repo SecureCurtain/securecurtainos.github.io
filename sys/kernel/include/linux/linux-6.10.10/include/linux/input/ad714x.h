@@ -61,3 +61,4 @@ struct ad714x_platform_data {
 };
 
 #endif
+

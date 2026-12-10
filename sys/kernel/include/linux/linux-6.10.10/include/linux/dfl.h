@@ -93,3 +93,4 @@ void dfl_driver_unregister(struct dfl_driver *dfl_drv);
 
 void *dfh_find_param(struct dfl_device *dfl_dev, int param_id, size_t *pcount);
 #endif /* __LINUX_DFL_H */
+

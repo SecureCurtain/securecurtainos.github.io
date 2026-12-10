@@ -442,3 +442,4 @@ ssize_t iio_write_channel_ext_info(struct iio_channel *chan, const char *attr,
 				   const char *buf, size_t len);
 
 #endif
+

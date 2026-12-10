@@ -29,3 +29,4 @@ enum pef2256_version {
 enum pef2256_version pef2256_get_version(struct pef2256 *pef2256);
 
 #endif /* __PEF2256_H__ */
+

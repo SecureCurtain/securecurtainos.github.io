@@ -65,3 +65,4 @@ struct pinconf_ops {
 };
 
 #endif /* __LINUX_PINCTRL_PINCONF_H */
+

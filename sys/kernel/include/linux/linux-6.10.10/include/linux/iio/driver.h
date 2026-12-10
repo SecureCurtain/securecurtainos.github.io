@@ -41,3 +41,4 @@ int iio_map_array_unregister(struct iio_dev *indio_dev);
 int devm_iio_map_array_register(struct device *dev, struct iio_dev *indio_dev, struct iio_map *maps);
 
 #endif
+

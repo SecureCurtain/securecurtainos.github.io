@@ -85,14 +85,12 @@ static void pic_remap(void) {
     outb(0xA1, 0x00); io_wait(); // Unmask slave
 }
 
-extern void *isr_stub_table[256];
-
 void idt_init(void) {
     serial_puts("[IDT] Configuring 256 Interrupt Descriptor Gates & PIC...\n");
 
     for (int i = 0; i < IDT_MAX_ENTRIES; i++) {
         irq_routines[i] = NULL;
-        idt_set_gate(i, isr_stub_table[i], 0x8E, 0); // Present, Ring 0, 64-bit Interrupt Gate
+        idt_set_gate(i, (void *)default_exception_handler, 0x8E, 0); // Present, Ring 0, 64-bit Interrupt Gate
     }
 
     pic_remap();
@@ -103,3 +101,4 @@ void idt_init(void) {
     __asm__ volatile ("lidt %0" : : "m"(idt_descriptor));
     serial_puts("[IDT] IDTR loaded. 256 Interrupt Gates Active.\n");
 }
+

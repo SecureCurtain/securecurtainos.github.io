@@ -26,3 +26,4 @@ static inline int get_injectable_error_type(unsigned long addr)
 #endif
 
 #endif /* _LINUX_ERROR_INJECTION_H */
+

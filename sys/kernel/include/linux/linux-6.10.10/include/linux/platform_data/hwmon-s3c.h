@@ -44,3 +44,4 @@ struct s3c_hwmon_pdata {
 extern void __init s3c_hwmon_set_platdata(struct s3c_hwmon_pdata *pd);
 
 #endif /* __HWMON_S3C_H__ */
+

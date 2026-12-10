@@ -22,3 +22,4 @@ struct g762_platform_data {
 };
 
 #endif /* __LINUX_PLATFORM_DATA_G762_H__ */
+

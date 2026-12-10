@@ -1,19 +1,19 @@
-#include "net_whitelist.h"
+﻿#include "net_whitelist.h"
 #include "rbac.h"
 #include "security_audit.h"
 #include "keyring.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static SecureWhitelistRegistry g_net_whitelist;
 
 void init_network_whitelist_subsystem(void) {
-    memset(&g_net_whitelist, 0, sizeof(SecureWhitelistRegistry));
+    kmemset(&g_net_whitelist, 0, sizeof(SecureWhitelistRegistry));
     g_net_whitelist.magic = WHITELIST_MAGIC_TAG;
     g_net_whitelist.total_entries = 0;
     g_net_whitelist.strict_bypass_active = true;
 
-    printf("[Kernel Whitelist]: Administrative connection bypass matrix armed.\\n");
+    printk("[Kernel Whitelist]: Administrative connection bypass matrix armed.\\n");
 
     // Pre-seed local trusted loopback and gateway interface routes natively
     sys_register_whitelisted_ip(0, 0x7F000001, "Localhost Loopback"); // 127.0.0.1
@@ -25,7 +25,7 @@ bool sys_register_whitelisted_ip(uint32_t calling_pid, uint32_t ip, const char* 
 
     // PRIVILEGE BARRIER: Modifying network bypass structures requires verified NetAdmin clearance
     if (calling_pid != 0 && !rbac_verify_privilege(calling_pid, 0x00000002 /* PERM_INJECT_FIREWALL */)) {
-        printf("[Whitelist Error]: Security rejection: Insufficient role permissions.\\n");
+        printk("[Whitelist Error]: Security rejection: Insufficient role permissions.\\n");
         return false;
     }
 
@@ -39,11 +39,11 @@ bool sys_register_whitelisted_ip(uint32_t calling_pid, uint32_t ip, const char* 
     uint32_t idx = g_net_whitelist.total_entries;
     WhitelistEntryNode* entry = &g_net_whitelist.entries[idx];
     entry->ipv4_address = ip;
-    strncpy(entry->node_description, desc, 31);
+    kstrncpy(entry->node_description, desc, 31);
     entry->is_active = true;
 
     g_net_whitelist.total_entries++;
-    printf("[Whitelist DB]: Sealed trusted IP bypass slot: %d.%d.%d.%d [%s]\\n",
+    printk("[Whitelist DB]: Sealed trusted IP bypass slot: %d.%d.%d.%d [%s]\\n",
            (ip >> 24) & 0xFF, (ip >> 16) & 0xFF, (ip >> 8) & 0xFF, ip & 0xFF, desc);
     return true;
 }
@@ -91,3 +91,4 @@ bool verify_is_ip_whitelisted(uint32_t incoming_ip) {
     uint64_t expected_token = ((uint64_t)incoming_ip << 32) ^ (*(uint64_t*)admin_token_key);
     return verify_is_ip_whitelisted_secure(incoming_ip, expected_token);
 }
+

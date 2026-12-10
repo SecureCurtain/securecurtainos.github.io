@@ -80,3 +80,4 @@ static inline u32 __attribute_const__ __hash_32(u32 a)
 
 #endif /* !CONFIG_XILINX_MICROBLAZE0_USE_HW_MUL */
 #endif /* _ASM_HASH_H */
+

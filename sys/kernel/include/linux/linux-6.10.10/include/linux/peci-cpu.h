@@ -38,3 +38,4 @@ int peci_mmio_read(struct peci_device *device, u8 bar, u8 seg,
 		   u8 bus, u8 dev, u8 func, u64 address, u32 *data);
 
 #endif /* __LINUX_PECI_CPU_H */
+

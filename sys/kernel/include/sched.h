@@ -1,4 +1,4 @@
-/* SecureCurtain OS - Preemptive Multitasking & Round-Robin Task Scheduler Header
+﻿/* SecureCurtain OS - Preemptive Multitasking & Round-Robin Task Scheduler Header
  * Author: Jared Busby (jb7572)
  * Architecture: x86_64 Freestanding
  */
@@ -6,19 +6,22 @@
 #ifndef _SECURECURTAIN_SCHED_H
 #define _SECURECURTAIN_SCHED_H
 
-#include <stdint.h>
-#include <stddef.h>
-#include <stdbool.h>
+#include "stdint.h"
+#include "stddef.h"
+#include "stdbool.h"
 
 #define KERNEL_TASK_STACK_SIZE (32 * 1024) // 32 KB per kernel thread
 #define DEFAULT_TIME_SLICE     5           // 5 ticks = 50ms at 100Hz
 #define MAX_TASKS              64
 
+#ifndef PERSONALITY_NATIVE_DEFINED
+#define PERSONALITY_NATIVE_DEFINED
 typedef enum {
     PERSONALITY_NATIVE = 0,
     PERSONALITY_LINUX  = 1,
     PERSONALITY_WINDOWS = 2
 } os_personality_t;
+#endif
 
 typedef enum {
     TASK_READY = 0,
@@ -38,7 +41,6 @@ struct task {
     os_personality_t personality; // Dual-persona isolation (Linux vs Windows)
     uint64_t rsp;                 // Saved kernel stack pointer (%rsp)
     uint64_t user_rsp;            // Userland stack pointer (Ring 3)
-    uint64_t user_entry_point;    // Userland entry point instruction pointer (Ring 3 RIP)
     bool is_user_mode;            // Flag indicating Ring 3 task
     uintptr_t cr3;                // PML4 physical memory space (CR3)
     uint64_t priority;            // Priority weight (1 = Low, 5 = Normal, 10 = Real-time)
@@ -74,3 +76,4 @@ struct sched_stats sched_get_stats(void);
 void sched_dump_tasks(void);
 
 #endif /* _SECURECURTAIN_SCHED_H */
+

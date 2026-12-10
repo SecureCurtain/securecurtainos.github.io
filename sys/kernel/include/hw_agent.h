@@ -1,12 +1,12 @@
-// =========================================================================
+﻿// =========================================================================
 // AUTOMATED HARDWARE SYNTHESIS CONFIGURATION AGENT HEADER
 // =========================================================================
 #ifndef SECURECURTAIN_HW_AGENT_H
 #define SECURECURTAIN_HW_AGENT_H
 
 #pragma once
-#include <stdint.h>
-#include <stdbool.h>
+#include "stdint.h"
+#include "stdbool.h"
 
 #define HW_AGENT_MAGIC_TAG     0x48574147 // "HWAG" binary tracking token
 #define MAX_CPU_BRAND_LEN      48
@@ -40,3 +40,4 @@ void sys_execute_pass2_profile_synthesis(void);
 const HardwareManifest* sys_get_synthesized_manifest(void);
 
 #endif // SECURECURTAIN_HW_AGENT_H
+

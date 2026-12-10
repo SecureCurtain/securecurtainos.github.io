@@ -6,3 +6,4 @@ obj-y			+= boot/dts/
 
 # for cleaning
 subdir- += boot
+

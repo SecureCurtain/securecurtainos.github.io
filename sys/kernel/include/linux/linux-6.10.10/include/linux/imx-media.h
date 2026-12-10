@@ -23,3 +23,4 @@ enum imx_ctrl_id {
 };
 
 #endif
+

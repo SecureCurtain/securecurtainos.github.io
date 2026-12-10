@@ -20,3 +20,4 @@ static inline bool should_fail_usercopy(void) { return false; }
 #endif /* CONFIG_FAULT_INJECTION_USERCOPY */
 
 #endif /* __LINUX_FAULT_INJECT_USERCOPY_H__ */
+

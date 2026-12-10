@@ -1,7 +1,7 @@
-#include "kbd_shield.h"
+﻿#include "kbd_shield.h"
 #include "security_audit.h"
 #include "kstring.h"
-#include <stdio.h>
+
 
 static KbdShieldControlRegistry g_kbd_shield;
 
@@ -18,7 +18,7 @@ void init_hardware_keyboard_shield(void) {
     g_kbd_shield.metrics.active_obfuscation_key = SHIELD_MASK_KEY;
     g_kbd_shield.metrics.is_shielding_active = true;
 
-    printf("[Kernel Keyboard Shield]: PS/2 hardware interrupt shielding matrix active.\\n");
+    printk("[Kernel Keyboard Shield]: PS/2 hardware interrupt shielding matrix active.\\n");
 }
 
 uint8_t sys_kbd_shield_intercept_isr_scancode(void) {
@@ -68,3 +68,4 @@ char sys_kbd_translate_scancode_to_ascii(uint8_t shielded_scancode) {
     }
     return 0;
 }
+

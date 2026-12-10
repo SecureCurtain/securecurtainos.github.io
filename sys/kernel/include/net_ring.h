@@ -1,12 +1,12 @@
-// =========================================================================
+﻿// =========================================================================
 // PHYSICAL BUS-MASTERING NETWORK RING BUFFER DESCRIPTOR TRACKER HEADER
 // =========================================================================
 #ifndef SECURECURTAIN_NET_RING_H
 #define SECURECURTAIN_NET_RING_H
 
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
+#include "stdint.h"
+#include "stdbool.h"
+#include "stddef.h"
 
 #define NET_RING_MAGIC_TAG   0x4E545247 // "NTRG" tracking token
 #define NET_RING_CEILING     64
@@ -49,4 +49,6 @@ int32_t sys_net_getpeername(int32_t fd, void* addr, uint32_t* addrlen);
 int32_t sys_net_setsockopt(int32_t fd, int32_t level, int32_t optname, const void* optval, uint32_t optlen);
 int32_t sys_net_getsockopt(int32_t fd, int32_t level, int32_t optname, void* optval, uint32_t* optlen);
 
+void set_net_ring_cpu_tuning_profile(uint32_t profile_id);
 #endif // SECURECURTAIN_NET_RING_H
+

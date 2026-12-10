@@ -1,0 +1,9 @@
+build/
+bin/
+iso/
+*.o
+*.bin
+*.iso
+*.elf
+*.img
+.git/

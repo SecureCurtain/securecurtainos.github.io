@@ -138,3 +138,4 @@ void cn_queue_free_dev(struct cn_queue_dev *dev);
 int cn_cb_equal(const struct cb_id *, const struct cb_id *);
 
 #endif				/* __CONNECTOR_H */
+

@@ -1,13 +1,13 @@
-#include "lwip.h"
-#include <string.h>
-#include <stdio.h>
+﻿#include "lwip.h"
+#include "kstring.h"
+
 
 #define MAX_LWIP_SOCKETS 32
 static LwipSocketDescriptor g_lwip_sockets[MAX_LWIP_SOCKETS];
 
 void init_lwip_network_stack(void) {
-    memset(g_lwip_sockets, 0, sizeof(g_lwip_sockets));
-    printf("[Kernel lwIP]: Lightweight TCP/IP network protocol stack online.\\n");
+    kmemset(g_lwip_sockets, 0, sizeof(g_lwip_sockets));
+    printk("[Kernel lwIP]: Lightweight TCP/IP network protocol stack online.\\n");
 }
 
 int32_t lwip_socket_create(int domain, int type, int protocol) {
@@ -27,7 +27,7 @@ int32_t lwip_socket_connect(int32_t sock_id, uint32_t ip, uint16_t port) {
     g_lwip_sockets[sock_id].remote_ip = ip;
     g_lwip_sockets[sock_id].remote_port = port;
     g_lwip_sockets[sock_id].state = 2; // Connected
-    printf("[lwIP Stack]: Socket %d connected to 0x%08X:%d\\n", sock_id, ip, port);
+    printk("[lwIP Stack]: Socket %d connected to 0x%08X:%d\\n", sock_id, ip, port);
     return 0;
 }
 
@@ -44,6 +44,7 @@ int32_t lwip_socket_recv(int32_t sock_id, uint8_t* buffer, uint32_t max_len) {
 
 void lwip_socket_close(int32_t sock_id) {
     if (sock_id > 0 && sock_id < MAX_LWIP_SOCKETS) {
-        memset(&g_lwip_sockets[sock_id], 0, sizeof(LwipSocketDescriptor));
+        kmemset(&g_lwip_sockets[sock_id], 0, sizeof(LwipSocketDescriptor));
     }
 }
+

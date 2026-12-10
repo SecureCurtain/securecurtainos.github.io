@@ -16,3 +16,4 @@ struct device_node;
 int xtensa_pic_init_legacy(struct device_node *interrupt_parent);
 
 #endif /* __LINUX_IRQCHIP_XTENSA_PIC_H */
+

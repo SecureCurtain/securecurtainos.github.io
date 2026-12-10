@@ -230,3 +230,4 @@ static inline int pinconf_generic_dt_node_to_map_all(struct pinctrl_dev *pctldev
 }
 
 #endif /* __LINUX_PINCTRL_PINCONF_GENERIC_H */
+

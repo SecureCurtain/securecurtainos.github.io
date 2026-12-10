@@ -48,3 +48,4 @@ void rdmacg_uncharge(struct rdma_cgroup *cg,
 		     enum rdmacg_resource_type index);
 #endif	/* CONFIG_CGROUP_RDMA */
 #endif	/* _CGROUP_RDMA_H */
+

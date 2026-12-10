@@ -304,3 +304,4 @@ static inline u8 canfd_sanitize_len(u8 len)
 }
 
 #endif /* !_CAN_LENGTH_H */
+

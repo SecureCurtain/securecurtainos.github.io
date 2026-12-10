@@ -103,3 +103,4 @@ static inline u32 __bitrev32(u32 x)
 	__bitrev8(__x)	;			\
  })
 #endif /* _LINUX_BITREV_H */
+

@@ -1,6 +1,6 @@
-#include <stddef.h>
-#include <stdbool.h>
-#include <string.h>
+﻿#include "stddef.h"
+#include "stdbool.h"
+#include "kstring.h"
 #include "ntfs_structures.h"
 #include "../win32/win32_string.h" // Holds your convert_utf16_to_utf8 string utility
 
@@ -46,7 +46,7 @@ uint64_t ntfs_resolve_directory_entry(const uint8_t* index_root_attr, const char
             convert_utf16_to_utf8(entry->file_name, current_utf8_filename, entry->name_length);
 
             // Compare entry name against our desired VFS path string asset target
-            if (strcmp(current_utf8_filename, target_name) == 0) {
+            if (kstrcmp(current_utf8_filename, target_name) == 0) {
                 return entry->indexed_file_mft; // Success: Found matching MFT path node reference!
             }
         }
@@ -62,3 +62,4 @@ uint64_t ntfs_resolve_directory_entry(const uint8_t* index_root_attr, const char
 
     return 0; // The requested filename asset does not exist inside this directory root node
 }
+

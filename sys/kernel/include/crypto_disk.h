@@ -1,9 +1,9 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 #include "ipc.h" // Needed to route encrypted transactions over secure handles
 
-// 🛡️ SECURITY: Standardized CRYPTO DISK IPC Command Identifiers
+// ðŸ›¡ï¸ SECURITY: Standardized CRYPTO DISK IPC Command Identifiers
 #define CRYPTO_CMD_MOUNT_BACKING   0xD01
 #define CRYPTO_CMD_READ_SECTORS    0xD02
 #define CRYPTO_CMD_WRITE_SECTORS   0xD03
@@ -11,7 +11,7 @@
 #define CRYPTO_SECTOR_SIZE         512
 #define CRYPTO_KEY_LEN             32   // Standard 256-bit volume encryption key size
 
-// 🛡️ STRUCTURED CRYPTO SECTOR READ/WRITE PACKET
+// ðŸ›¡ï¸ STRUCTURED CRYPTO SECTOR READ/WRITE PACKET
 // Encapsulates disk properties safely inside standard ipc_message_t envelopes
 typedef struct {
     uint64_t target_lba;                // Target logical block address to access on the backing file
@@ -27,7 +27,7 @@ typedef struct {
 void init_crypto_disk_server(void);
 
 /**
- * 🛡️ SANDBOXED ENCRYPTED BLOCK DEVICE SERVER
+ * ðŸ›¡ï¸ SANDBOXED ENCRYPTED BLOCK DEVICE SERVER
  * Executes entirely within the unprivileged user-space 'crypto_disk_server.bin' 
  * process container. It safely decrypts/encrypts data sectors, handles backing file 
  * offsets, and communicates with storage servers without touching supervisor memory.

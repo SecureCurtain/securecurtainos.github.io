@@ -108,3 +108,4 @@ static inline int macvlan_release_l2fw_offload(struct net_device *dev)
 	return dev_uc_add(macvlan->lowerdev, dev->dev_addr);
 }
 #endif /* _LINUX_IF_MACVLAN_H */
+

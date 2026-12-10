@@ -103,3 +103,4 @@ static inline void folio_batch_release(struct folio_batch *fbatch)
 
 void folio_batch_remove_exceptionals(struct folio_batch *fbatch);
 #endif /* _LINUX_PAGEVEC_H */
+

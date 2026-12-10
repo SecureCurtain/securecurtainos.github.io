@@ -73,3 +73,4 @@ sja1105_tagger_data(struct dsa_switch *ds)
 }
 
 #endif /* _NET_DSA_SJA1105_H */
+

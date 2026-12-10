@@ -88,3 +88,4 @@ struct dma_fence *dma_fence_array_next(struct dma_fence *head,
 				       unsigned int index);
 
 #endif /* __LINUX_DMA_FENCE_ARRAY_H */
+

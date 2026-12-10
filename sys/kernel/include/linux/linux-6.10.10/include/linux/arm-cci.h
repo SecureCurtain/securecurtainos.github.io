@@ -55,3 +55,4 @@ void cci_enable_port_for_self(void);
 	__cci_control_port_by_index(dev, true)
 
 #endif
+

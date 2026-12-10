@@ -127,3 +127,4 @@ static inline void cc_platform_clear(enum cc_attr attr) { }
 #endif	/* CONFIG_ARCH_HAS_CC_PLATFORM */
 
 #endif	/* _LINUX_CC_PLATFORM_H */
+

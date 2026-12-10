@@ -1,9 +1,9 @@
-#include "sys_monitor_gui.h"
+﻿#include "sys_monitor_gui.h"
 #include "../../kernel/include/user_space.h"
 #include "../../kernel/include/rbac.h"
 #include "../../kernel/include/core_allocator.h"
-#include <stdio.h>
-#include <string.h>
+#include "kstring.h"
+
 
 extern void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color);
 extern void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t color);
@@ -23,15 +23,15 @@ static uint32_t              g_selected_pid_index = 1;
 void init_whole_system_telemetry_monitor(void) {
     g_active_monitor_tab = TAB_PROCESSES;
     g_selected_pid_index = 1;
-    memset(&g_sys_history, 0, sizeof(SystemHistoryTracking));
+    kmemset(&g_sys_history, 0, sizeof(SystemHistoryTracking));
 
     // Seed mock active sandboxed applications matching core subsystem layout
-    strcpy(g_mock_proc_table[0].name, "kernel_main");    g_mock_proc_table[0].pid = 0;   g_mock_proc_table[0].is_service = true;
-    strcpy(g_mock_proc_table[1].name, "net_server.bin"); g_mock_proc_table[1].pid = 101; g_mock_proc_table[1].is_service = true;
-    strcpy(g_mock_proc_table[2].name, "vfs_shred.bin");  g_mock_proc_table[2].pid = 103; g_mock_proc_table[2].is_service = true;
-    strcpy(g_mock_proc_table[3].name, "secure_chat");    g_mock_proc_table[3].pid = 106; g_mock_proc_table[3].is_service = false;
-    strcpy(g_mock_proc_table[4].name, "timezone_map");   g_mock_proc_table[4].pid = 107; g_mock_proc_table[4].is_service = false;
-    strcpy(g_mock_proc_table[5].name, "backup_util");    g_mock_proc_table[5].pid = 109; g_mock_proc_table[5].is_service = false;
+    kstrcpy(g_mock_proc_table[0].name, "kernel_main");    g_mock_proc_table[0].pid = 0;   g_mock_proc_table[0].is_service = true;
+    kstrcpy(g_mock_proc_table[1].name, "net_server.bin"); g_mock_proc_table[1].pid = 101; g_mock_proc_table[1].is_service = true;
+    kstrcpy(g_mock_proc_table[2].name, "vfs_shred.bin");  g_mock_proc_table[2].pid = 103; g_mock_proc_table[2].is_service = true;
+    kstrcpy(g_mock_proc_table[3].name, "secure_chat");    g_mock_proc_table[3].pid = 106; g_mock_proc_table[3].is_service = false;
+    kstrcpy(g_mock_proc_table[4].name, "timezone_map");   g_mock_proc_table[4].pid = 107; g_mock_proc_table[4].is_service = false;
+    kstrcpy(g_mock_proc_table[5].name, "backup_util");    g_mock_proc_table[5].pid = 109; g_mock_proc_table[5].is_service = false;
 }
 
 // Low-level helper to blit oversized, thick color-shifting dials for vision accessibility
@@ -56,7 +56,7 @@ static void draw_oversized_telemetry_dial(uint32_t cx, uint32_t cy, uint32_t per
         }
     }
     char val_str[16];
-    snprintf(val_str, sizeof(val_str), "%d%%", percentage);
+    ksnprintf(val_str, sizeof(val_str), "%d%%", percentage);
     gfx_draw_string(cx - 16, cy - 6, val_str, 0xFFFFFF);
     gfx_draw_string(cx - 32, cy + base_radius + 14, label, 0x8A9FB4);
 }
@@ -151,7 +151,7 @@ void render_whole_system_telemetry_monitor(void) {
                     gfx_draw_filled_rect(content_x, row_y - 4, 710, 26, 0x293242);
                 }
                 char r_str[128];
-                snprintf(r_str, sizeof(r_str), "%-6d  %-22s  %d%%          %-12d  R:%d / W:%d",
+                ksnprintf(r_str, sizeof(r_str), "%-6d  %-22s  %d%%          %-12d  R:%d / W:%d",
                          g_mock_proc_table[p].pid, g_mock_proc_table[p].name, g_mock_proc_table[p].cpu_weight,
                          g_mock_proc_table[p].memory_used_kb, g_mock_proc_table[p].disk_read_bytes_sec, g_mock_proc_table[p].disk_write_bytes_sec);
                 gfx_draw_string(content_x + 10, row_y, r_str, 0xFFFFFF);
@@ -184,8 +184,8 @@ void render_whole_system_telemetry_monitor(void) {
             gfx_draw_string(content_x, MON_WIN_Y + 54, "STORAGE CONTROLLER TRANSACTION BLOCK DRIVER LOGS:", 0x8A9FB4);
             uint32_t g1_y = MON_WIN_Y + 100;
             char r_lbl[128], w_lbl[128];
-            snprintf(r_lbl, sizeof(r_lbl), "PRIMARY ATA DRIVE (Port 0x1F0) READ HISTORY SPEED: %d KB/s", g_sys_history.disk_history_read[active_idx]);
-            snprintf(w_lbl, sizeof(w_lbl), "PRIMARY ATA DRIVE (Port 0x1F0) WRITE HISTORY SPEED: %d KB/s", g_sys_history.disk_history_write[active_idx]);
+            ksnprintf(r_lbl, sizeof(r_lbl), "PRIMARY ATA DRIVE (Port 0x1F0) READ HISTORY SPEED: %d KB/s", g_sys_history.disk_history_read[active_idx]);
+            ksnprintf(w_lbl, sizeof(w_lbl), "PRIMARY ATA DRIVE (Port 0x1F0) WRITE HISTORY SPEED: %d KB/s", g_sys_history.disk_history_write[active_idx]);
             gfx_draw_string(content_x, g1_y - 16, r_lbl, 0x3CD070);
             draw_wide_telemetry_graph(content_x, g1_y, 710, 180, g_sys_history.disk_history_read, 0x3CD070);
             uint32_t g2_y = g1_y + 240;
@@ -198,8 +198,8 @@ void render_whole_system_telemetry_monitor(void) {
             gfx_draw_string(content_x, MON_WIN_Y + 54, "USER-SPACE lwIP BROADBAND INTERFACE PIPE TELEMETRY:", 0x8A9FB4);
             uint32_t n1_y = MON_WIN_Y + 100;
             char wifi_lbl[128], eth_lbl[128];
-            snprintf(wifi_lbl, sizeof(wifi_lbl), "WIRELESS WLAN ADAPTER RX SPEED STREAM: %d Mbps [Dual-Stack IPv6 Active]", g_sys_history.wifi_rx_history[active_idx]);
-            snprintf(eth_lbl, sizeof(eth_lbl), "WIRED ETH0 CONTROLLER TRANS-RECEIVE SPEED: %d Mbps [Link Sealed]", g_sys_history.eth_rx_history[active_idx]);
+            ksnprintf(wifi_lbl, sizeof(wifi_lbl), "WIRELESS WLAN ADAPTER RX SPEED STREAM: %d Mbps [Dual-Stack IPv6 Active]", g_sys_history.wifi_rx_history[active_idx]);
+            ksnprintf(eth_lbl, sizeof(eth_lbl), "WIRED ETH0 CONTROLLER TRANS-RECEIVE SPEED: %d Mbps [Link Sealed]", g_sys_history.eth_rx_history[active_idx]);
             gfx_draw_string(content_x, n1_y - 16, wifi_lbl, 0x26C6DA);
             draw_wide_telemetry_graph(content_x, n1_y, 710, 180, g_sys_history.wifi_rx_history, 0x26C6DA);
             uint32_t n2_y = n1_y + 240;
@@ -217,7 +217,7 @@ void render_whole_system_telemetry_monitor(void) {
             for (uint32_t i = 0; i < 6; i++) {
                 if (g_mock_proc_table[i].is_service) {
                     char svc_row[128];
-                    snprintf(svc_row, sizeof(svc_row), " -> Daemon: %-16s [PID %d] assigned to Privileged Enclave 1", g_mock_proc_table[i].name, g_mock_proc_table[i].pid);
+                    ksnprintf(svc_row, sizeof(svc_row), " -> Daemon: %-16s [PID %d] assigned to Privileged Enclave 1", g_mock_proc_table[i].name, g_mock_proc_table[i].pid);
                     gfx_draw_string(content_x + 24, box_y + 44 + (svc_count * 24), svc_row, 0x4A90E2);
                     svc_count++;
                 }
@@ -232,7 +232,7 @@ void render_whole_system_telemetry_monitor(void) {
             for (uint32_t u = 0; u < g_user_manager.registered_users_count; u++) {
                 if (g_user_manager.user_registry[u].is_logged_in) {
                     char u_lbl[128];
-                    snprintf(u_lbl, sizeof(u_lbl), " -> User Profile: %-14s [UID:%d] | Status: AUTHORIZED WORKSPACE CONTEXT ACTIVE",
+                    ksnprintf(u_lbl, sizeof(u_lbl), " -> User Profile: %-14s [UID:%d] | Status: AUTHORIZED WORKSPACE CONTEXT ACTIVE",
                              g_user_manager.user_registry[u].username, g_user_manager.user_registry[u].uid);
                     gfx_draw_string(content_x + 24, u_box_y + 44 + (u_row * 24), u_lbl, 0x3CD070);
                     u_row++;
@@ -245,7 +245,7 @@ void render_whole_system_telemetry_monitor(void) {
 
 void sys_monitor_terminate_task(uint32_t target_pid) {
     if (target_pid == 0) {
-        printf("[Telemetry Monitor Alert]: Aborted. System cannot evict master kernel context bootstrap.\\n");
+        printk("[Telemetry Monitor Alert]: Aborted. System cannot evict master kernel context bootstrap.\\n");
         return;
     }
     // Direct interface invocation command loop: calls native memory walls violation handler
@@ -253,9 +253,9 @@ void sys_monitor_terminate_task(uint32_t target_pid) {
     extern void handle_sandbox_violation(uint32_t pid, uint64_t address, bool is_write);
     handle_sandbox_violation(target_pid, 0x00000000, false);
     char audit_desc[128];
-    snprintf(audit_desc, sizeof(audit_desc), "Telemetry Task Action: Terminated hostile/stalled PID %d via System Monitor Cockpit.", target_pid);
+    ksnprintf(audit_desc, sizeof(audit_desc), "Telemetry Task Action: Terminated hostile/stalled PID %d via System Monitor Cockpit.", target_pid);
     commit_security_audit_entry(0x0003, "SYS_MONITOR", audit_desc);
-    printf("[Telemetry Monitor]: %s\\n", audit_desc);
+    printk("[Telemetry Monitor]: %s\\n", audit_desc);
 }
 
 void process_telemetry_monitor_mouse_clicks(uint32_t mx, uint32_t my) {
@@ -294,3 +294,4 @@ void process_telemetry_monitor_mouse_clicks(uint32_t mx, uint32_t my) {
         }
     }
 }
+

@@ -73,3 +73,4 @@ static inline __u32 ceph_frag_next(__u32 f)
 int ceph_frag_compare(__u32 a, __u32 b);
 
 #endif
+

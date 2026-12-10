@@ -1198,3 +1198,4 @@ static inline bool folio_has_private(const struct folio *folio)
 #endif /* !__GENERATING_BOUNDS_H */
 
 #endif	/* PAGE_FLAGS_H */
+

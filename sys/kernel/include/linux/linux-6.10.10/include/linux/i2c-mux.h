@@ -63,3 +63,4 @@ void i2c_mux_del_adapters(struct i2c_mux_core *muxc);
 #endif /* __KERNEL__ */
 
 #endif /* _LINUX_I2C_MUX_H */
+

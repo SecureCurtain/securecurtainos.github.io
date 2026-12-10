@@ -720,3 +720,4 @@ extern u32 bcma_pmu_get_bus_clock(struct bcma_drv_cc *cc);
 void bcma_chipco_b_mii_write(struct bcma_drv_cc_b *ccb, u32 offset, u32 value);
 
 #endif /* LINUX_BCMA_DRIVER_CC_H_ */
+

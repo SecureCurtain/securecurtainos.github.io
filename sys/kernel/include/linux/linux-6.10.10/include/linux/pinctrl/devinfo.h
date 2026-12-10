@@ -75,3 +75,4 @@ static inline struct pinctrl *dev_pinctrl(struct device *dev)
 
 #endif /* CONFIG_PINCTRL */
 #endif /* PINCTRL_DEVINFO_H */
+

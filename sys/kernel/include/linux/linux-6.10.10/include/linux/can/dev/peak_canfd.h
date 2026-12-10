@@ -298,3 +298,4 @@ static inline int pucan_stmsg_get_channel(const struct pucan_status_msg *msg)
 }
 
 #endif
+

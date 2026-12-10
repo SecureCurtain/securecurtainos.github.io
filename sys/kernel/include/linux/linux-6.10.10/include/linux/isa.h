@@ -103,3 +103,4 @@ module_isa_driver_exit(__isa_driver)
 #define max_num_isa_dev(__isa_dev_ext) (1024 / __isa_dev_ext)
 
 #endif /* __LINUX_ISA_H */
+

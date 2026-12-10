@@ -18,3 +18,4 @@ int stm32_dfsdm_get_buff_cb(struct iio_dev *iio_dev,
 int stm32_dfsdm_release_buff_cb(struct iio_dev *iio_dev);
 
 #endif
+

@@ -289,3 +289,4 @@ static int __init __driver##_init(void) \
 device_initcall(__driver##_init);
 
 #endif	/* _DEVICE_DRIVER_H_ */
+

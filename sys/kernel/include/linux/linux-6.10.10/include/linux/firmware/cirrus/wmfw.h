@@ -201,3 +201,4 @@ struct wmfw_coeff_item {
 #define WMFW_HALO_YM_PACKED 0x12
 
 #endif
+

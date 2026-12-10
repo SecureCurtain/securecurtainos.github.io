@@ -29,3 +29,4 @@ static inline int bcm47xx_sprom_register_fallbacks(void)
 #endif
 
 #endif /* __BCM47XX_SPROM_H */
+

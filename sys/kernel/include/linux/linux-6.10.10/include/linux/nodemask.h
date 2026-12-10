@@ -563,3 +563,4 @@ struct nodemask_scratch {
 
 
 #endif /* __LINUX_NODEMASK_H */
+

@@ -116,3 +116,4 @@ struct omap_mmc_platform_data {
 
 extern void omap_mmc_notify_cover_event(struct device *dev, int slot,
 					int is_closed);
+

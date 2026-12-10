@@ -16,3 +16,4 @@ struct i2c_pxa_platform_data {
 	unsigned long		rate;
 };
 #endif
+

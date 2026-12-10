@@ -32,3 +32,4 @@ struct omap_mcbsp_platform_data {
 void omap3_mcbsp_init_pdata_callback(struct omap_mcbsp_platform_data *pdata);
 
 #endif
+

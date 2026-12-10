@@ -49,3 +49,4 @@ struct ksz_platform_data {
 };
 
 #endif
+

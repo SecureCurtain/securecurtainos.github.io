@@ -820,3 +820,4 @@ static inline void bitmap_write(unsigned long *map, unsigned long value,
 #endif /* __ASSEMBLY__ */
 
 #endif /* __LINUX_BITMAP_H */
+

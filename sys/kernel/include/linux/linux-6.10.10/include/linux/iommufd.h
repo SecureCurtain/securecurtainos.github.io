@@ -112,3 +112,4 @@ static inline int iommufd_vfio_compat_set_no_iommu(struct iommufd_ctx *ictx)
 }
 #endif /* CONFIG_IOMMUFD */
 #endif
+

@@ -240,3 +240,4 @@ extern struct parport *parport_pc_probe_port(unsigned long base,
 extern void parport_pc_unregister_port(struct parport *p);
 
 #endif
+

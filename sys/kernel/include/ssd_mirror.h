@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define SSD_SECTOR_SIZE          512
 #define SSD_SNAPSHOT_HASH_SIZE   32

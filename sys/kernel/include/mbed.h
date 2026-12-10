@@ -1,7 +1,7 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
+#include "stdbool.h"
 
 #define MBED_CRYPTO_MAGIC 0x4D424544 // "MBED"
 
@@ -25,3 +25,4 @@ void init_mbed_crypto_subsystem(void);
 bool mbed_tls_handshake_session(MbedSessionContext* ctx, uint32_t target_ip, uint16_t port);
 bool mbed_encrypt_payload(MbedSessionContext* ctx, const uint8_t* in, uint32_t in_len, uint8_t* out, uint32_t* out_len);
 bool mbed_decrypt_payload(MbedSessionContext* ctx, const uint8_t* in, uint32_t in_len, uint8_t* out, uint32_t* out_len);
+

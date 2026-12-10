@@ -96,3 +96,4 @@ extern int test_taint(unsigned flag);
 extern unsigned long get_taint(void);
 
 #endif	/* _LINUX_PANIC_H */
+

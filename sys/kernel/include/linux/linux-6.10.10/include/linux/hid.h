@@ -1240,3 +1240,4 @@ int hid_pidff_init(struct hid_device *hid);
 	dev_dbg_once(&(hid)->dev, fmt, ##__VA_ARGS__)
 
 #endif
+

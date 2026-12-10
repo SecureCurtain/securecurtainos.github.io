@@ -159,3 +159,4 @@ struct comedi_8254 *comedi_8254_mm_alloc(void __iomem *mmio,
 					 unsigned int regshift);
 
 #endif	/* _COMEDI_8254_H */
+

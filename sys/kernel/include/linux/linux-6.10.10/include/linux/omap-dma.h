@@ -347,3 +347,4 @@ static inline int omap_lcd_dma_running(void)
 #endif
 
 #endif /* __LINUX_OMAP_DMA_H */
+

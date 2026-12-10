@@ -26,3 +26,4 @@ struct dyn_arch_ftrace {
 
 #endif /* CONFIG_FUNCTION_TRACER */
 #endif /* _ASM_MICROBLAZE_FTRACE */
+

@@ -26,3 +26,4 @@ struct mipid_platform_data {
 #endif
 
 #endif
+

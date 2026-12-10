@@ -839,3 +839,4 @@ extern int arch_early_irq_init(void);
 #define __softirq_entry  __section(".softirqentry.text")
 
 #endif
+

@@ -34,3 +34,4 @@ static inline int xlnx_unregister_event(const enum pm_api_cb_id cb_type, const u
 #endif
 
 #endif /* _FIRMWARE_XLNX_EVENT_MANAGER_H_ */
+

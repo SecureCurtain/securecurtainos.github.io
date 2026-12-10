@@ -1151,3 +1151,4 @@ static inline int blk_rq_map_sg(struct request_queue *q, struct request *rq,
 void blk_dump_rq_flags(struct request *, char *);
 
 #endif /* BLK_MQ_H */
+

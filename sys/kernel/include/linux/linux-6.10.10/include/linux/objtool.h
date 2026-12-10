@@ -172,3 +172,4 @@
 #endif /* CONFIG_OBJTOOL */
 
 #endif /* _LINUX_OBJTOOL_H */
+

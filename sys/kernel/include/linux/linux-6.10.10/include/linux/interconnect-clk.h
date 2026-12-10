@@ -20,3 +20,4 @@ struct icc_provider *icc_clk_register(struct device *dev,
 void icc_clk_unregister(struct icc_provider *provider);
 
 #endif
+

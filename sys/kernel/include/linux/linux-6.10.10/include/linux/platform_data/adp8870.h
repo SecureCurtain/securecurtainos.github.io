@@ -150,3 +150,4 @@ struct adp8870_backlight_platform_data {
 };
 
 #endif /* __LINUX_I2C_ADP8870_H */
+

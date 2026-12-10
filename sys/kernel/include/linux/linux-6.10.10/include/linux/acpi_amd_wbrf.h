@@ -89,3 +89,4 @@ int amd_wbrf_unregister_notifier(struct notifier_block *nb)
 #endif /* CONFIG_AMD_WBRF */
 
 #endif /* _ACPI_AMD_WBRF_H */
+

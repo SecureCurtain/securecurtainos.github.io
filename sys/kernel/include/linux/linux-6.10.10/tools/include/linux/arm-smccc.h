@@ -191,3 +191,4 @@
 #define SMCCC_RET_INVALID_PARAMETER		-3
 
 #endif /*__LINUX_ARM_SMCCC_H*/
+

@@ -1,10 +1,11 @@
+section .text
 bits 64
 
 ; Export our secure initial process launching function
 global launch_first_thread_asm
 
 ; ------------------------------------------------------------------------------
-; 🛡️ SECURE INITIAL THREAD LAUNCH ENGINE
+; ðŸ›¡ï¸ SECURE INITIAL THREAD LAUNCH ENGINE
 ; ------------------------------------------------------------------------------
 ; Called once by your kernel's initialization code to kick off the very first 
 ; user-space task (e.g., your initial loader or subsystem binary).
@@ -41,7 +42,7 @@ launch_first_thread_asm:
     ; [rsp + 24] = User RSP  (The unprivileged application stack)
     ; [rsp + 32] = User SS   (User Data Segment Selector)
 
-    ; 3. 🛡️ SANITIZE RESIDUAL REGISTERS
+    ; 3. ðŸ›¡ï¸ SANITIZE RESIDUAL REGISTERS
     ; Explicitly wipe remaining scratch registers to prevent any core bootloader 
     ; parameters, memory keys, or internal kernel pointers from leaking into Ring 3.
     xor rax, rax
@@ -53,7 +54,8 @@ launch_first_thread_asm:
     xor r9, r9
     xor r10, r10
 
-    ; 4. 🛡️ PRIVILEGE DROPPING EXCEPTION RETURN
+    ; 4. ðŸ›¡ï¸ PRIVILEGE DROPPING EXCEPTION RETURN
     ; The CPU pops the 5 structural fields, drops the privilege level from Ring 0 
     ; to Ring 3, switches to the unprivileged application stack, and jumps to the entry point.
     iretq
+

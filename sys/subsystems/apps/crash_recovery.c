@@ -1,8 +1,9 @@
+﻿#include "../../kernel/include/swap_pager.h"
 #include "../../kernel/include/crash_dump.h"
 #include "../../kernel/include/scim.h"
 #include "../../kernel/include/rbac.h"
-#include <stdio.h>
-#include <string.h>
+#include "kstring.h"
+
 
 #define RECOVERY_WINDOW_X   100
 #define RECOVERY_WINDOW_Y   100
@@ -40,6 +41,7 @@ bool execute_secure_crash_log_parse(const char* admin_user, const char* admin_pa
     read_block_from_vfs_swap_node(CRASH_DUMP_SECTOR_START, cipher_buffer);
 
     // 4. Retrieve key from hibernation context
+    typedef struct { uint8_t key_buffer[32]; bool is_initialized; } SwapCryptoContext;
     extern SwapCryptoContext g_hibernation_crypto;
     decrypt_crash_dump_payload(cipher_buffer, (uint8_t*)&g_recovered_panic_log, sizeof(CrashDumpHeader), g_hibernation_crypto.key_buffer);
 
@@ -64,16 +66,16 @@ void render_crash_recovery_panel(void) {
     }
 
     char header_info[128];
-    snprintf(header_info, sizeof(header_info), "CRASH CAPTURED | VECTOR: 0x%02X | TIMESTAMP: %llu ms", 
+    ksnprintf(header_info, sizeof(header_info), "CRASH CAPTURED | VECTOR: 0x%02X | TIMESTAMP: %llu ms", 
              g_recovered_panic_log.fault_exception_vector, (unsigned long long)g_recovered_panic_log.timestamp_ms);
     gfx_draw_string(RECOVERY_WINDOW_X + 24, RECOVERY_WINDOW_Y + 48, header_info, 0xFFA726);
 
     const CpuRegisterSnapshot* r = &g_recovered_panic_log.register_state;
     char line1[128], line2[128], line3[128], line4[128];
-    snprintf(line1, sizeof(line1), "RAX: 0x%016llX   RBX: 0x%016llX   RCX: 0x%016llX", (unsigned long long)r->rax, (unsigned long long)r->rbx, (unsigned long long)r->rcx);
-    snprintf(line2, sizeof(line2), "RDX: 0x%016llX   RSI: 0x%016llX   RDI: 0x%016llX", (unsigned long long)r->rdx, (unsigned long long)r->rsi, (unsigned long long)r->rdi);
-    snprintf(line3, sizeof(line3), "RBP: 0x%016llX   RSP: 0x%016llX   RIP: 0x%016llX", (unsigned long long)r->rbp, (unsigned long long)r->rsp, (unsigned long long)r->rip);
-    snprintf(line4, sizeof(line4), "CR3: 0x%016llX   RFLAGS: 0x%016llX", (unsigned long long)r->cr3, (unsigned long long)r->rflags);
+    ksnprintf(line1, sizeof(line1), "RAX: 0x%016llX   RBX: 0x%016llX   RCX: 0x%016llX", (unsigned long long)r->rax, (unsigned long long)r->rbx, (unsigned long long)r->rcx);
+    ksnprintf(line2, sizeof(line2), "RDX: 0x%016llX   RSI: 0x%016llX   RDI: 0x%016llX", (unsigned long long)r->rdx, (unsigned long long)r->rsi, (unsigned long long)r->rdi);
+    ksnprintf(line3, sizeof(line3), "RBP: 0x%016llX   RSP: 0x%016llX   RIP: 0x%016llX", (unsigned long long)r->rbp, (unsigned long long)r->rsp, (unsigned long long)r->rip);
+    ksnprintf(line4, sizeof(line4), "CR3: 0x%016llX   RFLAGS: 0x%016llX", (unsigned long long)r->cr3, (unsigned long long)r->rflags);
     
     uint32_t text_y = RECOVERY_WINDOW_Y + 90;
     gfx_draw_string(RECOVERY_WINDOW_X + 32, text_y,       "--- BARE METAL CORE HARDWARE EXCEPTION REGISTERS SNAPSHOT ---", 0x8A9FB4);
@@ -84,3 +86,4 @@ void render_crash_recovery_panel(void) {
     
     gfx_draw_string(RECOVERY_WINDOW_X + 32, text_y + 150, "Forensics verification passed. Code base execution fault traced to active instruction segment.", 0x3CD070);
 }
+

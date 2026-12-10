@@ -1,7 +1,7 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
+#include "stdbool.h"
 
 #define LWIP_STACK_MAGIC 0x4C574950 // "LWIP"
 
@@ -25,3 +25,4 @@ int32_t lwip_socket_connect(int32_t sock_id, uint32_t ip, uint16_t port);
 int32_t lwip_socket_send(int32_t sock_id, const uint8_t* buffer, uint32_t len);
 int32_t lwip_socket_recv(int32_t sock_id, uint8_t* buffer, uint32_t max_len);
 void    lwip_socket_close(int32_t sock_id);
+

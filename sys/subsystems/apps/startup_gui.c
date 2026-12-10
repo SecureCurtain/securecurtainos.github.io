@@ -1,8 +1,8 @@
-// === ADD TO THE TOP OF STARTUP_GUI.C (GLOBAL DEF INCLUSIONS) ===
-#include <stdint.h>
-#include <stdbool.h>
-#include <stdio.h>
-#include <string.h>
+﻿// === ADD TO THE TOP OF STARTUP_GUI.C (GLOBAL DEF INCLUSIONS) ===
+#include "stdint.h"
+#include "stdbool.h"
+#include "kstring.h"
+
 #include "startup_ipc.h"
 #include "../lockscreen/config_panel.h"
 #include "../lockscreen/lock_screen.h"
@@ -158,9 +158,9 @@ void process_startup_gui_mouse(uint32_t msg, uint32_t mx, uint32_t my) {
 void register_icon_hitbox(const char* name, const char* path, const char* subsystem, uint32_t grid_x, uint32_t grid_y) {
     if (g_registered_icon_count >= MAX_DESKTOP_ICONS) return;
     CachedIconHitbox* icon = &g_desktop_grid[g_registered_icon_count];
-    strncpy(icon->app_name, name, 63);
-    strncpy(icon->target_path, path, 255);
-    strncpy(icon->subsystem_type, subsystem, 15);
+    kstrncpy(icon->app_name, name, 63);
+    kstrncpy(icon->target_path, path, 255);
+    kstrncpy(icon->subsystem_type, subsystem, 15);
     icon->bounding_x1 = grid_x;
     icon->bounding_y1 = grid_y;
     icon->bounding_x2 = grid_x + ICON_HITBOX_WIDTH;
@@ -169,9 +169,9 @@ void register_icon_hitbox(const char* name, const char* path, const char* subsys
 }
 
 void execute_subsystem_shortcut(CachedIconHitbox* icon) {
-    if (strcmp(icon->subsystem_type, "WINDOWS") == 0) {
+    if (kstrcmp(icon->subsystem_type, "WINDOWS") == 0) {
         invoke_subsystem_process("/sys/bin/nt_env.bin", icon->target_path, "--gui-attached");
-    } else if (strcmp(icon->subsystem_type, "LINUX") == 0) {
+    } else if (kstrcmp(icon->subsystem_type, "LINUX") == 0) {
         invoke_subsystem_process("/sys/bin/linux_env.bin", icon->target_path, "--native-elf");
     }
 }
@@ -194,7 +194,7 @@ void handle_incoming_security_ipc_alert(const SecurityAlertIpcMsg* message) {
 
     // 2. Proceed with drawing standard slide-in notification toasts...
     // Stage the message payload into user space cache structures
-    memcpy(&g_active_alert_payload, message, sizeof(SecurityAlertIpcMsg));
+    kmemcpy(&g_active_alert_payload, message, sizeof(SecurityAlertIpcMsg));
     
     // Arm the visual sliding state machine mechanics
     g_notify_state = NOTIFY_STATE_SLIDING_IN;
@@ -263,3 +263,4 @@ void render_desktop_workspace(void) {
     // Overlay active sliding threat alert cards directly on top of all workspace containers
     update_and_render_security_popups();
 }
+

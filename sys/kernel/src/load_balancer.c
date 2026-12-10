@@ -1,14 +1,14 @@
-#include "load_balancer.h"
-#include <string.h>
-#include <stdio.h>
+﻿#include "load_balancer.h"
+#include "kstring.h"
+
 
 static CoreBalancerRegistry g_load_balancer;
 
 extern uint64_t get_system_uptime_ms(void);
-extern MultiCoreAllocatorRegistry g_core_allocator;
+extern MultiCoreSchedulerRegistry g_core_allocator;
 
 void init_multi_core_load_balancer(void) {
-    memset(&g_load_balancer, 0, sizeof(CoreBalancerRegistry));
+    kmemset(&g_load_balancer, 0, sizeof(CoreBalancerRegistry));
     g_load_balancer.magic = BALANCER_MAGIC_TAG;
     g_load_balancer.last_balance_timestamp = get_system_uptime_ms();
     g_load_balancer.is_balancing_enabled = true;
@@ -17,7 +17,7 @@ void init_multi_core_load_balancer(void) {
     g_load_balancer.enclaves[1].enclave_id = 1; g_load_balancer.enclaves[1].baseline_thread_count = 8;
     g_load_balancer.enclaves[2].enclave_id = 2; g_load_balancer.enclaves[2].baseline_thread_count = 8;
 
-    printf("[Kernel Balancer]: Multi-core resource topology load balancing metrics online.\\n");
+    printk("[Kernel Balancer]: Multi-core resource topology load balancing metrics online.\\n");
 }
 
 uint32_t sys_select_least_saturated_thread(SecurityEnclaveType enclave) {
@@ -59,3 +59,4 @@ void sys_balance_enclave_load_metrics(void) {
     }
     g_load_balancer.last_balance_timestamp = now;
 }
+

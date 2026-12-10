@@ -800,3 +800,4 @@ bool sys_linux_crypto_get_random(uint8_t* out_buf, uint32_t len) {
     }
     return false;
 }
+

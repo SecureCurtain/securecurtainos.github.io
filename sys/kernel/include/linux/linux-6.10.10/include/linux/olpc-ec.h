@@ -74,3 +74,4 @@ static inline bool olpc_ec_wakeup_available(void)
 #endif /* CONFIG_OLPC_EC */
 
 #endif /* _LINUX_OLPC_EC_H */
+

@@ -200,3 +200,4 @@ bpf_local_storage_update(void *owner, struct bpf_local_storage_map *smap,
 u64 bpf_local_storage_map_mem_usage(const struct bpf_map *map);
 
 #endif /* _BPF_LOCAL_STORAGE_H */
+

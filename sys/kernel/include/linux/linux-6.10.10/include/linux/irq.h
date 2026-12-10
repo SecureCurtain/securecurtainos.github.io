@@ -1292,3 +1292,4 @@ asmlinkage void generic_handle_arch_irq(struct pt_regs *regs);
 #endif
 
 #endif /* _LINUX_IRQ_H */
+

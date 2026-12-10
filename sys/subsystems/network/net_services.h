@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define NET_SERVICES_MAGIC_TAG  0x4E535643 // "NSVC" binary tracking tag
 #define PORT_SSH                22
@@ -39,3 +39,4 @@ void run_network_services_execution_loop(void);
 bool process_incoming_ftpes_command(uint32_t session_idx, const char* ftp_command);
 bool process_incoming_ssh_packet(uint32_t session_idx, const uint8_t* packet_data, uint32_t len);
 bool sys_toggle_network_service_state(uint32_t calling_pid, uint8_t service_type, bool activate);
+

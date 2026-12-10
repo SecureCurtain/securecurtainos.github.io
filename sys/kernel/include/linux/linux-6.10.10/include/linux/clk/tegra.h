@@ -261,3 +261,4 @@ static inline void tegra210_clk_emc_detach(struct clk *clk) {}
 #endif
 
 #endif /* __LINUX_CLK_TEGRA_H_ */
+

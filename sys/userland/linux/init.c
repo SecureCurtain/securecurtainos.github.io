@@ -1,10 +1,10 @@
-/* SecureCurtain OS - Native Linux Persona Ring 3 Init Payload
+﻿/* SecureCurtain OS - Native Linux Persona Ring 3 Init Payload
  * Author: Jared Busby (jb7572)
  * Architecture: x86_64 System V AMD64 ABI
  */
 
-#include <stdint.h>
-#include <stddef.h>
+#include "stdint.h"
+#include "stddef.h"
 
 #define SYS_READ   0
 #define SYS_WRITE  1
@@ -53,3 +53,4 @@ void _start(void) {
 
     sys_exit(0);
 }
+

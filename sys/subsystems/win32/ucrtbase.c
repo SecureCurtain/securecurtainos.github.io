@@ -1,5 +1,5 @@
-#include <stddef.h>
-#include <stdint.h>
+﻿#include "stddef.h"
+#include "stdint.h"
 
 #define NT_CMD_ALLOC 0x10A
 
@@ -29,3 +29,4 @@ void* memset(void* s, int c, size_t n) {
     while (n--) *p++ = c;
     return s;
 }
+

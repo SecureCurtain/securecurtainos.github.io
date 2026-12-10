@@ -1,5 +1,5 @@
-#pragma once
-#include <stdint.h>
+﻿#pragma once
+#include "stdint.h"
 
 // MFT Attribute Identifiers
 #define NTFS_ATTR_STANDARD_INFO 0x10

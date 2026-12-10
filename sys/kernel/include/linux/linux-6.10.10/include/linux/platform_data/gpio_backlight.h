@@ -12,3 +12,4 @@ struct gpio_backlight_platform_data {
 };
 
 #endif
+

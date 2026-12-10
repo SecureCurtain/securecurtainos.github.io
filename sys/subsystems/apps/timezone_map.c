@@ -1,7 +1,7 @@
-#include "../../kernel/include/rtc_shield.h"
-#include <stdio.h>
-#include <string.h>
-#include <stdbool.h>
+﻿#include "../../kernel/include/rtc_shield.h"
+#include "kstring.h"
+
+#include "stdbool.h"
 
 #define CITIES_PER_ZONE      10
 #define TOTAL_GLOBAL_ZONES   27
@@ -106,7 +106,7 @@ void render_global_timezone_map_app(uint32_t wx, uint32_t wy) {
     const GlobalZoneCluster* active_zone = &g_world_timezone_registry[g_active_selected_zone];
     
     char panel_title[64];
-    snprintf(panel_title, sizeof(panel_title), "Tracked Cities inside %s Group:", active_zone->zone_name);
+    ksnprintf(panel_title, sizeof(panel_title), "Tracked Cities inside %s Group:", active_zone->zone_name);
     gfx_draw_string(wx + 24, city_panel_y + 10, panel_title, 0x8A8D9A);
 
     // Print all 10 associated cities distributed cleanly into two visual columns
@@ -115,7 +115,7 @@ void render_global_timezone_map_app(uint32_t wx, uint32_t wy) {
         uint32_t row_y = city_panel_y + 32 + ((c % 5) * 18);
         
         // Emphasize home city target specifically
-        uint32_t city_color = (strcmp(active_zone->associated_cities[c], "Riverside, UT") == 0) ? 0xFFA726 : 0xCCCCCC;
+        uint32_t city_color = (kstrcmp(active_zone->associated_cities[c], "Riverside, UT") == 0) ? 0xFFA726 : 0xCCCCCC;
         gfx_draw_string(col_x, row_y, active_zone->associated_cities[c], city_color);
     }
 
@@ -144,7 +144,7 @@ void render_global_timezone_map_app(uint32_t wx, uint32_t wy) {
     if (localized_hour >= 24) localized_hour %= 24;
 
     char telemetry_buf[128];
-    snprintf(telemetry_buf, sizeof(telemetry_buf),
+    ksnprintf(telemetry_buf, sizeof(telemetry_buf),
              "TIME: %02d:%02d:%02d | DST RULE: %s (Calculated UTC %+d Shift)",
              localized_hour, master_utc.minute, master_utc.second,
              dst_asserted ? "ACTIVE [SUMMER TIME]" : "INACTIVE [STANDARD TIME]", (complete_offset / 3600));
@@ -172,3 +172,4 @@ void process_timezone_map_clicks(uint32_t mx, uint32_t my, uint32_t wx, uint32_t
         }
     }
 }
+

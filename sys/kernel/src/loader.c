@@ -1,9 +1,9 @@
-#include "loader.h"
+﻿#include "loader.h"
 #include "memory.h"
-#include <string.h>
+#include "kstring.h"
 
 // Define the maximum boundary allowed for user space code execution (128TB on x86_64)
-#define USER_SPACE_LIMIT 0x00007FFFFFFFFFFFEOF
+#define USER_SPACE_LIMIT 0x00007FFFFFFFFFFFE0F
 
 extern void print_string(const char* str, int row);
 extern void* pmm_alloc_frame(void); // Allocates clean physical pages
@@ -45,8 +45,8 @@ void parse_and_hook_imports(void* image_base) {
         
         // Construct the sandboxed microkernel target destination path
         char sandboxed_vfs_path[256];
-        strcpy(sandboxed_vfs_path, "/system/lib/win32/windows/system32/");
-        strcat(sandboxed_vfs_path, dll_name);
+        kstrcpy(sandboxed_vfs_path, "/system/lib/win32/windows/system32/");
+        kstrcat(sandboxed_vfs_path, dll_name);
 
         // 4. Load your clean-room custom proxy DLL into memory via the native VFS
         void* proxy_dll_handle = native_vfs_load_library(sandboxed_vfs_path);
@@ -75,7 +75,7 @@ void parse_and_hook_imports(void* image_base) {
     }
 }
 
-// 🛡️ SECURITY FILTER: Validates that an offset calculation stays within the file buffer
+// ðŸ›¡ï¸ SECURITY FILTER: Validates that an offset calculation stays within the file buffer
 static inline int is_offset_safe(size_t base_offset, size_t structure_size, size_t total_file_size) {
     // Check for integer overflow during calculation
     if (base_offset + structure_size < base_offset) return 0;
@@ -130,7 +130,7 @@ uint64_t loader_load_and_map(vm_space_t target_space, const uint8_t* file_buffer
         elf64_header_t* elf_hdr = (elf64_header_t*)file_buffer;
         print_string("[LOADER] Parsing Linux ELF64 Binary...", 4);
 
-        // 🛡️ SECURITY FIXED: Enforce User Space boundary checks on the entry point address
+        // ðŸ›¡ï¸ SECURITY FIXED: Enforce User Space boundary checks on the entry point address
         if (elf_hdr->e_entry >= USER_SPACE_LIMIT) {
             print_string("[SECURITY VIOLATION] ELF entry point targets Kernel space! Aborting.", 5);
             return 0;
@@ -151,7 +151,7 @@ uint64_t loader_load_and_map(vm_space_t target_space, const uint8_t* file_buffer
                     return 0; 
                 }
 
-                // 🛡️ SECURITY FIXED: Enforce Write XOR Execute (W^X) permissions per segment
+                // ðŸ›¡ï¸ SECURITY FIXED: Enforce Write XOR Execute (W^X) permissions per segment
                 uint64_t mapping_flags = PAGE_USER;
                 if (phdr_table[i].p_flags & 2) mapping_flags |= PAGE_WRITABLE; // Writable
                 if (!(phdr_table[i].p_flags & 1)) mapping_flags |= PAGE_NX;    // Non-Executable data
@@ -182,7 +182,7 @@ uint64_t loader_load_and_map(vm_space_t target_space, const uint8_t* file_buffer
         pe64_optional_header_t* opt_hdr = (pe64_optional_header_t*)(file_buffer + opt_hdr_offset);
         uint64_t absolute_entry = opt_hdr->image_base + opt_hdr->address_of_entry_point;
 
-        // 🛡️ SECURITY FIXED: Block image base hijacking attacks targeting kernel space territories
+        // ðŸ›¡ï¸ SECURITY FIXED: Block image base hijacking attacks targeting kernel space territories
         if (absolute_entry >= USER_SPACE_LIMIT || opt_hdr->image_base >= USER_SPACE_LIMIT) {
             print_string("[SECURITY VIOLATION] PE binary targets Kernel space addresses! Aborting.", 5);
             return 0;
@@ -197,3 +197,4 @@ uint64_t loader_load_and_map(vm_space_t target_space, const uint8_t* file_buffer
 
     return 0;
 }
+

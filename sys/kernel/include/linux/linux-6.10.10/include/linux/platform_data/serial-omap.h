@@ -40,3 +40,4 @@ struct omap_uart_port_info {
 };
 
 #endif /* __OMAP_SERIAL_H__ */
+

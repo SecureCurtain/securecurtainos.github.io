@@ -59,3 +59,4 @@ int cdat_table_parse(enum acpi_cdat_type type,
 #endif
 
 #endif
+

@@ -91,3 +91,4 @@ int matrix_keypad_parse_properties(struct device *dev,
 #define matrix_keypad_parse_of_params matrix_keypad_parse_properties
 
 #endif /* _MATRIX_KEYPAD_H */
+

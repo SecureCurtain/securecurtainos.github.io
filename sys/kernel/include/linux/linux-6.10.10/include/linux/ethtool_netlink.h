@@ -120,3 +120,4 @@ static inline bool ethtool_dev_mm_supported(struct net_device *dev)
 
 #endif /* IS_ENABLED(CONFIG_ETHTOOL_NETLINK) */
 #endif /* _LINUX_ETHTOOL_NETLINK_H_ */
+

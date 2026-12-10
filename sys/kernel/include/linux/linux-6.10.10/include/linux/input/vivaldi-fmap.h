@@ -25,3 +25,4 @@ ssize_t vivaldi_function_row_physmap_show(const struct vivaldi_data *data,
 					  char *buf);
 
 #endif /* _VIVALDI_FMAP_H */
+

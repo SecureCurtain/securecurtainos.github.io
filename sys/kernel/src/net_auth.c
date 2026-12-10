@@ -1,11 +1,11 @@
-#include "net_auth.h"
+﻿#include "net_auth.h"
 #include "keyring.h"
 #include "rbac.h"
 #include "user_space.h"
 #include "sandbox.h"
 #include "security_audit.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static NetAuthRegistry g_net_auth;
 
@@ -13,12 +13,12 @@ extern uint64_t get_system_uptime_ms(void);
 extern bool rbac_establish_user_session(uint32_t pid, const char* username, UserRoleType role);
 
 void init_network_authentication_subsystem(uint32_t keyring_public_key_slot) {
-    memset(&g_net_auth, 0, sizeof(NetAuthRegistry));
+    kmemset(&g_net_auth, 0, sizeof(NetAuthRegistry));
     g_net_auth.magic = NET_AUTH_MAGIC_TAG;
     g_net_auth.is_network_auth_active = false;
     g_net_auth.ad_public_key_slot = keyring_public_key_slot;
 
-    printf("[Kernel Net Auth]: Centralized enterprise Kerberos authentication core online.\\n");
+    printk("[Kernel Net Auth]: Centralized enterprise Kerberos authentication core online.\\n");
 }
 
 bool sys_authenticate_network_user(uint32_t pid, const uint8_t* raw_kerberos_ticket, uint32_t ticket_len) {
@@ -29,12 +29,12 @@ bool sys_authenticate_network_user(uint32_t pid, const uint8_t* raw_kerberos_tic
         return false;
     }
 
-    printf("[Net Auth Core]: Intercepting incoming Kerberos ticket payload for verification...\\n");
+    printk("[Net Auth Core]: Intercepting incoming Kerberos ticket payload for verification...\\n");
 
     // 1. CRYPTOGRAPHIC SIGNATURE PASS: Fetch the domain public key block from your Keyring Vault
     uint8_t domain_pub_key[KEYRING_KEY_SIZE];
     if (!retrieve_sealed_key_bytes(g_net_auth.ad_public_key_slot, 0, domain_pub_key)) {
-        printf("[Net Auth Error]: Active Directory public verification key unavailable in Keyring.\\n");
+        printk("[Net Auth Error]: Active Directory public verification key unavailable in Keyring.\\n");
         return false;
     }
 
@@ -46,17 +46,17 @@ bool sys_authenticate_network_user(uint32_t pid, const uint8_t* raw_kerberos_tic
 
     if (validation_checksum != 0) {
         commit_security_audit_entry(EVENT_AUTH_FAILURE, "KERBEROS_SHIELD", "Network logon attempt blocked: Invalid domain ticket signature.");
-        printf("[SECURITY ALERT]: Spoofed or tampered Kerberos ticket intercepted. Rejecting logon.\\n");
+        printk("[SECURITY ALERT]: Spoofed or tampered Kerberos ticket intercepted. Rejecting logon.\\n");
         return false;
     }
 
     // 2. EXTRACTION: Copy out the verified token metadata structure from the packet body
     EnterpriseUserToken ticket_data;
-    memcpy(&ticket_data, raw_kerberos_ticket, sizeof(EnterpriseUserToken));
+    kmemcpy(&ticket_data, raw_kerberos_ticket, sizeof(EnterpriseUserToken));
 
     // Check ticket expiration status variables
     if (get_system_uptime_ms() > ticket_data.ticket_expiration_timestamp) {
-        printf("[Net Auth Error]: Kerberos session ticket has expired.\\n");
+        printk("[Net Auth Error]: Kerberos session ticket has expired.\\n");
         return false;
     }
 
@@ -82,7 +82,7 @@ bool sys_authenticate_network_user(uint32_t pid, const uint8_t* raw_kerberos_tic
     }
 
     // 4. INJECTION: Commit the mapped credentials straight to your active multi-tenant subsystems
-    memcpy(&g_net_auth.current_network_session, &ticket_data, sizeof(EnterpriseUserToken));
+    kmemcpy(&g_net_auth.current_network_session, &ticket_data, sizeof(EnterpriseUserToken));
     g_net_auth.is_network_auth_active = true;
 
     // Dynamically inject the session into your native RBAC and multi-tenant environment tables
@@ -93,18 +93,19 @@ bool sys_authenticate_network_user(uint32_t pid, const uint8_t* raw_kerberos_tic
     sys_register_new_user(ticket_data.user_principal_name, local_assigned_role, "");
 
     char log_desc[128];
-    snprintf(log_desc, sizeof(log_desc), "Net Logon: Enterprise user %s mapped to local role tier %d", 
+    ksnprintf(log_desc, sizeof(log_desc), "Net Logon: Enterprise user %s mapped to local role tier %d", 
              ticket_data.user_principal_name, local_assigned_role);
     commit_security_audit_entry(EVENT_LOCKSCREEN_UNLOCKED, "KERBEROS_CORE", log_desc);
 
-    printf("[Net Auth Core]: Logon verified! Network environment session sealed for user: %s\\n", ticket_data.user_principal_name);
+    printk("[Net Auth Core]: Logon verified! Network environment session sealed for user: %s\\n", ticket_data.user_principal_name);
     return true;
 }
 
 void sys_terminate_network_auth_session(uint32_t pid) {
     if (!g_net_auth.is_network_auth_active) return;
 
-    printf("[Net Auth Core]: Revoking active enterprise user network tokens...\\n");
+    printk("[Net Auth Core]: Revoking active enterprise user network tokens...\\n");
     rbac_terminate_user_session(pid);
     g_net_auth.is_network_auth_active = false;
 }
+

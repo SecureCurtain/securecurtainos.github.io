@@ -40,3 +40,4 @@ struct omap_tw4030_pdata {
 };
 
 #endif /* _OMAP_TWL4030_H_ */
+

@@ -180,3 +180,4 @@ static inline int cxl_cper_kfifo_get(struct cxl_cper_work_data *wd)
 #endif
 
 #endif /* _LINUX_CXL_EVENT_H */
+

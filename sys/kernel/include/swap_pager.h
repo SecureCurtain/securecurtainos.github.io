@@ -1,6 +1,9 @@
+﻿#include "swap_sanitizer.h"
+#include "stddef.h"
+#define SWAP_ENCRYPTION_KEY_SIZE 32
 #pragma once
-#include <stdint.h>
-#include <stdbool.h>
+#include "stdint.h"
+#include "stdbool.h"
 
 #define SWAP_PAGE_SIZE       4096 // Matching a standard 4KB hardware memory page translation block
 #define MAX_SWAP_SLOTS       512  // Maximum paged memory blocks tracked in swap storage
@@ -26,3 +29,8 @@ typedef struct {
 void init_encrypted_swap_pager(uint32_t physical_keyring_slot);
 int32_t sys_evict_page_to_swap(uint32_t pid, uint64_t virtual_addr, const uint8_t* clear_page_data);
 bool sys_rehydrate_page_from_swap(uint32_t slot_id, uint32_t pid, uint8_t* out_clear_page_frame);
+
+
+bool sys_enforce_swap_memory_isolation(uint32_t pid, void* addr, size_t length);
+
+

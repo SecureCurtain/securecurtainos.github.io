@@ -80,3 +80,4 @@ static inline void part_stat_set_all(struct block_device *part, int value)
 	local_read(&(part_stat_get_cpu(part, field, cpu)))
 
 #endif /* _LINUX_PART_STAT_H */
+

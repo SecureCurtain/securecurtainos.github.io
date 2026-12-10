@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define POLICY_MAGIC_TAG     0x41444750 // "ADGP" binary tracking tag
 #define MAX_DOMAIN_NAME_LEN  64

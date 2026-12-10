@@ -33,3 +33,4 @@ static inline void clear_delayed_call(struct delayed_call *call)
 	call->fn = NULL;
 }
 #endif
+

@@ -814,3 +814,4 @@ static inline unsigned long compare_vlan_header(const struct vlan_hdr *h1,
 #endif
 }
 #endif /* !(_LINUX_IF_VLAN_H_) */
+

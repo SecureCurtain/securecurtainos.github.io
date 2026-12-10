@@ -73,3 +73,4 @@ extern void s3c_i2c7_cfg_gpio(struct platform_device *dev);
 extern struct s3c2410_platform_i2c default_i2c_data;
 
 #endif /* __I2C_S3C2410_H */
+

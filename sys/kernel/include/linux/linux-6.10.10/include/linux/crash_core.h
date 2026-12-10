@@ -92,3 +92,4 @@ static inline int kimage_crash_copy_vmcoreinfo(struct kimage *image) { return 0;
 #endif /* CONFIG_CRASH_DUMP*/
 
 #endif /* LINUX_CRASH_CORE_H */
+

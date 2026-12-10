@@ -1198,3 +1198,4 @@ static inline struct clk *of_clk_get_from_provider(struct of_phandle_args *clksp
 #endif
 
 #endif
+

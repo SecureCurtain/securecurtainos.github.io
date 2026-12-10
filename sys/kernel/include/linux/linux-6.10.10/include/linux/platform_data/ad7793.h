@@ -109,3 +109,4 @@ struct ad7793_platform_data {
 };
 
 #endif /* IIO_ADC_AD7793_H_ */
+

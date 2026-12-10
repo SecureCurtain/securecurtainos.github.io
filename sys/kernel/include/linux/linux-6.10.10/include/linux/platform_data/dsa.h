@@ -66,3 +66,4 @@ struct dsa_platform_data {
 
 
 #endif /* __DSA_PDATA_H */
+

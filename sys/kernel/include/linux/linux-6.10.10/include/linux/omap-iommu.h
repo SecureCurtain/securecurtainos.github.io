@@ -34,3 +34,4 @@ static inline int omap_iommu_domain_activate(struct iommu_domain *domain)
 #endif
 
 #endif
+

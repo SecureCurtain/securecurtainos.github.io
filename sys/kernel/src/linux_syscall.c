@@ -1,3 +1,6 @@
+﻿#include "stdint.h"
+static uint8_t query_true_hardware_random_byte(void) { uint32_t lo; __asm__ volatile ("rdtsc" : "=a"(lo) : : "edx"); return (uint8_t)(lo & 0xFF); }
+#include "swap_pager.h"
 // =========================================================================
 // LINUX PERSONALITY GRAPHICS, DEVICE & SYSCALL BRIDGE DISPATCHERS
 // =========================================================================
@@ -17,8 +20,8 @@
 #include "ext_vault.h"
 #include "net_stack_bridge.h"
 #include "security_audit.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 extern int32_t vfs_open(const char* path, const char* mode);
 extern int32_t vfs_read(int32_t fd, uint8_t* buffer, uint32_t len);
@@ -28,9 +31,9 @@ extern void    vfs_close(int32_t fd);
 static uint64_t g_process_brk_heads[128];
 
 void init_linux_syscall_translator(void) {
-    memset(g_process_brk_heads, 0, sizeof(g_process_brk_heads));
+    kmemset(g_process_brk_heads, 0, sizeof(g_process_brk_heads));
     init_linux_pseudofs();
-    printf("[Kernel Subsystem]: Linux POSIX Syscall Translation Matrix active (AMD64).\\n");
+    printk("[Kernel Subsystem]: Linux POSIX Syscall Translation Matrix active (AMD64).\\n");
 }
 
 int32_t native_linux_sys_open_bridge(uint32_t current_pid, const char* filepath, int32_t flags) {
@@ -127,7 +130,7 @@ uint64_t dispatch_linux_syscall_translation(uint32_t calling_pid, LinuxSyscallFr
             }
             LinuxStat* st = (LinuxStat*)statbuf;
             if (st) {
-                memset(st, 0, sizeof(LinuxStat));
+                kmemset(st, 0, sizeof(LinuxStat));
                 st->st_mode = 0100644; // Regular file
                 st->st_size = 4096;
             }
@@ -215,7 +218,7 @@ uint64_t dispatch_linux_syscall_translation(uint32_t calling_pid, LinuxSyscallFr
 
         case LINUX_SYS_EXIT:
         case LINUX_SYS_EXIT_GROUP: {
-            printf("[Linux Subsystem]: Process thread execution completed for Linux PID %d.\\n", calling_pid);
+            printk("[Linux Subsystem]: Process thread execution completed for Linux PID %d.\\n", calling_pid);
             extern void rbac_terminate_user_session(uint32_t pid);
             rbac_terminate_user_session(calling_pid);
             return 0;
@@ -235,12 +238,12 @@ uint64_t dispatch_linux_syscall_translation(uint32_t calling_pid, LinuxSyscallFr
         case LINUX_SYS_UNAME: {
             LinuxUtsname* uts = (LinuxUtsname*)frame->rdi;
             if (!uts) return (uint64_t)-14;
-            strncpy(uts->sysname, "Linux", sizeof(uts->sysname));
-            strncpy(uts->nodename, "securecurtain-workstation", sizeof(uts->nodename));
-            strncpy(uts->release, "6.8.0-securecurtain-compat", sizeof(uts->release));
-            strncpy(uts->version, "#1 SMP PREEMPT 2026", sizeof(uts->version));
-            strncpy(uts->machine, "x86_64", sizeof(uts->machine));
-            strncpy(uts->domainname, "localdomain", sizeof(uts->domainname));
+            kstrncpy(uts->sysname, "Linux", sizeof(uts->sysname));
+            kstrncpy(uts->nodename, "securecurtain-workstation", sizeof(uts->nodename));
+            kstrncpy(uts->release, "6.8.0-securecurtain-compat", sizeof(uts->release));
+            kstrncpy(uts->version, "#1 SMP PREEMPT 2026", sizeof(uts->version));
+            kstrncpy(uts->machine, "x86_64", sizeof(uts->machine));
+            kstrncpy(uts->domainname, "localdomain", sizeof(uts->domainname));
             return 0;
         }
         case LINUX_SYS_GETRANDOM: {
@@ -306,7 +309,8 @@ uint64_t dispatch_linux_syscall_translation(uint32_t calling_pid, LinuxSyscallFr
             return 0;
 
         default:
-            printf("[Linux Subsystem Warning]: Intercepted unmapped Linux system call vector ID: %lld from PID %d\\n", (long long)frame->rax, calling_pid);
+            printk("[Linux Subsystem Warning]: Intercepted unmapped Linux system call vector ID: %lld from PID %d\\n", (long long)frame->rax, calling_pid);
             return (uint64_t)-38;
     }
 }
+

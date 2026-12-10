@@ -1,9 +1,9 @@
-#include "dll_impostor.h"
+﻿#include "dll_impostor.h"
 #include "sandbox.h"
 #include "security_panic.h"
 #include "security_audit.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static DllShelfRegistry g_dll_shelf_manager;
 
@@ -21,16 +21,16 @@ void central_windows_personality_dispatcher(uint64_t api_id) {
     static uint32_t audit_rate = 0;
     if (audit_rate++ % 100 == 0) {
         char desc[64];
-        snprintf(desc, sizeof(desc), "NT Personality: Dispatched API Call ID: 0x%llX", api_id);
+        ksnprintf(desc, sizeof(desc), "NT Personality: Dispatched API Call ID: 0x%llX", api_id);
         commit_security_audit_entry(0x0004, "NT_DISPATCHER", desc);
     }
 }
 
 void init_impostor_dll_shelf_subsystem(void) {
-    memset(&g_dll_shelf_manager, 0, sizeof(DllShelfRegistry));
+    kmemset(&g_dll_shelf_manager, 0, sizeof(DllShelfRegistry));
     g_dll_shelf_manager.magic = DLL_MAGIC_TAG;
     g_dll_shelf_manager.allocated_slots_count = 0;
-    printf("[Kernel DLL Impostor]: Assembly Trampoline Redirect Shelf operational.\\n");
+    printk("[Kernel DLL Impostor]: Assembly Trampoline Redirect Shelf operational.\\n");
 }
 
 bool sys_generate_assembly_trampoline_shelf(const char* raw_oem_dll_path, const char* target_name) {
@@ -40,12 +40,12 @@ bool sys_generate_assembly_trampoline_shelf(const char* raw_oem_dll_path, const 
     ImpostorDllSlot* slot = &g_dll_shelf_manager.shelf[current_slot_idx];
 
     slot->slot_id = current_slot_idx + 900;
-    strncpy(slot->dll_filename, target_name, 31);
+    kstrncpy(slot->dll_filename, target_name, 31);
     slot->total_symbols_mapped = 0;
 
     // Simulate extracting a known Win32 system API function from the EAT (e.g., "CreateFileW")
     AssemblyTrampolineNode* node = &slot->trampoline_table[slot->total_symbols_mapped];
-    strcpy(node->function_name, "CreateFileW");
+    kstrcpy(node->function_name, "CreateFileW");
     node->unique_api_id = 0x1234ADF; // Map a rigid, unique tracking ID to this function signature
 
     // =========================================================================
@@ -76,7 +76,7 @@ bool sys_generate_assembly_trampoline_shelf(const char* raw_oem_dll_path, const 
     slot->total_symbols_mapped++;
 
     char shelf_output_path[128];
-    snprintf(shelf_output_path, sizeof(shelf_output_path), "%s/%s", DLL_SHELF_PATH_ROOT, target_name);
+    ksnprintf(shelf_output_path, sizeof(shelf_output_path), "%s/%s", DLL_SHELF_PATH_ROOT, target_name);
     
     int32_t out_fd = vfs_open(shelf_output_path, "wb");
     if (out_fd >= 0) {
@@ -87,7 +87,7 @@ bool sys_generate_assembly_trampoline_shelf(const char* raw_oem_dll_path, const 
     slot->is_sealed_on_shelf = true;
     g_dll_shelf_manager.allocated_slots_count++;
 
-    printf("[DLL Engine]: Generated Assembly Trampoline for '%s' -> Sealed on Shelf.\\n", target_name);
+    printk("[DLL Engine]: Generated Assembly Trampoline for '%s' -> Sealed on Shelf.\\n", target_name);
     return true;
 }
 
@@ -105,3 +105,4 @@ uint64_t sys_resolve_trampoline_dispatcher(uint32_t api_id) {
     }
     return 0;
 }
+

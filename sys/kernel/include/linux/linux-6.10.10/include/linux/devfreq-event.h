@@ -198,3 +198,4 @@ static inline void *devfreq_event_get_drvdata(struct devfreq_event_dev *edev)
 #endif /* CONFIG_PM_DEVFREQ_EVENT */
 
 #endif /* __LINUX_DEVFREQ_EVENT_H__ */
+

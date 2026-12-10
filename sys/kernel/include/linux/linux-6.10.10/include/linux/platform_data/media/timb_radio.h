@@ -16,3 +16,4 @@ struct timb_radio_platform_data {
 };
 
 #endif
+

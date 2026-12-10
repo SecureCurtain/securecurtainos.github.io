@@ -1,5 +1,5 @@
-#include <stdint.h>
-#include <stddef.h>
+﻿#include "stdint.h"
+#include "stddef.h"
 #include "scheduler.h"
 #include "gdt_idt.h"
 
@@ -27,3 +27,4 @@ int efi_main(void* image_handle, void* system_table) {
 
     return 0;
 }
+

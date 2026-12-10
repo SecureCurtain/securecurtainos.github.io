@@ -1,11 +1,11 @@
-// =========================================================================
+﻿// =========================================================================
 // ACPI POWER MANAGEMENT & THERMAL THROTTLING RING IMPLEMENTATION
 // =========================================================================
 #include "pm_acpi_thermal.h"
 #include "security_panic.h"
 #include "security_audit.h"
 #include "kstring.h"
-#include <stdio.h>
+
 
 static AcpiThermalRegistry g_thermal;
 
@@ -45,16 +45,16 @@ void init_acpi_thermal_management(void) {
     for (uint32_t i = 0; i < g_thermal.core_count; i++) {
         CoreThermalContext* c = &g_thermal.cores[i];
         c->core_id = i;
-        c->current_temp_mC = 38000 + (i * 300); // 38.0°C nominal
-        c->passive_temp_limit_mC = 78000;       // 78.0°C passive cooling threshold (_PSV)
-        c->critical_temp_limit_mC = 95000;      // 95.0°C emergency shutdown limit (_CRT)
+        c->current_temp_mC = 38000 + (i * 300); // 38.0Â°C nominal
+        c->passive_temp_limit_mC = 78000;       // 78.0Â°C passive cooling threshold (_PSV)
+        c->critical_temp_limit_mC = 95000;      // 95.0Â°C emergency shutdown limit (_CRT)
         c->current_pstate = P_STATE_P0_TURBO;
         c->is_throttling = false;
         c->throttle_event_count = 0;
     }
 
     ec_write_fan_speed(g_thermal.fan_duty_cycle_pct);
-    printf("[Kernel ACPI PM]: Dynamic thermal management & P-state throttling ring active.\\n");
+    printk("[Kernel ACPI PM]: Dynamic thermal management & P-state throttling ring active.\\n");
 }
 
 void sys_pm_set_core_pstate(uint32_t core_id, CpuPerformanceState pstate) {
@@ -112,7 +112,7 @@ void sys_pm_poll_thermal_zones(void) {
             }
             sys_pm_adjust_fan_pwm(75);
         } else if (c->current_temp_mC < (c->passive_temp_limit_mC - 10000)) {
-            // Core Cooled Down (< 68°C): Restore Turbo P0, quiet fan
+            // Core Cooled Down (< 68Â°C): Restore Turbo P0, quiet fan
             if (c->is_throttling) {
                 c->is_throttling = false;
                 sys_pm_set_core_pstate(i, P_STATE_P0_TURBO);
@@ -144,3 +144,4 @@ CpuPerformanceState sys_pm_get_active_pstate(uint32_t core_id) {
     }
     return P_STATE_P1_BASE;
 }
+

@@ -123,3 +123,4 @@ int ipc_map_shared_memory(ipc_handle_t handle, void* target_virtual_addr, size_t
     // Map shared memory frames between isolated modules securely
     return IPC_SUCCESS;
 }
+

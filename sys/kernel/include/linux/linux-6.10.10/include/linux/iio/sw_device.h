@@ -62,3 +62,4 @@ void iio_swd_group_init_type_name(struct iio_sw_device *d,
 }
 
 #endif /* __IIO_SW_DEVICE */
+

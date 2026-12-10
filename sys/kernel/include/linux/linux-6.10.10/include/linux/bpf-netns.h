@@ -60,3 +60,4 @@ static inline int netns_bpf_link_create(const union bpf_attr *attr,
 #endif
 
 #endif /* _BPF_NETNS_H */
+

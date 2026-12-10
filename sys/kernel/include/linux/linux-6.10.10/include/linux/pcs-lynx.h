@@ -15,3 +15,4 @@ struct phylink_pcs *lynx_pcs_create_fwnode(struct fwnode_handle *node);
 void lynx_pcs_destroy(struct phylink_pcs *pcs);
 
 #endif /* __LINUX_PCS_LYNX_H */
+

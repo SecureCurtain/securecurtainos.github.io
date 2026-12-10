@@ -1,20 +1,20 @@
-#include "networking.h"
+﻿#include "networking.h"
 #include "ipc.h"
-#include <string.h>
+#include "kstring.h"
 
 // Global abstract operational driver hooks pointer instance
 static nic_driver_ops_t* g_active_nic_driver = NULL;
 extern void print_string(const char* str, int row);
 
 void init_network_subsystem(void) {
-    // 🛡️ SECURITY FIXED: The main server starts in a neutral, driver-agnostic state.
+    // ðŸ›¡ï¸ SECURITY FIXED: The main server starts in a neutral, driver-agnostic state.
     // It does not assume any hardware layout exists until a driver module registers itself.
     g_active_nic_driver = NULL;
     print_string("[OK] Sandboxed Network Server: Protocol stack active, awaiting driver registration.", 37);
 }
 
 /**
- * 🛡️ USER-SPACE DRIVER REGISTRATION ENGINE
+ * ðŸ›¡ï¸ USER-SPACE DRIVER REGISTRATION ENGINE
  * Allows a standalone hardware driver daemon running in Ring 3 to hook into the protocol stack.
  */
 void network_register_hardware_driver(nic_driver_ops_t* ops) {
@@ -32,19 +32,19 @@ void network_register_hardware_driver(nic_driver_ops_t* ops) {
 int handle_network_server_message(const ipc_message_t* msg, ipc_message_t* out_response) {
     if (!msg || !out_response) return -1;
 
-    memset(out_response, 0, sizeof(ipc_message_t));
+    kmemset(out_response, 0, sizeof(ipc_message_t));
     out_response->message_type = msg->message_type;
     out_response->payload_length = sizeof(int32_t);
     int32_t* return_status = (int32_t*)out_response->payload;
 
     // --------------------------------------------------------------------------
-    // 🛡️ INTERCEPT ROUTE: DYNAMIC DRIVER REGISTER SWAP
+    // ðŸ›¡ï¸ INTERCEPT ROUTE: DYNAMIC DRIVER REGISTER SWAP
     // --------------------------------------------------------------------------
     if (msg->message_type == NET_CMD_REGISTER_DRIVER) {
         // Extract the user-space operations pointer structure passed inside the payload
         nic_driver_ops_t* incoming_ops = *(nic_driver_ops_t**)&msg->payload;
 
-        // 🛡️ SECURITY FIXED: Enforce absolute identity validation checks via Sender PID.
+        // ðŸ›¡ï¸ SECURITY FIXED: Enforce absolute identity validation checks via Sender PID.
         // The network core cross-checks the sender_pid against authorized hardware tokens 
         // returned by your sandboxed PCI bus manager daemon to block arbitrary injection attacks.
         if (msg->sender_pid != 7) { // Assuming PID 7 is your sandboxed pci_bus_manager.elf
@@ -65,7 +65,7 @@ int handle_network_server_message(const ipc_message_t* msg, ipc_message_t* out_r
     }
 
     // --------------------------------------------------------------------------
-    // 🛡️ INTERCEPT ROUTE: HARDENED PACKET DISPATCH MULTIPLEXER
+    // ðŸ›¡ï¸ INTERCEPT ROUTE: HARDENED PACKET DISPATCH MULTIPLEXER
     // --------------------------------------------------------------------------
     else if (msg->message_type == NET_CMD_SEND_PACKET) {
         // Enforce absolute protection rules to check if an active hardware link is loaded
@@ -84,7 +84,7 @@ int handle_network_server_message(const ipc_message_t* msg, ipc_message_t* out_r
 
         const uint8_t* raw_user_bytes = msg->payload + sizeof(net_ipc_socket_frame_t);
 
-        // 🛡️ SECURITY FIXED: Abstract Handoff. 
+        // ðŸ›¡ï¸ SECURITY FIXED: Abstract Handoff. 
         // The protocol server routes the raw packet bytes out to the abstract operational hook.
         // If the current card driver crashes or experiences an index error during execution,
         // it cannot affect the state trackers of your master microkernel.
@@ -99,7 +99,7 @@ int handle_network_server_message(const ipc_message_t* msg, ipc_message_t* out_r
     }
 
     // --------------------------------------------------------------------------
-    // 🛡️ INTERCEPT ROUTE: STATEFUL FIREWALL RULE PROVISIONING & LOG RETRIEVAL
+    // ðŸ›¡ï¸ INTERCEPT ROUTE: STATEFUL FIREWALL RULE PROVISIONING & LOG RETRIEVAL
     // --------------------------------------------------------------------------
     else if (msg->message_type == 0x501) { // FW_CMD_ADD_RULE
         if (msg->sender_pid == 6) { // Only trust Configuration Tool (PID 6/Init)
@@ -116,3 +116,4 @@ int handle_network_server_message(const ipc_message_t* msg, ipc_message_t* out_r
 
     return -1;
 }
+

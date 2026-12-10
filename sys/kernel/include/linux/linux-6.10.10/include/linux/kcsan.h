@@ -73,3 +73,4 @@ static inline void kcsan_init(void)			{ }
 #endif /* CONFIG_KCSAN */
 
 #endif /* _LINUX_KCSAN_H */
+

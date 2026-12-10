@@ -73,3 +73,4 @@ struct am33xx_pm_ro_sram_data {
 
 #endif /* __ASSEMBLER__ */
 #endif /* _LINUX_PLATFORM_DATA_PM33XX_H */
+

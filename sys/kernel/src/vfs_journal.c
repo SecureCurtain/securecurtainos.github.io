@@ -1,8 +1,8 @@
-#include "vfs_journal.h"
+﻿#include "vfs_journal.h"
 #include "security_panic.h"
 #include "security_audit.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static SecureJournalRegistry g_vfs_journal;
 
@@ -24,13 +24,13 @@ static uint32_t calculate_journal_crc32_stub(const JournalTransactionRecord* rec
 }
 
 void init_vfs_virtual_journal_driver(void) {
-    memset(&g_vfs_journal, 0, sizeof(SecureJournalRegistry));
+    kmemset(&g_vfs_journal, 0, sizeof(SecureJournalRegistry));
     g_vfs_journal.magic = JOURNAL_MAGIC_TAG;
     g_vfs_journal.write_head_index = 0;
     g_vfs_journal.total_committed_transactions = 0;
     g_vfs_journal.is_journal_enabled = true;
 
-    printf("[Kernel VFS Journal]: Atomic filesystem transaction shield active.\\n");
+    printk("[Kernel VFS Journal]: Atomic filesystem transaction shield active.\\n");
 }
 
 uint32_t sys_vfs_journal_open_transaction(uint32_t target_sector, uint32_t count) {
@@ -48,8 +48,8 @@ uint32_t sys_vfs_journal_open_transaction(uint32_t target_sector, uint32_t count
 
     // Force an immediate out-of-band write to the dedicated physical journal partition blocks
     uint8_t journal_sector_block[512];
-    memset(journal_sector_block, 0, 512);
-    memcpy(journal_sector_block, rec, sizeof(JournalTransactionRecord));
+    kmemset(journal_sector_block, 0, 512);
+    kmemcpy(journal_sector_block, rec, sizeof(JournalTransactionRecord));
     
     // Write out straight to the hardware logging allocation channels
     write_raw_disk_sector(0x1F0, JOURNAL_SECTOR_START + idx, journal_sector_block);
@@ -66,8 +66,8 @@ void sys_vfs_journal_update_stage(uint32_t transaction_id, JournalTransactionSta
             rec->crc32_payload_checksum = calculate_journal_crc32_stub(rec);
 
             uint8_t journal_sector_block[512];
-            memset(journal_sector_block, 0, 512);
-            memcpy(journal_sector_block, rec, sizeof(JournalTransactionRecord));
+            kmemset(journal_sector_block, 0, 512);
+            kmemcpy(journal_sector_block, rec, sizeof(JournalTransactionRecord));
             write_raw_disk_sector(0x1F0, JOURNAL_SECTOR_START + i, journal_sector_block);
 
             if (stage == TRANS_STAGE_COMPLETED) {
@@ -79,13 +79,13 @@ void sys_vfs_journal_update_stage(uint32_t transaction_id, JournalTransactionSta
 }
 
 void sys_vfs_execute_early_boot_journal_recovery(void) {
-    printf("[VFS Recovery]: Scanning journal partition for interrupted transactions...\\n");
+    printk("[VFS Recovery]: Scanning journal partition for interrupted transactions...\\n");
     uint8_t recovery_buffer[512];
 
     for (uint32_t i = 0; i < JOURNAL_MAX_RECORDS; i++) {
         read_raw_disk_sector(0x1F0, JOURNAL_SECTOR_START + i, recovery_buffer);
         JournalTransactionRecord rec;
-        memcpy(&rec, recovery_buffer, sizeof(JournalTransactionRecord));
+        kmemcpy(&rec, recovery_buffer, sizeof(JournalTransactionRecord));
 
         if (rec.transaction_id != 0) {
             uint32_t check = calculate_journal_crc32_stub(&rec);
@@ -96,19 +96,19 @@ void sys_vfs_execute_early_boot_journal_recovery(void) {
             // CRASH DETECTION: If a transaction remains stuck in the COMMIT stage, a power failure occurred
             if (rec.stage_flag == TRANS_STAGE_COMMIT) {
                 char alert[128];
-                snprintf(alert, sizeof(alert), "VFS Recovery: Uncommitted transaction ID %d intercepted on LBA %d.", 
+                ksnprintf(alert, sizeof(alert), "VFS Recovery: Uncommitted transaction ID %d intercepted on LBA %d.", 
                          rec.transaction_id, rec.target_lba_sector);
                 commit_security_audit_entry(0x0004, "JOURNAL_RECOVERY", alert);
-                printf("[VFS Recovery Alert]: %s Rollback enforced.\\n", alert);
+                printk("[VFS Recovery Alert]: %s Rollback enforced.\\n", alert);
 
                 // Zero out the corrupted sector block target to maintain metadata consistency
                 uint8_t sterile_block[512];
-                memset(sterile_block, 0, 512);
+                kmemset(sterile_block, 0, 512);
                 write_raw_disk_sector(0x1F0, rec.target_lba_sector, sterile_block);
             }
         }
     }
-    printf("[VFS Recovery]: Journal audit pass complete. Storage partition stabilized.\\n");
+    printk("[VFS Recovery]: Journal audit pass complete. Storage partition stabilized.\\n");
 }
 
 bool sys_commit_filesystem_metadata_update(uint32_t target_lba, const uint8_t* metadata_buffer) {
@@ -128,3 +128,4 @@ bool sys_commit_filesystem_metadata_update(uint32_t target_lba, const uint8_t* m
     sys_vfs_journal_update_stage(tx_id, TRANS_STAGE_COMPLETED);
     return true;
 }
+

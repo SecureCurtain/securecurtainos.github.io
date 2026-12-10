@@ -87,3 +87,4 @@ int inet_diag_msg_attrs_fill(struct sock *sk, struct sk_buff *skb,
 extern int  inet_diag_register(const struct inet_diag_handler *handler);
 extern void inet_diag_unregister(const struct inet_diag_handler *handler);
 #endif /* _INET_DIAG_H_ */
+

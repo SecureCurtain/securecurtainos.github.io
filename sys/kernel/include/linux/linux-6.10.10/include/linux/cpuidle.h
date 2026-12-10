@@ -350,3 +350,4 @@ extern s64 cpuidle_governor_latency_req(unsigned int cpu);
 	__CPU_PM_CPU_IDLE_ENTER(low_level_idle_enter, idx, state, 1, 1)
 
 #endif /* _LINUX_CPUIDLE_H */
+

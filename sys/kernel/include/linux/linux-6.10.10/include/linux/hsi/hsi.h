@@ -426,3 +426,4 @@ static inline int hsi_stop_tx(struct hsi_client *cl)
 	return hsi_get_port(cl)->stop_tx(cl);
 }
 #endif /* __LINUX_HSI_H__ */
+

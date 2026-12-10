@@ -289,3 +289,4 @@ static inline void cdx_disable_msi(struct cdx_device *cdx_dev)
 #endif /* CONFIG_GENERIC_MSI_IRQ */
 
 #endif /* _CDX_BUS_H_ */
+

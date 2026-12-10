@@ -1,3 +1,4 @@
+﻿#include "kstring.h"
 #include "memory.h"
 
 // Forward declaration
@@ -25,7 +26,7 @@ static vm_space_t g_kernel_pml4 = 0;
 #define ENTRY_ADDR_MASK  0x000FFFFFFFFFF000ULL
 
 /**
- * 🛡️ INTERNAL SECURITY HELPER
+ * ðŸ›¡ï¸ INTERNAL SECURITY HELPER
  * Navigates to or creates a lower-level page table entry securely.
  */
 static page_table_t* get_next_table_level(page_table_t* current_table, size_t index, uint64_t flags) {
@@ -42,7 +43,7 @@ static page_table_t* get_next_table_level(page_table_t* current_table, size_t in
             dest[i] = 0;
         }
 
-        // 🛡️ SECURITY: Intermediate directory entries must use open permissions (Writable | User).
+        // ðŸ›¡ï¸ SECURITY: Intermediate directory entries must use open permissions (Writable | User).
         // The actual safety constraints are enforced at the leaf Level 1 (PT) entry.
         current_table->entries[index] = ((uint64_t)new_frame) | PAGE_PRESENT | PAGE_WRITABLE | (flags & PAGE_USER);
         return (page_table_t*)new_frame;
@@ -75,7 +76,7 @@ vm_space_t memory_create_address_space(void) {
 
     page_table_t* kernel_pml4 = (page_table_t*)g_kernel_pml4;
 
-    // 🛡️ SECURITY FIXED: Clone higher-half kernel space mappings, lock out user space.
+    // ðŸ›¡ï¸ SECURITY FIXED: Clone higher-half kernel space mappings, lock out user space.
     for (int i = 0; i < PT_ENTRIES; i++) {
         if (i >= 256) {
             // Index 256-511 represent higher-half kernel memory addresses.
@@ -95,7 +96,7 @@ int memory_map_page(vm_space_t space, uint64_t virtual_addr, uint64_t physical_a
     page_table_t* pml4 = (page_table_t*)space;
     if (!pml4) return -1;
 
-    // 🛡️ SANITY/SECURITY CHECK: Prevent user-space from hijacking kernel-space space.
+    // ðŸ›¡ï¸ SANITY/SECURITY CHECK: Prevent user-space from hijacking kernel-space space.
     if ((virtual_addr >= KERNEL_SPACE_START) && (flags & PAGE_USER)) {
         return -2; // Security Violation: Cannot map a user-accessible page inside kernel territory!
     }
@@ -119,7 +120,7 @@ int memory_map_page(vm_space_t space, uint64_t virtual_addr, uint64_t physical_a
         return 0; // Page is already mapped safely
     }
 
-    // 🛡️ ENFORCE TARGET SPECIFIC PERMISSIONS AT THE LEAF ENTRY
+    // ðŸ›¡ï¸ ENFORCE TARGET SPECIFIC PERMISSIONS AT THE LEAF ENTRY
     // Combine the physical destination address frame with your exact security restrictions.
     pt->entries[pt_idx] = (physical_addr & ENTRY_ADDR_MASK) | flags | PAGE_PRESENT;
 
@@ -130,7 +131,7 @@ void memory_destroy_address_space(vm_space_t space) {
     page_table_t* pml4 = (page_table_t*)space;
     if (!pml4 || space == g_kernel_pml4) return;
 
-    // 🛡️ Free user-space page table directory tree (entries 0-255)
+    // ðŸ›¡ï¸ Free user-space page table directory tree (entries 0-255)
     for (int i = 0; i < 256; i++) {
         if (pml4->entries[i] & PAGE_PRESENT) {
             page_table_t* pdpt = (page_table_t*)(pml4->entries[i] & ENTRY_ADDR_MASK);
@@ -152,17 +153,17 @@ void memory_destroy_address_space(vm_space_t space) {
     pmm_free_frame(pml4);
 }
 
-// 🛡️ SECURITY CONSTANTS: Explicitly define hardware exception flag bits
+// ðŸ›¡ï¸ SECURITY CONSTANTS: Explicitly define hardware exception flag bits
 #define PF_ERROR_PRESENT  (1 << 0)  // 0: Page not present, 1: Protection violation
 #define PF_ERROR_WRITE    (1 << 1)  // 0: Fault caused by Read, 1: Fault caused by Write
 #define PF_ERROR_USER     (1 << 2)  // 0: Fault occurred in Ring 0, 1: Fault occurred in Ring 3
 #define PF_ERROR_RESERVED (1 << 3)  // 1: Fault caused by overwriting reserved CPU bits
-#define PF_ERROR_INSTRUCT (1 << 4)  // 1: 🛡️ W^X VIOLATION! Fault caused by trying to execute code from an NX page
+#define PF_ERROR_INSTRUCT (1 << 4)  // 1: ðŸ›¡ï¸ W^X VIOLATION! Fault caused by trying to execute code from an NX page
 
 extern void print_string(const char* str, int row);
 
 /**
- * 🛡️ HARDENED VIRTUAL MEMORY EXCEPTION PARSER
+ * ðŸ›¡ï¸ HARDENED VIRTUAL MEMORY EXCEPTION PARSER
  * Evaluates raw processor flags during page access violations.
  * Securely terminates rogue user applications while keeping adjacent subsystem containers online.
  */
@@ -175,7 +176,7 @@ void core_page_fault_handler_c(uint64_t error_code, uint64_t faulting_address) {
 
         // 2. Diagnose the structural intent of the exploitation attempt
         if (error_code & PF_ERROR_INSTRUCT) {
-            // 🛡️ SECURITY TRIPPED: The application tried to execute code inside a non-executable page (e.g. Stack or Heap shellcode)
+            // ðŸ›¡ï¸ SECURITY TRIPPED: The application tried to execute code inside a non-executable page (e.g. Stack or Heap shellcode)
             print_string("[CRITICAL] W^X Protection Violation: Attempted to execute code from an NX Page!", 15);
         } else if (error_code & PF_ERROR_WRITE) {
             print_string("[INFO] Unauthorized Write access probe targeted unmapped memory.", 15);
@@ -196,7 +197,7 @@ void core_page_fault_handler_c(uint64_t error_code, uint64_t faulting_address) {
         }
         print_string(fault_log, 16);
 
-        // 3. 🛡️ SECURITY FIXED: Containment. 
+        // 3. ðŸ›¡ï¸ SECURITY FIXED: Containment. 
         // Instead of triggering a global kernel crash, we flag the current active thread as dead.
         // The scheduler will skip it dynamically, leaving your other subsystem windows completely active.
         print_string("[CONTAINMENT] Offending thread terminated safely. Subsystem intact.", 17);
@@ -217,3 +218,4 @@ void core_page_fault_handler_c(uint64_t error_code, uint64_t faulting_address) {
         __asm__ __volatile__("cli; hlt"); // Mask all interrupts and freeze processing lines cold
     }
 }
+

@@ -158,3 +158,4 @@ static inline void hid_bpf_device_init(struct hid_device *hid) {}
 #endif /* CONFIG_HID_BPF */
 
 #endif /* __HID_BPF_H */
+

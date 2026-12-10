@@ -93,3 +93,4 @@ static inline void dev_coredump_put(struct device *dev)
 #endif /* CONFIG_DEV_COREDUMP */
 
 #endif /* __DEVCOREDUMP_H */
+

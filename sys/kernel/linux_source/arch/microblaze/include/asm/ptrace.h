@@ -22,3 +22,4 @@ static inline long regs_return_value(struct pt_regs *regs)
 
 #endif /* __ASSEMBLER__ */
 #endif /* _ASM_MICROBLAZE_PTRACE_H */
+

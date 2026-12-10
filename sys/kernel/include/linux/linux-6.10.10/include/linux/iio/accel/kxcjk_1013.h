@@ -15,3 +15,4 @@ struct kxcjk_1013_platform_data {
 };
 
 #endif
+

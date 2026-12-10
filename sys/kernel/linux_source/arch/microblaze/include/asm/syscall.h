@@ -84,3 +84,4 @@ static inline int syscall_get_arch(struct task_struct *task)
 	return AUDIT_ARCH_MICROBLAZE;
 }
 #endif /* __ASM_MICROBLAZE_SYSCALL_H */
+

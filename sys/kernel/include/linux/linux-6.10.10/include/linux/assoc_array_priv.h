@@ -176,3 +176,4 @@ struct assoc_array_ptr *assoc_array_shortcut_to_ptr(const struct assoc_array_sho
 
 #endif /* CONFIG_ASSOCIATIVE_ARRAY */
 #endif /* _LINUX_ASSOC_ARRAY_PRIV_H */
+

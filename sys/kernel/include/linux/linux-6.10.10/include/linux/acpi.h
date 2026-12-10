@@ -1569,3 +1569,4 @@ static inline bool acpi_node_backed_by_real_pxm(int nid)
 #endif
 
 #endif	/*_LINUX_ACPI_H*/
+

@@ -26,3 +26,4 @@ void release_msr_list(struct i2c_client *client,
 		      const struct firmware *fw);
 
 #endif /* ifndef __LIBMSRLISTHELPER_H__ */
+

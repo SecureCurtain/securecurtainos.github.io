@@ -9,3 +9,4 @@ struct xilinx_dpdma_peripheral_config {
 };
 
 #endif /* __LINUX_DMA_XILINX_DPDMA_H */
+

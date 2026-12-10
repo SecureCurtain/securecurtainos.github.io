@@ -1,5 +1,5 @@
-#pragma once
-#include <stdint.h>
+﻿#pragma once
+#include "stdint.h"
 
 #define HIPS_CMD_UPDATE_SIGNATURES 0x701
 #define HIPS_CMD_GET_ALERTS         0x702

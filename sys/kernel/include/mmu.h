@@ -1,5 +1,5 @@
-#pragma once
-#include <stdint.h>
+﻿#pragma once
+#include "stdint.h"
 
 // Page Table Entry Flag Attributes (x86_64 architecture specs)
 #define MMU_PRESENT    (1ULL << 0)  // Page is loaded in RAM

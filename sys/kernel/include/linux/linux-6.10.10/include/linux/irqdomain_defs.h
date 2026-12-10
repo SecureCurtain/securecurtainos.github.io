@@ -30,3 +30,4 @@ enum irq_domain_bus_token {
 };
 
 #endif /* _LINUX_IRQDOMAIN_DEFS_H */
+

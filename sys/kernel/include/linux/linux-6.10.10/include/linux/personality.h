@@ -15,3 +15,4 @@
 #define set_personality(pers)	(current->personality = (pers))
 
 #endif /* _LINUX_PERSONALITY_H */
+

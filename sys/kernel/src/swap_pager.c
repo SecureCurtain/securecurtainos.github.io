@@ -1,10 +1,10 @@
-#include "swap_sanitizer.h"
+﻿#include "swap_sanitizer.h"
 #include "swap_pager.h"
 #include "keyring.h"
 #include "sandbox.h"
 #include "security_panic.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static EncryptedSwapControlRegistry g_swap_pager;
 
@@ -22,12 +22,12 @@ static void swap_page_crypto_transform(const uint8_t* input, uint8_t* output, co
 }
 
 void init_encrypted_swap_pager(uint32_t physical_keyring_slot) {
-    memset(&g_swap_pager, 0, sizeof(EncryptedSwapControlRegistry));
+    kmemset(&g_swap_pager, 0, sizeof(EncryptedSwapControlRegistry));
     g_swap_pager.magic = SWAP_MAGIC_HEADER;
     g_swap_pager.total_allocated_slots = 0;
     g_swap_pager.keyring_slot_reference = physical_keyring_slot;
 
-    printf("[Kernel Swap Pager]: Opaque memory eviction array operational (Key Slot: %d).\\n", physical_keyring_slot);
+    printk("[Kernel Swap Pager]: Opaque memory eviction array operational (Key Slot: %d).\\n", physical_keyring_slot);
 }
 
 int32_t sys_evict_page_to_swap(uint32_t pid, uint64_t virtual_addr, const uint8_t* clear_page_data) {
@@ -54,7 +54,7 @@ int32_t sys_evict_page_to_swap(uint32_t pid, uint64_t virtual_addr, const uint8_
 
     uint8_t ciphertext_staging_page[SWAP_PAGE_SIZE];
     swap_page_crypto_transform(clear_page_data, ciphertext_staging_page, master_crypto_key);
-    memset(master_crypto_key, 0, KEYRING_KEY_SIZE); // Instantly erase transient key footprint from registers
+    kmemset(master_crypto_key, 0, KEYRING_KEY_SIZE); // Instantly erase transient key footprint from registers
 
     // Direct sector serialization: write the encrypted memory segment to the raw swap partition bounds
     extern void write_block_to_vfs_swap_node(uint32_t sector, const uint8_t* data);
@@ -64,7 +64,7 @@ int32_t sys_evict_page_to_swap(uint32_t pid, uint64_t virtual_addr, const uint8_
     meta->is_encrypted = true;
     g_swap_pager.total_allocated_slots++;
 
-    printf("[Swap Core]: Evicted page for PID %d to secure slot %d (Ciphered on disk).\\n", pid, meta->virtual_slot_id);
+    printk("[Swap Core]: Evicted page for PID %d to secure slot %d (Ciphered on disk).\\n", pid, meta->virtual_slot_id);
     return (int32_t)meta->virtual_slot_id;
 }
 
@@ -93,7 +93,7 @@ bool sys_rehydrate_page_from_swap(uint32_t slot_id, uint32_t pid, uint8_t* out_c
 
             // Reverse crypto mixing cycle: unpack the raw disk blocks cleanly back to plaintext application space
             swap_page_crypto_transform(ciphertext_staging_page, out_clear_page_frame, master_crypto_key);
-            memset(master_crypto_key, 0, KEYRING_KEY_SIZE); // Instantly erase transient key footprint from registers
+            kmemset(master_crypto_key, 0, KEYRING_KEY_SIZE); // Instantly erase transient key footprint from registers
 
             // Data has been successfully restored cleanly to physical memory page arrays!
             sys_secure_sanitize_swap_sectors(meta->disk_sector_offset);
@@ -105,3 +105,4 @@ bool sys_rehydrate_page_from_swap(uint32_t slot_id, uint32_t pid, uint8_t* out_c
     }
     return false; // Target swap identification node missing
 }
+

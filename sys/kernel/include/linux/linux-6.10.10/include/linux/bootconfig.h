@@ -306,3 +306,4 @@ static inline const char *xbc_get_embedded_bootconfig(size_t *size)
 #endif
 
 #endif
+

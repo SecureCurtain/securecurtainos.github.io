@@ -278,3 +278,4 @@ do {									\
 __printf(3, 4) int dev_err_probe(const struct device *dev, int err, const char *fmt, ...);
 
 #endif /* _DEVICE_PRINTK_H_ */
+

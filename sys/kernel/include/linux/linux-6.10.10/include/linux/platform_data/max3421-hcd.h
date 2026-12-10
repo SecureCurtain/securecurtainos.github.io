@@ -23,3 +23,4 @@ struct max3421_hcd_platform_data {
 };
 
 #endif /* MAX3421_HCD_PLAT_H_INCLUDED */
+

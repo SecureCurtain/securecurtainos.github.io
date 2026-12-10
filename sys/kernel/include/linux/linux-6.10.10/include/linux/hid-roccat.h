@@ -24,3 +24,4 @@ int roccat_report_event(int minor, u8 const *data);
 #endif
 
 #endif
+

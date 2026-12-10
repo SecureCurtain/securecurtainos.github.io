@@ -62,3 +62,4 @@ typedef struct SMC_Evergreen_MCRegisters SMC_Evergreen_MCRegisters;
 #pragma pack(pop)
 
 #endif
+

@@ -1,4 +1,4 @@
-/* SecureCurtain OS - TAR / USTAR Initramfs & Ramdisk Driver Header
+﻿/* SecureCurtain OS - TAR / USTAR Initramfs & Ramdisk Driver Header
  * Author: Jared Busby (jb7572)
  * Architecture: x86_64 Freestanding
  */
@@ -6,8 +6,8 @@
 #ifndef _SECURECURTAIN_INITRD_H
 #define _SECURECURTAIN_INITRD_H
 
-#include <stdint.h>
-#include <stddef.h>
+#include "stdint.h"
+#include "stddef.h"
 #include "vfs.h"
 
 /* Standard POSIX USTAR 512-byte Header */
@@ -35,3 +35,4 @@ struct tar_header {
 struct vfs_node *initrd_init(uintptr_t initrd_start_virt, size_t initrd_size);
 
 #endif /* _SECURECURTAIN_INITRD_H */
+

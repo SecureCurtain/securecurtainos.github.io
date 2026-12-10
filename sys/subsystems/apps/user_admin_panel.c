@@ -1,9 +1,9 @@
-#include "user_admin_panel.h"
+﻿#include "user_admin_panel.h"
 #include "../../kernel/include/user_space.h"
 #include "../../kernel/include/rbac.h"
 #include "../../kernel/include/security_audit.h"
-#include <stdio.h>
-#include <string.h>
+#include "kstring.h"
+
 
 #define PANEL_X   60
 #define PANEL_Y   60
@@ -44,7 +44,7 @@ void render_administrative_user_control_panel(void) {
         
         uint32_t status_color = user->is_locked_out ? 0xFF3333 : (user->is_logged_in ? 0x3CD070 : 0x999999);
         char user_info_row[128];
-        snprintf(user_info_row, sizeof(user_info_row), "%-16s UID:%04d   TIER:%d   [%s]", 
+        ksnprintf(user_info_row, sizeof(user_info_row), "%-16s UID:%04d   TIER:%d   [%s]", 
                  user->username, user->uid, user->privilege_tier, user->is_locked_out ? "LOCKED OUT" : (user->is_logged_in ? "ACTIVE" : "OFFLINE"));
         
         gfx_draw_string(PANEL_X + 24, line_y, user_info_row, status_color);
@@ -76,7 +76,7 @@ void process_user_admin_panel_clicks(uint32_t mx, uint32_t my) {
 
         // Collision coordinator tracking click intersections over account reset switches
         if (mx >= btn_x && mx <= btn_x + 110 && my >= line_y - 2 && my <= line_y + 16) {
-            printf("[Admin Utility]: Unlock trigger fired for user: %s. Initiating secondary PIN challenge...\\n", user->username);
+            printk("[Admin Utility]: Unlock trigger fired for user: %s. Initiating secondary PIN challenge...\\n", user->username);
             
             // Pop open secondary verification challenge window modal text entry boxes
             const char* admin_pin_input = prompt_admin_for_secondary_pin_dialog();
@@ -87,13 +87,14 @@ void process_user_admin_panel_clicks(uint32_t mx, uint32_t my) {
                 user->consecutive_violations_count = 0;
 
                 char log_desc[128];
-                snprintf(log_desc, sizeof(log_desc), "Administrative Override: Account lock cleared manually for user: %s", user->username);
+                ksnprintf(log_desc, sizeof(log_desc), "Administrative Override: Account lock cleared manually for user: %s", user->username);
                 commit_security_audit_entry(0x0002 /* EVENT_LOCKSCREEN_UNLOCKED */, "USER_ADMIN", log_desc);
-                printf("[Admin Utility]: Reset switch verified. Account cleared.\\n");
+                printk("[Admin Utility]: Reset switch verified. Account cleared.\\n");
             } else {
-                printf("[Admin Utility Error]: Secondary case-sensitive validation PIN mismatch. Operation dismissed.\\n");
+                printk("[Admin Utility Error]: Secondary case-sensitive validation PIN mismatch. Operation dismissed.\\n");
             }
             break;
         }
     }
 }
+

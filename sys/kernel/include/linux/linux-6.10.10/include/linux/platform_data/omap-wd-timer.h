@@ -32,3 +32,4 @@ struct omap_wd_timer_platform_data {
 };
 
 #endif
+

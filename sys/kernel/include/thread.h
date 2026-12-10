@@ -1,11 +1,14 @@
-#pragma once
-#include <stdint.h>
+﻿#pragma once
+#include "stdint.h"
 
 // 1. Define the system environment personalities
+#ifndef PERSONALITY_NATIVE_DEFINED
+#define PERSONALITY_NATIVE_DEFINED
 typedef enum {
     PERSONALITY_NATIVE  = 0,
     PERSONALITY_WIN32   = 1
 } thread_personality_t;
+#endif
 
 // 2. Locate your existing Thread Control Block (TCB) structure and add the flag
 typedef struct {

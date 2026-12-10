@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define HOTKEY_MAX_REGISTRATIONS 32
 #define HOTKEY_MAGIC_TAG         0x484B4559 // "HKEY" binary tracking tag

@@ -1,8 +1,8 @@
-#include "sys_editor_gui.h"
+﻿#include "sys_editor_gui.h"
 #include "../../kernel/include/ext_vault.h"
 #include "../../kernel/include/rbac.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static CodeEditorWorkspaceContext g_editor;
 
@@ -12,15 +12,15 @@ extern uint32_t query_active_focused_window_pid(void);
 extern bool sys_commit_filesystem_metadata_update(uint32_t target_lba, const uint8_t* metadata_buffer);
 
 void init_secure_text_editor(void) {
-    memset(&g_editor, 0, sizeof(CodeEditorWorkspaceContext));
-    strcpy(g_editor.active_file_path, "/vfs/home/operator/Documents/firewall_rules.yaml");
+    kmemset(&g_editor, 0, sizeof(CodeEditorWorkspaceContext));
+    kstrcpy(g_editor.active_file_path, "/vfs/home/operator/Documents/firewall_rules.yaml");
     
     // Seed standard boilerplate YAML setup configuration structures
-    strcpy(g_editor.text_buffer[0], "# Custom Declarative IPS Rules Matrix");
-    strcpy(g_editor.text_buffer[1], "rule_profile:");
-    strcpy(g_editor.text_buffer[2], "    type: network_firewall");
-    strcpy(g_editor.text_buffer[3], "    pattern: SELECT_UNION");
-    strcpy(g_editor.text_buffer[4], "    action: DROP");
+    kstrcpy(g_editor.text_buffer[0], "# Custom Declarative IPS Rules Matrix");
+    kstrcpy(g_editor.text_buffer[1], "rule_profile:");
+    kstrcpy(g_editor.text_buffer[2], "    type: network_firewall");
+    kstrcpy(g_editor.text_buffer[3], "    pattern: SELECT_UNION");
+    kstrcpy(g_editor.text_buffer[4], "    action: DROP");
     
     g_editor.total_lines = 5;
     g_editor.cursor_row = 5;
@@ -37,7 +37,7 @@ void init_secure_text_editor(void) {
 void sys_editor_execute_inline_yaml_scan(uint32_t line_index) {
     if (line_index >= ED_MAX_LINES) return;
     char* line = g_editor.text_buffer[line_index];
-    uint32_t len = strlen(line);
+    uint32_t len = kstrlen(line);
 
     // 1. Classification: Comment Rule (Starts with standard hash token '#')
     // Strip out leading indentation spaces first
@@ -63,7 +63,7 @@ void sys_editor_execute_inline_yaml_scan(uint32_t line_index) {
         
         // Industry-Compliance Validator: Ensure no trailing garbage characters sit right after key colons
         // In clean YAML, a colon must be immediately followed by a space, a newline, or quote marks
-        if (*(colon_ptr + 1) != '\\0' && *(colon_ptr + 1) != ' ' && *(colon_ptr + 1) != '"' && *(colon_ptr + 1) != '\\'') {
+        if (*(colon_ptr + 1) != '\\0' && *(colon_ptr + 1) != ' ' && *(colon_ptr + 1) != '"' && *(colon_ptr + 1) != '\n') {
             g_editor.line_syntax_attributes[line_index] = 3; // SYNTAX FAULT (Alert Crimson highlight)
         }
     } else {
@@ -112,12 +112,12 @@ void process_text_editor_keyboard_input(uint32_t scancode, char ascii_char) {
     }
 
     // 3. INDUSTRY COMPLIANCE AUTOMATION: BRACKET & QUOTE AUTO-CLOSURE CLOSURES
-    if (ascii_char == '{' || ascii_char == '[' || ascii_char == '(' || ascii_char == '"' || ascii_char == '\\'') {
+    if (ascii_char == '{' || ascii_char == '[' || ascii_char == '(' || ascii_char == '"' || ascii_char == '\n') {
         char closing_pair = '}';
         if (ascii_char == '[')  closing_pair = ']';
         if (ascii_char == '(')  closing_pair = ')';
         if (ascii_char == '"')  closing_pair = '"';
-        if (ascii_char == '\\'') closing_pair = '\\'';
+        if (ascii_char == '\n') closing_pair = '\n';
 
         if (c + 2 < ED_LINE_LEN - 1) {
             g_editor.text_buffer[r][c] = ascii_char;
@@ -144,7 +144,7 @@ void render_secure_text_editor(void) {
     gfx_draw_filled_rect(ED_WIN_X, ED_WIN_Y, ED_WIN_W, 42, 0x1A202C); // Top header toolbar
     
     char title_str[128];
-    snprintf(title_str, sizeof(title_str), "SECURE CODING-COMPLIANT WORKSPACE ENGINE - [%s]%s", 
+    ksnprintf(title_str, sizeof(title_str), "SECURE CODING-COMPLIANT WORKSPACE ENGINE - [%s]%s", 
              g_editor.active_file_path, g_editor.is_modified_dirty ? " (UNSAVED)" : "");
     gfx_draw_string(ED_WIN_X + 24, ED_WIN_Y + 14, title_str, 0xFFFFFF);
 
@@ -153,7 +153,7 @@ void render_secure_text_editor(void) {
     gfx_draw_filled_rect(side_x, ED_WIN_Y + 42, 280, ED_WIN_H - 42, 0x161A24);
     gfx_draw_string(side_x + 16, ED_WIN_Y + 70, "IDE CONTROLS:", 0x56607A);
     gfx_draw_string(side_x + 16, ED_WIN_Y + 110, " - TAB: 4 Spaces", 0x94A3B8);
-    gfx_draw_string(side_x + 16, ED_WIN_Y + 142, " - {}, [], \\"\\": Auto-Close", 0x94A3B8);
+    gfx_draw_string(side_x + 16, ED_WIN_Y + 142, " - {}, [], \"\": Auto-Close", 0x94A3B8);
     gfx_draw_string(side_x + 16, ED_WIN_Y + 174, " - Red Lines: Syntax Err", 0xFF3333);
 
     // Render large high-contrast editor line tracks
@@ -174,7 +174,7 @@ void render_secure_text_editor(void) {
 
         // Draw line numbers column background strip
         char line_num_str[16];
-        snprintf(line_num_str, sizeof(line_num_str), "%03d | ", i + 1);
+        ksnprintf(line_num_str, sizeof(line_num_str), "%03d | ", i + 1);
         gfx_draw_string(ED_WIN_X + 24, line_y, line_num_str, 0x334155);
         
         // Draw the text string utilizing the dynamic syntax color token
@@ -200,20 +200,20 @@ bool sys_editor_save_file_atomic(uint32_t calling_pid, const char* path) {
     // Check if any rule tracking flags represent a compilation blocker failure
     for (uint32_t i = 0; i < g_editor.total_lines; i++) {
         if (g_editor.line_syntax_attributes[i] == 3) {
-            printf("[Editor Error]: Atomic transaction aborted. Resolve active syntax faults first.\\n");
+            printk("[Editor Error]: Atomic transaction aborted. Resolve active syntax faults first.\\n");
             return false;
         }
     }
 
     uint8_t physical_write_staging_frame[512];
-    memset(physical_write_staging_frame, 0, 512);
+    kmemset(physical_write_staging_frame, 0, 512);
     
     // Flatten our multi-line structure array directly into a linear character stream payload
     uint32_t offset = 0;
     for (uint32_t i = 0; i < g_editor.total_lines; i++) {
-        uint32_t len = strlen(g_editor.text_buffer[i]);
+        uint32_t len = kstrlen(g_editor.text_buffer[i]);
         if (offset + len + 1 < 512) {
-            memcpy(physical_write_staging_frame + offset, g_editor.text_buffer[i], len);
+            kmemcpy(physical_write_staging_frame + offset, g_editor.text_buffer[i], len);
             offset += len;
             physical_write_staging_frame[offset++] = '\\n'; // Re-insert standard delimiter line breaks
         }
@@ -226,3 +226,4 @@ bool sys_editor_save_file_atomic(uint32_t calling_pid, const char* path) {
     }
     return success;
 }
+

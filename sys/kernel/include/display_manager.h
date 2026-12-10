@@ -1,17 +1,17 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 #include "ipc.h"
 #include "graphics.h"
 
-// 🛡️ SECURITY: Standardized DISPLAY CONFIGURATION IPC Command Identifiers
+// ðŸ›¡ï¸ SECURITY: Standardized DISPLAY CONFIGURATION IPC Command Identifiers
 #define DISP_CMD_GET_TOPOLOGY    0x1201
 #define DISP_CMD_SET_ALIGNMENT   0x1202
 #define DISP_CMD_MAP_FRAMEBUFFER 0x1203
 
 #define DISP_MAX_MONITORS        4
 
-// 🛡️ STRUCTURED SPATIAL ARRANGEMENT PACKET
+// ðŸ›¡ï¸ STRUCTURED SPATIAL ARRANGEMENT PACKET
 // Encapsulates display spatial configurations safely inside standard ipc_message_t envelopes
 typedef struct {
     uint8_t  monitor_id;       // Hardware monitor index tracker (e.g., 0 for Internal, 1 for HDMI)
@@ -30,12 +30,12 @@ typedef struct {
 void init_display_manager(void);
 
 /**
- * 🛡️ COMPANION GUI: RENDER DISPLAY ARRANGEMENT PANEL
+ * ðŸ›¡ï¸ COMPANION GUI: RENDER DISPLAY ARRANGEMENT PANEL
  */
 void display_manager_draw_config_gui(void);
 
 /**
- * 🛡️ SANDBOXED MULTI-DISPLAY TOPOLOGY SERVER
+ * ðŸ›¡ï¸ SANDBOXED MULTI-DISPLAY TOPOLOGY SERVER
  * Executes entirely within the unprivileged user-space 'display_manager.bin' process container.
  * Safely computes coordinate tracking spaces and maps display outputs without touching Ring 0.
  */

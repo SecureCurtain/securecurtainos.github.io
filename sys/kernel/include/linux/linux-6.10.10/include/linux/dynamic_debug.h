@@ -352,3 +352,4 @@ static inline int param_get_dyndbg_classes(char *buffer, const struct kernel_par
 extern const struct kernel_param_ops param_ops_dyndbg_classes;
 
 #endif /* _DYNAMIC_DEBUG_H */
+

@@ -97,3 +97,4 @@ static inline int qcom_qseecom_app_send(struct qseecom_client *client,
 }
 
 #endif /* __QCOM_QSEECOM_H */
+

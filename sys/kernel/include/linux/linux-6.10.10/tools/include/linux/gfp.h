@@ -11,3 +11,4 @@ static inline bool gfpflags_allow_blocking(const gfp_t gfp_flags)
 }
 
 #endif /* _TOOLS_INCLUDE_LINUX_GFP_H */
+

@@ -84,3 +84,4 @@ struct dtlk_settings
                                    parameter block */
   unsigned char has_indexing;	/* nonzero if indexing is implemented */
 };
+

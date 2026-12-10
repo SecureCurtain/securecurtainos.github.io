@@ -40,3 +40,4 @@ static inline int early_pfn_to_nid(unsigned long pfn)
 }
 
 #endif
+

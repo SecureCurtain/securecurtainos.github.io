@@ -78,3 +78,4 @@ static const struct acpi_device_id elan_acpi_id[] = {
 };
 
 #endif /* __ELAN_I2C_IDS_H */
+

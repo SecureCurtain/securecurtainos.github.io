@@ -53,3 +53,4 @@ size_t tss_get_size(void) {
 void tss_set_rsp0(uint64_t rsp0) {
     kernel_tss.rsp0 = rsp0;
 }
+

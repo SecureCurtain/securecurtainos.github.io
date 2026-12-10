@@ -61,3 +61,4 @@ static inline int hsu_dma_remove(struct hsu_dma_chip *chip) { return 0; }
 #endif /* CONFIG_HSU_DMA */
 
 #endif /* _DMA_HSU_H */
+

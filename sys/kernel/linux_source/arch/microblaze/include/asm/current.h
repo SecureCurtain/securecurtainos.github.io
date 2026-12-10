@@ -24,3 +24,4 @@ register struct task_struct *current asm("r31");
 # endif /* __ASSEMBLER__ */
 
 #endif /* _ASM_MICROBLAZE_CURRENT_H */
+

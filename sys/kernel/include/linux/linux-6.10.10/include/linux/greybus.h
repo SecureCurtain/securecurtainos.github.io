@@ -120,3 +120,4 @@ static inline bool cport_id_valid(struct gb_host_device *hd, u16 cport_id)
 
 #endif /* __KERNEL__ */
 #endif /* __LINUX_GREYBUS_H */
+

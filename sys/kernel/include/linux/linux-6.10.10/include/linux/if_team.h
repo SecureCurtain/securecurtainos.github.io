@@ -316,3 +316,4 @@ extern void team_mode_unregister(const struct team_mode *mode);
 #define MODULE_ALIAS_TEAM_MODE(kind) MODULE_ALIAS("team-mode-" kind)
 
 #endif /* _LINUX_IF_TEAM_H_ */
+

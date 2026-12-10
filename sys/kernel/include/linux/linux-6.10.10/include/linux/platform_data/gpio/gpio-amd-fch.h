@@ -44,3 +44,4 @@ struct amd_fch_gpio_pdata {
 };
 
 #endif /* __LINUX_PLATFORM_DATA_GPIO_AMD_FCH_H */
+

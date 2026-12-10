@@ -20,3 +20,4 @@ struct pxa_gpio_platform_data {
 };
 
 #endif /* __GPIO_PXA_H */
+

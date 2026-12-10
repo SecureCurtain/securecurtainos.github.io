@@ -88,3 +88,4 @@ static inline void of_device_make_bus_id(struct device *dev) {}
 #endif /* CONFIG_OF */
 
 #endif /* _LINUX_OF_DEVICE_H */
+

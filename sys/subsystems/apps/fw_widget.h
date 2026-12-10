@@ -1,5 +1,5 @@
-#pragma once
-#include <stdint.h>
+﻿#pragma once
+#include "stdint.h"
 
 #define FW_WDGT_X    740
 #define FW_WDGT_Y    380 // Positioned cleanly below the Sandbox Memory Monitor Widget

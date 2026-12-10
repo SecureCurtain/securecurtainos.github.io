@@ -35,3 +35,4 @@ struct b53_platform_data {
 };
 
 #endif
+

@@ -148,3 +148,4 @@ int its_init_v4(struct irq_domain *domain,
 bool gic_cpuif_has_vsgi(void);
 
 #endif
+

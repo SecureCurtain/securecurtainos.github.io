@@ -1,8 +1,8 @@
-#include "security_panic.h"
+﻿#include "security_panic.h"
 #include "security_audit.h"
 #include "pm_core.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 extern void gfx_get_screen_dimensions(uint32_t* width, uint32_t* height);
 extern void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color);
@@ -17,7 +17,7 @@ void __attribute__((noreturn)) execute_kernel_security_panic(const char* threat_
     asm volatile("cli");
 
     // 2. Erase transient memory keys to prevent memory extraction
-    memset(g_hibernation_crypto.key_buffer, 0, SWAP_ENCRYPTION_KEY_SIZE);
+    kmemset(g_hibernation_crypto.key_buffer, 0, SWAP_ENCRYPTION_KEY_SIZE);
     g_hibernation_crypto.is_initialized = false;
 
     // 3. Physically sever the storage interface controller via out-of-band I/O commands
@@ -40,7 +40,7 @@ void __attribute__((noreturn)) execute_kernel_security_panic(const char* threat_
     gfx_draw_string(cx + 24, cy + 54, "CRITICAL MALICIOUS INTRA-ACTIVITY EXPLOIT DETECTED", 0xFFFFFF);
     
     char details[128];
-    snprintf(details, sizeof(details), "Threat Root Vector Context Identification: %s", threat_origin ? threat_origin : "Unknown");
+    ksnprintf(details, sizeof(details), "Threat Root Vector Context Identification: %s", threat_origin ? threat_origin : "Unknown");
     gfx_draw_string(cx + 24, cy + 84, details, 0xAAAAAA);
 
     gfx_draw_string(cx + 24, cy + 124, "STORAGE CONTROLLER ISOLATED. EPHEMERAL KEYS PURGED.", 0xFFA726);
@@ -51,3 +51,4 @@ void __attribute__((noreturn)) execute_kernel_security_panic(const char* threat_
         asm volatile("hlt");
     }
 }
+

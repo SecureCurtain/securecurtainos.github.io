@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define MAX_PCI_PERIPHERALS   32
 #define PERIPHERAL_MAGIC_TAG  0x50434952 // "PCIR" binary tracking tag

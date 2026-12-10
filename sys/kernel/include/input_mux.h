@@ -1,11 +1,11 @@
-// =========================================================================
+﻿// =========================================================================
 // UNIFIED INPUT EVENT RING & COMPOSITOR DRIVER HEADER
 // =========================================================================
 #ifndef SECURECURTAIN_INPUT_MUX_H
 #define SECURECURTAIN_INPUT_MUX_H
 
-#include <stdint.h>
-#include <stdbool.h>
+#include "stdint.h"
+#include "stdbool.h"
 
 #define INPUT_MUX_MAGIC        0x494E4D58 // "INMX"
 #define INPUT_EVENT_QUEUE_SIZE 128
@@ -62,3 +62,4 @@ void sys_compositor_draw_cursor_overlay(void);
 void sys_compositor_restore_under_cursor(void);
 
 #endif // SECURECURTAIN_INPUT_MUX_H
+

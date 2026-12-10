@@ -84,3 +84,4 @@ static inline bool is_stm32_timer_trigger(struct iio_trigger *trig)
 }
 #endif
 #endif
+

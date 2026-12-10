@@ -140,3 +140,4 @@ void stm32_firewall_release_access_by_id(struct stm32_firewall *firewall, u32 su
 
 #endif /* CONFIG_STM32_FIREWALL */
 #endif /* STM32_FIREWALL_DEVICE_H */
+

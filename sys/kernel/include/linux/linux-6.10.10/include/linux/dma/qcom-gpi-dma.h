@@ -81,3 +81,4 @@ struct gpi_i2c_config {
 };
 
 #endif /* QCOM_GPI_DMA_H */
+

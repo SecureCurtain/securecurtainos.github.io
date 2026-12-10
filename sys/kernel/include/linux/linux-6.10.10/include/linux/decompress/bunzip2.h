@@ -9,3 +9,4 @@ int bunzip2(unsigned char *inbuf, long len,
 	    long *pos,
 	    void(*error)(char *x));
 #endif
+

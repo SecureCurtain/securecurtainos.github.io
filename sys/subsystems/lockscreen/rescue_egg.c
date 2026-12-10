@@ -1,8 +1,8 @@
-#include "../../kernel/include/user_space.h"
+﻿#include "../../kernel/include/user_space.h"
 #include "../../kernel/include/security_audit.h"
 #include "rescue_egg.h"
-#include <stdio.h>
-#include <string.h>
+#include "kstring.h"
+
 
 #define EGG_X1 10
 #define EGG_Y1 740 // Positioned inconspicuously near the lower baseline boundary frame mapping
@@ -57,9 +57,9 @@ void render_rescue_egg_graphic_element(void) {
 void process_rescue_egg_double_click(uint32_t mx, uint32_t my) {
     if (mx >= EGG_X1 && mx <= EGG_X1 + EGG_W && my >= EGG_Y1 && my <= EGG_Y1 + EGG_H) {
         g_rescue_terminal_active = true;
-        memset(g_rescue_input_stream, 0, sizeof(g_rescue_input_stream));
+        kmemset(g_rescue_input_stream, 0, sizeof(g_rescue_input_stream));
         g_rescue_input_len = 0;
-        printf("[Rescue Intercept]: Triggered raw zero-trace emergency terminal console.\\n");
+        printk("[Rescue Intercept]: Triggered raw zero-trace emergency terminal console.\\n");
         request_ui_composition_refresh();
     }
 }
@@ -72,8 +72,8 @@ void process_rescue_terminal_keyboard_input(uint32_t key_code) {
         // Expected structure validation formula: "password123" + "aB3xPin" + "aB3xPin" + "aB3xPin"
         const char* expected_recovery_token = "password123aB3xPinaB3xPinaB3xPin";
 
-        if (strcmp(g_rescue_input_stream, expected_recovery_token) == 0) {
-            printf("[Rescue Engine]: EMERGENCY RECOVERY VALIDATION SEQUENCE PASSED 3/3 TIMES SUCCESSFULLY.\\n");
+        if (kstrcmp(g_rescue_input_stream, expected_recovery_token) == 0) {
+            printk("[Rescue Engine]: EMERGENCY RECOVERY VALIDATION SEQUENCE PASSED 3/3 TIMES SUCCESSFULLY.\\n");
             
             // Re-open and revive the locked SuperAdmin account profile nodes inside kernel space variables
             extern MultiTenantControlRegistry g_user_manager;
@@ -83,7 +83,7 @@ void process_rescue_terminal_keyboard_input(uint32_t key_code) {
                     g_user_manager.user_registry[i].consecutive_violations_count = 0;
                     
                     // Provision fresh replacement credential markers baseline records safely
-                    strcpy(g_user_manager.user_registry[i].username, "Administrator");
+                    kstrcpy(g_user_manager.user_registry[i].username, "Administrator");
                     break;
                 }
             }
@@ -92,7 +92,7 @@ void process_rescue_terminal_keyboard_input(uint32_t key_code) {
             
             // Cleanly minimize and exit the shell interface like it was never there
             g_rescue_terminal_active = false;
-            memset(g_rescue_input_stream, 0, sizeof(g_rescue_input_stream));
+            kmemset(g_rescue_input_stream, 0, sizeof(g_rescue_input_stream));
             g_rescue_input_len = 0;
             
             // Pop open an overlay modal dialogue text field to complete password reconfiguration updates
@@ -102,7 +102,7 @@ void process_rescue_terminal_keyboard_input(uint32_t key_code) {
             // Sequence entry discrepancy mismatch detected: increment alarm triggers
             commit_security_audit_entry(EVENT_AUTH_FAILURE, "RESCUE_EGG", "CRITICAL WARNING: Malicious or incorrect emergency override challenge submission.");
             g_rescue_terminal_active = false; // Discard workspace layout on infraction
-            memset(g_rescue_input_stream, 0, sizeof(g_rescue_input_stream));
+            kmemset(g_rescue_input_stream, 0, sizeof(g_rescue_input_stream));
             g_rescue_input_len = 0;
         }
         request_ui_composition_refresh();
@@ -118,3 +118,4 @@ void process_rescue_terminal_keyboard_input(uint32_t key_code) {
         request_ui_composition_refresh();
     }
 }
+

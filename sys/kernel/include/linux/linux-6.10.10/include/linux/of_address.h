@@ -199,3 +199,4 @@ static inline int of_address_count(struct device_node *np)
 }
 
 #endif /* __OF_ADDRESS_H */
+

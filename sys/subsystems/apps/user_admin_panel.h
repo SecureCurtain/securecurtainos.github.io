@@ -1,5 +1,5 @@
-#pragma once
-#include <stdint.h>
+﻿#pragma once
+#include "stdint.h"
 
 // Visual placement parameters for the User Management Station window frame
 #define PANEL_X   60

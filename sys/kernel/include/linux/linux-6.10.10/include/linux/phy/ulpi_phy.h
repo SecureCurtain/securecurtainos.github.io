@@ -30,3 +30,4 @@ static inline void ulpi_phy_destroy(struct ulpi *ulpi, struct phy *phy)
 	phy_remove_lookup(phy, "usb2-phy", dev_name(ulpi->dev.parent));
 	phy_destroy(phy);
 }
+

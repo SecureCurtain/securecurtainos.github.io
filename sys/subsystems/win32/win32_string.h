@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stddef.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stddef.h"
 
 /**
  * Translates a Windows UTF-16 wide-character string into a native UTF-8 string.

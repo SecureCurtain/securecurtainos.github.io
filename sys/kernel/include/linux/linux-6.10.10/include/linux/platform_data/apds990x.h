@@ -63,3 +63,4 @@ struct apds990x_platform_data {
 };
 
 #endif
+

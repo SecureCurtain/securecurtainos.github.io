@@ -1,4 +1,4 @@
-#include <stdint.h>
+﻿#include "stdint.h"
 #include "thread.h"
 
 extern void native_mmu_reclaim_process_pages(uint64_t pid);
@@ -18,3 +18,4 @@ void kernel_terminate_process_context(uint64_t target_pid) {
     // 3. Complete standard native scheduler state table removals
     print_kernel_log("[*] Clean-room sandbox context fully destroyed for PID: ", target_pid);
 }
+

@@ -21,3 +21,4 @@ struct flexcan_platform_data {
 };
 
 #endif /* _CAN_PLATFORM_FLEXCAN_H */
+

@@ -218,3 +218,4 @@ static inline int devm_gpio_request_one(struct device *dev, unsigned gpio,
 #endif /* ! CONFIG_GPIOLIB */
 
 #endif /* __LINUX_GPIO_H */
+

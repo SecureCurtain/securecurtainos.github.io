@@ -162,3 +162,4 @@ static inline int fixp_linear_interpolate(int x0, int y0, int x1, int y1, int x)
 }
 
 #endif
+

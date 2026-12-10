@@ -146,3 +146,4 @@ static inline size_t BTREE_FN(grim_visitor)(BTREE_TYPE_HEAD *head,
 #undef BTREE_TYPE_GEO
 #undef BTREE_KEYTYPE
 #undef BTREE_TYPE_BITS
+

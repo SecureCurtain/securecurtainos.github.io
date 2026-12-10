@@ -17,3 +17,4 @@ struct pcs_pdata {
 };
 
 #endif /* _PINCTRL_SINGLE_H */
+

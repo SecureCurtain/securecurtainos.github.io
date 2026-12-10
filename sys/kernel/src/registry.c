@@ -1,7 +1,7 @@
-#include "registry.h"
+﻿#include "registry.h"
 #include "pm_core.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static SecureRegistryStore g_system_registry;
 
@@ -17,12 +17,12 @@ static void registry_crypto_transform(const char* input, char* output, uint32_t 
 }
 
 void init_system_registry(void) {
-    memset(&g_system_registry, 0, sizeof(SecureRegistryStore));
+    kmemset(&g_system_registry, 0, sizeof(SecureRegistryStore));
     g_system_registry.magic = REGISTRY_MAGIC_TAG;
     g_system_registry.total_records = 0;
     g_system_registry.is_sealed = false;
 
-    printf("[Kernel Registry]: Secure transactional key-value store initialized.\\n");
+    printk("[Kernel Registry]: Secure transactional key-value store initialized.\\n");
 
     // Pre-populate core operational system configurations safely
     registry_write_setting("sys.lockscreen.time", "10", 2);
@@ -38,9 +38,9 @@ bool registry_write_setting(const char* clear_key, const char* clear_value, uint
         char temporary_decrypted_key[REGISTRY_KEY_LEN] = {0};
         registry_crypto_transform(g_system_registry.entries[i].encrypted_key, temporary_decrypted_key, REGISTRY_KEY_LEN);
         
-        if (g_system_registry.entries[i].is_active && strcmp(temporary_decrypted_key, clear_key) == 0) {
+        if (g_system_registry.entries[i].is_active && kstrcmp(temporary_decrypted_key, clear_key) == 0) {
             // Re-encrypt and overwrite value bytes
-            memset(g_system_registry.entries[i].encrypted_value, 0, REGISTRY_VAL_LEN);
+            kmemset(g_system_registry.entries[i].encrypted_value, 0, REGISTRY_VAL_LEN);
             registry_crypto_transform(clear_value, g_system_registry.entries[i].encrypted_value, val_len);
             g_system_registry.entries[i].val_length = val_len;
             return true;
@@ -71,7 +71,7 @@ bool registry_read_setting(const char* clear_key, char* out_clear_value, uint32_
         registry_crypto_transform(g_system_registry.entries[i].encrypted_key, temporary_decrypted_key, REGISTRY_KEY_LEN);
 
         // Match found against a stored configuration key element
-        if (strcmp(temporary_decrypted_key, clear_key) == 0) {
+        if (kstrcmp(temporary_decrypted_key, clear_key) == 0) {
             uint32_t length_to_copy = (g_system_registry.entries[i].val_length > max_len) ? max_len : g_system_registry.entries[i].val_length;
             
             // Decrypt the raw stored database value directly into the output storage array window
@@ -81,3 +81,4 @@ bool registry_read_setting(const char* clear_key, char* out_clear_value, uint32_
     }
     return false; // Option code key lookup missing
 }
+

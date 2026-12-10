@@ -30,3 +30,4 @@ struct eeprom_93xx46_platform_data {
 	void (*finish)(void *);
 	struct gpio_desc *select;
 };
+

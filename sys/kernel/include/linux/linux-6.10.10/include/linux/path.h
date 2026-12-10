@@ -34,3 +34,4 @@ static inline void path_put_init(struct path *path)
 #define __free_path_put path_put
 
 #endif  /* _LINUX_PATH_H */
+

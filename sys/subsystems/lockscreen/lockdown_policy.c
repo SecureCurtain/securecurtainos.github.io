@@ -1,10 +1,10 @@
-#include "lock_screen.h"
+﻿#include "lock_screen.h"
 #include "../../kernel/include/security_audit.h"
 #include "../../kernel/include/pm_core.h"
 #include "../../kernel/include/fw_injector.h"
-#include <stdint.h>
-#include <stdbool.h>
-#include <string.h>
+#include "stdint.h"
+#include "stdbool.h"
+#include "kstring.h"
 
 #define ALERT_THRESHOLD_COUNT 3
 #define SLIDING_WINDOW_MS     10000 // 10-second evaluating window
@@ -69,6 +69,7 @@ void evaluate_lockdown_policy(uint32_t event_id, uint32_t severity) {
 // Reset lock tracking once an authorized admin clears the lockdown state
 void reset_lockdown_policy_state(void) {
     g_lockdown_triggered = false;
-    memset(g_alert_timestamps, 0, sizeof(g_alert_timestamps));
+    kmemset(g_alert_timestamps, 0, sizeof(g_alert_timestamps));
     g_alert_history_ptr = 0;
 }
+

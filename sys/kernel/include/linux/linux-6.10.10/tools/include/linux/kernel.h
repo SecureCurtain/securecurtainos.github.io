@@ -107,3 +107,4 @@ int scnprintf_pad(char * buf, size_t size, const char * fmt, ...);
 #define synchronize_rcu()
 
 #endif
+

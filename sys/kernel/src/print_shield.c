@@ -1,20 +1,20 @@
-#include "print_shield.h"
+﻿#include "print_shield.h"
 #include "rbac.h"
 #include "keyring.h"
 #include "sandbox.h"
 #include "security_audit.h"
-#include <string.h>
-#include <stdio.h>
+#include "kstring.h"
+
 
 static SecurePrintRegistry g_print_shield;
 
 extern void issue_hardware_bus_command(uint16_t port, uint16_t command);
 
 void init_secure_print_subsystem(void) {
-    memset(&g_print_shield, 0, sizeof(SecurePrintRegistry));
+    kmemset(&g_print_shield, 0, sizeof(SecurePrintRegistry));
     g_print_shield.magic = PRINT_MAGIC_TAG;
     g_print_shield.is_queue_locked = false;
-    printf("[Kernel Print Shield]: Isolated physical hardware printing channels active.\\n");
+    printk("[Kernel Print Shield]: Isolated physical hardware printing channels active.\\n");
 }
 
 bool sys_submit_print_spool_job(uint32_t pid, const uint8_t* document_payload, uint32_t length) {
@@ -23,7 +23,7 @@ bool sys_submit_print_spool_job(uint32_t pid, const uint8_t* document_payload, u
     // PRIVILEGE BARRIER: Printing system access requires explicit user context role rights
     // (Checked natively against the active session permissions matrix built in rbac.c)
     if (!rbac_verify_privilege(pid, 0x00000010 /* PERM_ACCESS_REGISTRY equivalent access */)) {
-        printf("[Print Shield Error]: Unauthorized spool request rejected for PID %d.\\n", pid);
+        printk("[Print Shield Error]: Unauthorized spool request rejected for PID %d.\\n", pid);
         return false;
     }
 
@@ -44,16 +44,16 @@ bool sys_submit_print_spool_job(uint32_t pid, const uint8_t* document_payload, u
     for (uint32_t i = 0; i < length; i++) {
         g_print_shield.encrypted_spool_buffer[i] = document_payload[i] ^ print_crypto_key[i % KEYRING_KEY_SIZE] ^ 0x3C;
     }
-    memset(print_crypto_key, 0, KEYRING_KEY_SIZE); // Instantly erase transient key footprint from registers
+    kmemset(print_crypto_key, 0, KEYRING_KEY_SIZE); // Instantly erase transient key footprint from registers
 
-    printf("[Print Shield]: Encrypted document job successfully spooled for PID %d (%d bytes).\\n", pid, length);
+    printk("[Print Shield]: Encrypted document job successfully spooled for PID %d (%d bytes).\\n", pid, length);
     return true;
 }
 
 void execute_secure_hardware_print_flush(void) {
     if (!g_print_shield.is_queue_locked) return;
 
-    printf("[Print Shield]: Dispatching encrypted spool data to hardware controller ports...\\n");
+    printk("[Print Shield]: Dispatching encrypted spool data to hardware controller ports...\\n");
 
     // Decrypt parameters on the fly directly inside the Ring 0 out-of-band port dispatch loop
     uint8_t print_crypto_key[KEYRING_KEY_SIZE];
@@ -67,10 +67,11 @@ void execute_secure_hardware_print_flush(void) {
         issue_hardware_bus_command(0x37A /* Strobe pulse control register command */, 0x0D);
         issue_hardware_bus_command(0x37A, 0x0C);
     }
-    memset(print_crypto_key, 0, KEYRING_KEY_SIZE);
+    kmemset(print_crypto_key, 0, KEYRING_KEY_SIZE);
 
     // Flush and reset spool buffers cleanly
-    memset(&g_print_shield, 0, sizeof(SecurePrintRegistry));
+    kmemset(&g_print_shield, 0, sizeof(SecurePrintRegistry));
     g_print_shield.magic = PRINT_MAGIC_TAG;
     g_print_shield.is_queue_locked = false;
 }
+

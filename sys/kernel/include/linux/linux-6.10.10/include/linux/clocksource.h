@@ -307,3 +307,4 @@ static inline unsigned int clocksource_get_max_watchdog_retry(void)
 void clocksource_verify_percpu(struct clocksource *cs);
 
 #endif /* _LINUX_CLOCKSOURCE_H */
+

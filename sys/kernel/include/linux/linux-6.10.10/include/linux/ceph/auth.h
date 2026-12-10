@@ -188,3 +188,4 @@ bool ceph_auth_handle_bad_authorizer(struct ceph_auth_client *ac,
 				     const int *allowed_modes, int mode_cnt);
 
 #endif
+

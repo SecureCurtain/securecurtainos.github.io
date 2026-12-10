@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define VGPU_MAX_SLICES      8
 #define VGPU_SLICE_SIZE_MB   64

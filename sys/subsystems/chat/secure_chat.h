@@ -1,5 +1,5 @@
-#pragma once
-#include <stdint.h>
+﻿#pragma once
+#include "stdint.h"
 
 #define CHAT_BUFFER_MAX_LEN 128
 #define CHAT_PORT_ID        0x4348 // Internal Chat Application Sync Port

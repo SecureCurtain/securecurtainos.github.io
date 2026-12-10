@@ -12,3 +12,4 @@ struct max517_platform_data {
 };
 
 #endif /* IIO_DAC_MAX517_H_ */
+

@@ -96,3 +96,4 @@ static inline void kmsan_memmove(void *to, const void *from, size_t to_copy)
 #endif
 
 #endif /* _LINUX_KMSAN_CHECKS_H */
+

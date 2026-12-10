@@ -1,8 +1,8 @@
-#include "file_manager.h"
+﻿#include "file_manager.h"
 #include "ipc.h"
 #include "auth.h"
 #include "vfs.h"
-#include <string.h>
+#include "kstring.h"
 
 typedef struct {
     char                    current_browsed_directory[256];
@@ -16,10 +16,10 @@ static secure_file_browser_t g_file_browser;
 extern void print_string(const char* str, int row);
 
 void init_file_manager_server(void) {
-    memset(&g_file_browser, 0, sizeof(secure_file_browser_t));
+    kmemset(&g_file_browser, 0, sizeof(secure_file_browser_t));
     g_file_browser.auth_server_proxy = 8; // Tied directly to your auth_server.bin handle
     g_file_browser.vfs_proxy_handle   = 4; // Tied directly to your vfs.h kernel proxy handle
-    strcpy(g_file_browser.current_browsed_directory, "/");
+    kstrcpy(g_file_browser.current_browsed_directory, "/");
 
     print_string("[OK] Sandboxed File Browser: UI Directory Navigation Engine Online.", 29);
 }
@@ -28,7 +28,7 @@ int handle_file_manager_message(const ipc_message_t* msg, ipc_message_t* out_res
     if (!msg || !out_response) return -1;
     if (msg->message_type != FM_CMD_LIST_DIRECTORY) return -1;
 
-    memset(out_response, 0, sizeof(ipc_message_t));
+    kmemset(out_response, 0, sizeof(ipc_message_t));
     out_response->message_type = msg->message_type;
 
     // Pre-allocate the response envelope layout safely
@@ -42,13 +42,13 @@ int handle_file_manager_message(const ipc_message_t* msg, ipc_message_t* out_res
 
     const fm_ipc_browse_frame_t* browse = (const fm_ipc_browse_frame_t*)msg->payload;
 
-    // 1. 🛡️ USER SESSION IDENTITY VERIFICATION HANDSHAKE
+    // 1. ðŸ›¡ï¸ USER SESSION IDENTITY VERIFICATION HANDSHAKE
     // Validate the client's token with your unprivileged auth_server.bin module
     ipc_message_t auth_check_tx, auth_check_rx;
-    memset(&auth_check_tx, 0, sizeof(ipc_message_t));
+    kmemset(&auth_check_tx, 0, sizeof(ipc_message_t));
     auth_check_tx.message_type = AUTH_CMD_VALIDATE_TOKEN;
     auth_check_tx.payload_length = 32;
-    memcpy(auth_check_tx.payload, &browse->session_token, 1); // Match single-byte user token
+    kmemcpy(auth_check_tx.payload, &browse->session_token, 1); // Match single-byte user token
 
     int auth_status = ipc_send_message(g_file_browser.auth_server_proxy, &auth_check_tx);
     if (auth_status != IPC_SUCCESS || ipc_receive_message(g_file_browser.auth_server_proxy, &auth_check_rx) != IPC_SUCCESS) {
@@ -58,7 +58,7 @@ int handle_file_manager_message(const ipc_message_t* msg, ipc_message_t* out_res
 
     auth_ipc_response_frame_t* auth_resp = (auth_ipc_response_frame_t*)auth_check_rx.payload;
 
-    // 2. 🛡️ REFACTORED USER AUTHORIZATION FILTER
+    // 2. ðŸ›¡ï¸ REFACTORED USER AUTHORIZATION FILTER
     // Check if the current user session belongs to the verified master "aaa" account (UID 1000)
     if (auth_resp->status_code != 0 || auth_resp->authorized_uid != 1000) {
         print_string("[SECURITY LOCKOUT] Unauthorized directory listing browse request blocked!", 30);
@@ -66,9 +66,9 @@ int handle_file_manager_message(const ipc_message_t* msg, ipc_message_t* out_res
         return 0;
     }
 
-    // 3. 🛡️ PATH SIZE BOUNDARY CLEANSE
+    // 3. ðŸ›¡ï¸ PATH SIZE BOUNDARY CLEANSE
     char sanitized_path[256];
-    memcpy(sanitized_path, browse->target_path, 256);
+    kmemcpy(sanitized_path, browse->target_path, 256);
     sanitized_path[255] = '\\0'; // Enforce absolute null-termination
 
     // 4. Proxy directory lookup out to the abstract VFS proxy tree layer
@@ -76,20 +76,20 @@ int handle_file_manager_message(const ipc_message_t* msg, ipc_message_t* out_res
     g_file_browser.active_entry_count = 0;
     
     // Simulating mapping out file results for Nemo/Dolphin GUI folder generation loops
-    if (strcmp(sanitized_path, "/SYSTEM/SERVERS") == 0) {
+    if (kstrcmp(sanitized_path, "/SYSTEM/SERVERS") == 0) {
         size_t idx = g_file_browser.active_entry_count++;
-        strcpy(g_file_browser.cached_entries[idx].name, "storage_server.bin");
+        kstrcpy(g_file_browser.cached_entries[idx].name, "storage_server.bin");
         g_file_browser.cached_entries[idx].type_flags = VFS_FILE;
         g_file_browser.cached_entries[idx].file_size = 65536;
 
         idx = g_file_browser.active_entry_count++;
-        strcpy(g_file_browser.cached_entries[idx].name, "graphics_server.bin");
+        kstrcpy(g_file_browser.cached_entries[idx].name, "graphics_server.bin");
         g_file_browser.cached_entries[idx].type_flags = VFS_FILE;
         g_file_browser.cached_entries[idx].file_size = 131072;
     } else {
         // Fallback root empty layout view
         size_t idx = g_file_browser.active_entry_count++;
-        strcpy(g_file_browser.cached_entries[idx].name, "SYSTEM");
+        kstrcpy(g_file_browser.cached_entries[idx].name, "SYSTEM");
         g_file_browser.cached_entries[idx].type_flags = VFS_DIRECTORY;
         g_file_browser.cached_entries[idx].file_size = 0;
     }
@@ -99,9 +99,10 @@ int handle_file_manager_message(const ipc_message_t* msg, ipc_message_t* out_res
     out_response->payload_length = sizeof(int32_t) + payload_bytes;
     
     uint8_t* payload_dest_ptr = out_response->payload + sizeof(int32_t);
-    memcpy(payload_dest_ptr, g_file_browser.cached_entries, payload_bytes);
+    kmemcpy(payload_dest_ptr, g_file_browser.cached_entries, payload_bytes);
 
     print_string("[FILE MGR] Directory listings compiled and proxied to Dolphin/Nemo GUI.", 30);
     *return_status = 0; // Success
     return 0;
 }
+

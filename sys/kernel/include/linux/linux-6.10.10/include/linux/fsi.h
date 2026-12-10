@@ -83,3 +83,4 @@ extern int fsi_get_new_minor(struct fsi_device *fdev, enum fsi_dev_type type,
 extern void fsi_free_minor(dev_t dev);
 
 #endif /* LINUX_FSI_H */
+

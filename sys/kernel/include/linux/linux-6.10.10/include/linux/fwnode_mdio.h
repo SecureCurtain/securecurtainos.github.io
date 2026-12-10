@@ -33,3 +33,4 @@ static inline int fwnode_mdiobus_register_phy(struct mii_bus *bus,
 #endif
 
 #endif /* __LINUX_FWNODE_MDIO_H */
+

@@ -1,11 +1,11 @@
-/* SecureCurtain OS - Multiboot2 Specification Header
+﻿/* SecureCurtain OS - Multiboot2 Specification Header
  * Author: Jared Busby (jb7572)
  */
 
 #ifndef _SECURECURTAIN_MULTIBOOT2_H
 #define _SECURECURTAIN_MULTIBOOT2_H
 
-#include <stdint.h>
+#include "stdint.h"
 
 #define MULTIBOOT2_BOOTLOADER_MAGIC        0x36D76289
 #define MULTIBOOT2_TAG_TYPE_END            0
@@ -60,3 +60,4 @@ struct multiboot_tag_module {
 };
 
 #endif /* _SECURECURTAIN_MULTIBOOT2_H */
+

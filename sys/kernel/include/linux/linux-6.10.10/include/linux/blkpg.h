@@ -20,3 +20,4 @@ struct blkpg_compat_ioctl_arg {
 #endif
 
 #endif /* _LINUX_BLKPG_H */
+

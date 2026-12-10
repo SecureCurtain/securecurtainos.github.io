@@ -1,6 +1,6 @@
-#pragma once
-#include <stdint.h>
-#include <stdbool.h>
+﻿#pragma once
+#include "stdint.h"
+#include "stdbool.h"
 
 #define NET_CONFIG_MAGIC_TAG  0x4E434647 // "NCFG" binary tracking tag
 #define MAX_HOSTNAME_LEN      32
@@ -34,7 +34,7 @@ typedef struct {
 
 void init_network_configuration_subsystem(void);
 void init_network_configuration_service(void);
-bool sys_set_computer_name(uint32_t calling_pid, const char* new_name);
+bool sys_set_computer_name(uint32_t pid, const char* hostname);
 void sys_toggle_dhcp_dns_switch(uint32_t calling_pid, bool use_dhcp);
 void sys_toggle_dhcp_state(bool enable_dhcp);
 void sys_assign_manual_ip_stack(uint32_t ip, uint32_t subnet, uint32_t gateway, uint32_t dns);
