@@ -98,14 +98,7 @@ int printk(const char* fmt, ...) {
 }
 
 /* Framebuffer & alert UI primitives */
-void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color) {
-    (void)x; (void)y; (void)w; (void)h; (void)color;
-}
 
-void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t color) {
-    (void)x; (void)y; (void)color;
-    if (text) serial_puts(text);
-}
 
 void render_hardware_rejection_error_window(void) {
     serial_puts("[HW GATE] Hardware baseline requirements not met.\n");

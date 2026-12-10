@@ -95,7 +95,7 @@
 
 pt_entry_t* kernel_boot_pml4_global = NULL;
 
-// ðŸ›¡ï¸ SECURITY CONSTANTS: Explicitly define system initialization targets
+// Ã°Å¸â€ºÂ¡Ã¯Â¸Â SECURITY CONSTANTS: Explicitly define system initialization targets
 #define INITIAL_PID_STORAGE_SERVER   2
 #define INITIAL_PID_INPUT_ROUTER     3
 #define INITIAL_PID_GRAPHICS_SERVER  4
@@ -426,6 +426,8 @@ void kmain_bootstrap(void) {
     printk("[Kernel Core]: Handing over hardware display boundaries to SecureCurtain Native Desktop Workspace Panel.\\n");
     extern void sys_scheduler_spawn_user_process(uint32_t pid, const char* FHS_binary_path);
     sys_scheduler_spawn_user_process(desktop_server_pid, "/sys/userland/shell/desktop_shell");
+    extern void render_securecurtain_desktop_workspace(void);
+    render_securecurtain_desktop_workspace();
 
     // 5. Yield control over to the hardware thread scheduler loop
     while(1) {
@@ -451,7 +453,7 @@ void kernel_init_complete(void) {
     // 4. Update the Task State Segment stack pointer so future interrupts are tracked cleanly
     g_tss.rsp0 = first_task->kernel_stack_top;
     
-    // 5. ðŸ›¡ï¸ Hand off execution control to the secure assembly launcher
+    // 5. Ã°Å¸â€ºÂ¡Ã¯Â¸Â Hand off execution control to the secure assembly launcher
     print_string("[KERNEL] Dropping execution privileges. Launching User Space Sandbox...", 22);
     launch_first_thread_asm(first_task->saved_rsp);
     
@@ -459,14 +461,14 @@ void kernel_init_complete(void) {
 }
 
 // ==============================================================================
-// ðŸ›¡ï¸ HARDWARE ENFORCED STACK CANARY PROTECTION HOOKS
+// Ã°Å¸â€ºÂ¡Ã¯Â¸Â HARDWARE ENFORCED STACK CANARY PROTECTION HOOKS
 // ==============================================================================
 
 // The global guard canary value. The kernel sets this randomly at boot completion
 uintptr_t __stack_chk_guard = 0xDEADC0DECAFEFEEDULL;
 
 /**
- * ðŸ›¡ï¸ STACK CORRUPTION EXCEPTION GATE
+ * Ã°Å¸â€ºÂ¡Ã¯Â¸Â STACK CORRUPTION EXCEPTION GATE
  * Automatically called by the processor hardware registers if an array loop 
  * attempts to overwrite a function's return address pointer frame.
  */
@@ -487,7 +489,7 @@ void __stack_chk_fail(void) {
 }
 
 /**
- * ðŸ›¡ï¸ RING 3 HARDENED USER-SPACE SYSTEM DAEMON
+ * Ã°Å¸â€ºÂ¡Ã¯Â¸Â RING 3 HARDENED USER-SPACE SYSTEM DAEMON
  * Executed immediately following the core microkernel privilege drop.
  * Synchronizes the unprivileged launching sequences of your operating system.
  */
@@ -497,7 +499,7 @@ int main(int argc, char* argv[]) {
 
     print_string("[INIT DAEMON] Successfully booted into Ring 3 User Space.", 40);
 
-    // 1. ðŸ›¡ï¸ CAPABILITY HANDLE ALLOCATION
+    // 1. Ã°Å¸â€ºÂ¡Ã¯Â¸Â CAPABILITY HANDLE ALLOCATION
     // Request the microkernel to assign validated communication channels.
     // PIDs are securely locked down and managed internally by the Ring 0 IPC layer.
     ipc_handle_t h_storage    = 1; // Assigned to storage_server.bin
@@ -520,12 +522,12 @@ int main(int argc, char* argv[]) {
     ipc_handle_t h_bt_audio   = 21; // Assigned to bluetooth_audio_server.bin
     ipc_handle_t h_bt_gui     = 22; // Assigned to bluetooth_gui.bin
 
-    // 2. ðŸ›¡ï¸ STEP 1: INITIALIZE HARDWARE STORAGE LAYER
+    // 2. Ã°Å¸â€ºÂ¡Ã¯Â¸Â STEP 1: INITIALIZE HARDWARE STORAGE LAYER
     // Securely mount the root virtual file partition tree
     print_string("[INIT] Launching Unprivileged Storage Server Subsystem...", 41);
     // vfs_mount("/", h_storage);
 
-    // 3. ðŸ›¡ï¸ STEP 2: ACTIVATE INPUT SECURITY ROUTING
+    // 3. Ã°Å¸â€ºÂ¡Ã¯Â¸Â STEP 2: ACTIVATE INPUT SECURITY ROUTING
     // Tell the input router to map itself to our authenticated handle pool.
     print_string("[INIT] Launching Sandboxed Input Router Service...", 42);
     ipc_message_t reg_msg;
@@ -542,7 +544,7 @@ int main(int argc, char* argv[]) {
     *(ipc_handle_t*)&reg_msg.payload[1] = h_nt_env;
     ipc_send_message(h_input, &reg_msg);
 
-    // 4. ðŸ›¡ï¸ STEP 3: INITIALIZE GRAPHICAL CANVAS CONTEXTS
+    // 4. Ã°Å¸â€ºÂ¡Ã¯Â¸Â STEP 3: INITIALIZE GRAPHICAL CANVAS CONTEXTS
     print_string("[INIT] Launching Isolated Graphics Compositor Subsystem...", 43);
     ipc_message_t comp_msg;
     kmemset(&comp_msg, 0, sizeof(ipc_message_t));
@@ -555,7 +557,7 @@ int main(int argc, char* argv[]) {
     comp_msg.payload_length = sizeof(graphics_ipc_res_frame_t);
     ipc_send_message(h_graphics, &comp_msg);
 
-    // 5. ðŸ›¡ï¸ STEP 4: KICKSTART USER-SPACE NETWORK SERVER
+    // 5. Ã°Å¸â€ºÂ¡Ã¯Â¸Â STEP 4: KICKSTART USER-SPACE NETWORK SERVER
     print_string("[INIT] Launching Sandboxed User-Space Network Server Subsystem...", 44);
     init_network_subsystem();
 
@@ -599,7 +601,7 @@ int main(int argc, char* argv[]) {
     init_bluetooth_audio_server();
     bluetooth_gui_render_window(0); // Launch widget panel in discovery state
 
-    // 6. ðŸ›¡ï¸ STEP 5: KICKSTART DUAL ENVIRONMENT ABIs
+    // 6. Ã°Å¸â€ºÂ¡Ã¯Â¸Â STEP 5: KICKSTART DUAL ENVIRONMENT ABIs
     print_string("[INIT] Synchronization Complete. Activating Compatibility Layers.", 54);
     print_string("SecureCurtain Desktop Base Layer and Native Win32 Runtime active.", 55);
 
