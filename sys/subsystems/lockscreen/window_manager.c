@@ -43,11 +43,11 @@ void render_desktop_window_decorations(void) {
         WindowFrameNode* win = &g_wm.window_stack[i];
         if (win->is_minimized) continue;
 
-        // 1. DRAW WINDOW BODY, BORDER & OVERSIZED 64px CHROME HEADER BAR (4K Native Coordinates)
-        gfx_draw_filled_rect(win->x - 4, win->y - 4, win->w + 8, win->h + 8, 0x334155);
-        gfx_draw_filled_rect(win->x, win->y, win->w, win->h, 0x111827);
-        gfx_draw_filled_rect(win->x, win->y, win->w, 64, 0x1E293B);
-        gfx_draw_string(win->x + 24, win->y + 22, win->title, 0xFFFFFF);
+                extern void gfx_draw_glass_card(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t accent);
+        uint32_t accent = (i == 0) ? 0xFF10B981 : ((i == 1) ? 0xFF38BDF8 : 0xFFA78BFA);
+        gfx_draw_glass_card(win->x, win->y, win->w, win->h, accent);
+        gfx_draw_filled_rect(win->x + 24, win->y + 22, 16, 16, accent);
+        gfx_draw_string(win->x + 54, win->y + 18, win->title, 0xFFF8FAFC);
 
         // 2. RENDER THE GIANT ACCESSIBILITY CHROME CONTROL BUTTONS INTERFACES
         uint32_t btn_start_x = win->x + win->w - (3 * CHROME_BTN_SIZE) - 16;
@@ -57,7 +57,7 @@ void render_desktop_window_decorations(void) {
         gfx_draw_filled_rect(btn_start_x, btn_y, CHROME_BTN_SIZE, CHROME_BTN_SIZE, 0x2A3240);
         gfx_draw_string(btn_start_x + 10, btn_y + 6, "_", 0xFFFFFF);
 
-        // Maximize/Restore Button Block [ Ã¢â€“Â¢ ]
+        // Maximize/Restore Button Block [ ÃƒÂ¢Ã¢â‚¬â€œÃ‚Â¢ ]
         gfx_draw_filled_rect(btn_start_x + CHROME_BTN_SIZE + 6, btn_y, CHROME_BTN_SIZE, CHROME_BTN_SIZE, 0x2A3240);
         gfx_draw_string(btn_start_x + CHROME_BTN_SIZE + 14, btn_y + 6, "o", 0xFFFFFF);
 
@@ -88,7 +88,7 @@ void process_window_manager_mouse_down(uint32_t mx, uint32_t my) {
                 printk("[WM]: Application window PID %d minimized.\\n", win->owner_pid);
             } 
             else if (mx >= btn_start_x + CHROME_BTN_SIZE + 6 && mx < btn_start_x + (2 * CHROME_BTN_SIZE) + 6) {
-                win->is_maximized = !win->is_maximized; // Clicked [ Ã¢â€“Â¢ ]: Maximize window bounds
+                win->is_maximized = !win->is_maximized; // Clicked [ ÃƒÂ¢Ã¢â‚¬â€œÃ‚Â¢ ]: Maximize window bounds
                 if (win->is_maximized) { win->x = 0; win->y = 0; win->w = 3840; win->h = 2160; }
                 else                   { win->x = 100; win->y = 100; win->w = 1400; win->h = 900; }
             } 

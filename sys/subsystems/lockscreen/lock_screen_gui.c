@@ -104,24 +104,13 @@ static const uint8_t g_kfont_bitmap[128][16] = {
 };
 
 void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color) {
-    uint32_t scaled_x = sys_scale_coordinate_value(x);
-    uint32_t scaled_y = sys_scale_coordinate_value(y);
-    uint32_t scaled_w = sys_scale_coordinate_value(w);
-    uint32_t scaled_h = sys_scale_coordinate_value(h);
-
-    uint32_t active_aperture = 600; 
-    uint32_t my_pid = 100;
-
-    for (uint32_t curr_y = 0; curr_y < scaled_h; curr_y++) {
-        for (uint32_t curr_x = 0; curr_x < scaled_w; curr_x++) {
-            sys_gop_blit_pixel_stream(active_aperture, my_pid, scaled_x + curr_x, scaled_y + curr_y, color);
-        }
-    }
+    extern void fast_lfb_fill_rect_4k(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color);
+    fast_lfb_fill_rect_4k(x, y, w, h, color);
 }
 
 void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t color) {
     if (!text) return;
-    const uint32_t scale = 3; /* 24x48 in 4K virtual space -> crisp 12x24 physical pixels at 1080p */
+    const uint32_t scale = 2; /* 24x48 in 4K virtual space -> crisp 12x24 physical pixels at 1080p */
     uint32_t cursor_x = x;
 
     while (*text) {
@@ -141,7 +130,7 @@ void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t color) {
                 }
             }
         }
-        cursor_x += (8 * scale) + 4;
+        cursor_x += (8 * scale) + 3;
         text++;
     }
 }

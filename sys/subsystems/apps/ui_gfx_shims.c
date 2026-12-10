@@ -57,3 +57,56 @@ void gfx_get_screen_dimensions(uint32_t* w, uint32_t* h) {
     if (h) *h = g_fb_h;
 }
 void sys_monitor_terminate_task(uint32_t pid) { (void)pid; }
+
+static inline uint32_t blend_argb(uint32_t bg, uint32_t fg, uint8_t alpha) {
+    uint32_t inv = 255U - alpha;
+    uint32_t r = (((fg >> 16) & 0xFFU) * alpha + ((bg >> 16) & 0xFFU) * inv) >> 8;
+    uint32_t g = (((fg >>  8) & 0xFFU) * alpha + ((bg >>  8) & 0xFFU) * inv) >> 8;
+    uint32_t b = (( fg        & 0xFFU) * alpha + ( bg        & 0xFFU) * inv) >> 8;
+    return 0xFF000000U | (r << 16) | (g << 8) | b;
+}
+
+void fast_lfb_fill_rect_4k(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color) {
+    if (!g_lfb) return;
+    uint32_t sx = sys_scale_coordinate_value(x);
+    uint32_t sy = sys_scale_coordinate_value(y);
+    uint32_t sw = sys_scale_coordinate_value(w);
+    uint32_t sh = sys_scale_coordinate_value(h);
+    if (sx >= g_fb_w || sy >= g_fb_h) return;
+    if (sx + sw > g_fb_w) sw = g_fb_w - sx;
+    if (sy + sh > g_fb_h) sh = g_fb_h - sy;
+    uint8_t alpha = (uint8_t)(color >> 24);
+    uint32_t opaque = 0xFF000000U | (color & 0x00FFFFFFU);
+    for (uint32_t r = 0; r < sh; r++) {
+        volatile uint32_t* dst = &g_lfb[(sy + r) * g_fb_w + sx];
+        if (alpha == 0 || alpha == 0xFF) {
+            for (uint32_t c = 0; c < sw; c++) dst[c] = opaque;
+        } else {
+            for (uint32_t c = 0; c < sw; c++) dst[c] = blend_argb(dst[c], opaque, alpha);
+        }
+    }
+}
+
+void gfx_draw_wallpaper_gradient(void) {
+    if (!g_lfb) return;
+    for (uint32_t y = 0; y < g_fb_h; y++) {
+        uint32_t t = (y * 255U) / (g_fb_h ? g_fb_h : 1U);
+        uint32_t r = 7 + ((18 * t) >> 8);
+        uint32_t g = 11 + ((28 * t) >> 8);
+        uint32_t b = 22 + ((48 * t) >> 8);
+        uint32_t row_col = 0xFF000000U | (r << 16) | (g << 8) | b;
+        volatile uint32_t* dst = &g_lfb[y * g_fb_w];
+        for (uint32_t x = 0; x < g_fb_w; x++) dst[x] = row_col;
+    }
+}
+
+void gfx_draw_glass_card(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t accent) {
+    fast_lfb_fill_rect_4k(x + 12, y + 14, w, h, 0x7002040A);
+    fast_lfb_fill_rect_4k(x + 6, y, w - 12, h, 0xD8111927);
+    fast_lfb_fill_rect_4k(x, y + 6, w, h - 12, 0xD8111927);
+    fast_lfb_fill_rect_4k(x + 6, y, w - 12, 2, 0xFF2B3A52);
+    fast_lfb_fill_rect_4k(x + 6, y + h - 2, w - 12, 2, 0xFF1E293B);
+    fast_lfb_fill_rect_4k(x, y + 6, 2, h - 12, 0xFF2B3A52);
+    fast_lfb_fill_rect_4k(x + w - 2, y + 6, 2, h - 12, 0xFF1E293B);
+    fast_lfb_fill_rect_4k(x + 24, y + 66, w - 48, 3, accent);
+}
