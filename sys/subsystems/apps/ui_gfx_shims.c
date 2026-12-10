@@ -229,10 +229,12 @@ static void vmmouse_cmd(uint32_t cmd, uint32_t arg, uint32_t* eax, uint32_t* ebx
 
 static void init_vmmouse_absolute(void) {
     uint32_t eax = 0, ebx = 0, ecx = 0, edx = 0;
-    vmmouse_cmd(10 /* GETVERSION */, 0, &eax, &ebx, &ecx, &edx);
+    vmmouse_cmd(10, 0, &eax, &ebx, &ecx, &edx);
     if (ebx == 0x564D5868U) {
-        vmmouse_cmd(40 /* VMMOUSE_CMD */, 0x45414552U /* READ_ID */, &eax, &ebx, &ecx, &edx);
-        vmmouse_cmd(40 /* VMMOUSE_CMD */, 0x53424152U /* ABSPOINTER_RESTRICT */, &eax, &ebx, &ecx, &edx);
+        vmmouse_cmd(40, 0x45414552U, &eax, &ebx, &ecx, &edx); /* ABSPOINTER_ENABLE */
+        vmmouse_cmd(39, 0, &eax, &ebx, &ecx, &edx);           /* ABSPOINTER_STATUS */
+        vmmouse_cmd(40, 1, &eax, &ebx, &ecx, &edx);           /* Consume version word */
+        vmmouse_cmd(40, 0x53424152U, &eax, &ebx, &ecx, &edx); /* ABSPOINTER_RESTRICT */
         g_vmmouse_active = false;
     }
 }
@@ -447,13 +449,16 @@ void run_interactive_desktop_event_loop(void) {
             cursor_erase();
             if (g_vmmouse_active) {
                 uint32_t va = 0, vb = 0, vc = 0, vd = 0;
-                vmmouse_cmd(39 /* ABSPOINTER_STATUS */, 0, &va, &vb, &vc, &vd);
-                if ((va & 0xFFFFU) >= 4) {
+                vmmouse_cmd(39, 0, &va, &vb, &vc, &vd);
+                uint32_t qwords = (va & 0xFFFFU);
+                if (qwords >= 4) {
                     uint32_t buttons = 0, abs_x = 0, abs_y = 0, abs_z = 0;
-                    vmmouse_cmd(40 /* ABSPOINTER_DATA */, 4, &buttons, &abs_x, &abs_y, &abs_z);
-                    g_mouse_x = (int32_t)((abs_x * 3840U) / 65536U);
-                    g_mouse_y = (int32_t)((abs_y * 2160U) / 65536U);
-                    latest_lbtn = (buttons & 0x20U) != 0;
+                    vmmouse_cmd(40, 4, &buttons, &abs_x, &abs_y, &abs_z);
+                    if (abs_x <= 65535U && abs_y <= 65535U) {
+                        g_mouse_x = (int32_t)((abs_x * 3840U) / 65535U);
+                        g_mouse_y = (int32_t)((abs_y * 2160U) / 65535U);
+                        latest_lbtn = (buttons & 0x20U) != 0;
+                    }
                 }
             } else {
                 g_mouse_x += acc_dx * 2; g_mouse_y -= acc_dy * 2;
