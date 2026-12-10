@@ -369,14 +369,11 @@ static void redraw_full_desktop(void) {
         gfx_draw_string(wx + ww - 54, wy + 18, "X", 0xFFFFFFFF);
         if (i == 0) term_redraw_at(g_wins[0].x, g_wins[0].y);
         else if (i == 1) {
-            fast_lfb_fill_rect_4k(wx + 32, wy + 96, ww - 64, wh - 128, 0xFF090D16);
-            gfx_draw_string(wx + 64, wy + 132, "Origin-Lock Safety Shield: ARMED (Zero Soname Collision)", 0xFF10B981);
-            gfx_draw_string(wx + 64, wy + 216, "[ID 3400] Debian Bookworm : https://debian.org [ONLINE]", 0xFFE2E8F0);
-            gfx_draw_string(wx + 64, wy + 280, "[ID 3401] Arch Linux Core : https://pkgbuild.com [ONLINE]", 0xFFE2E8F0);
+            extern void render_octopi_window_contents(uint32_t wx, uint32_t wy, uint32_t ww, uint32_t wh);
+            render_octopi_window_contents(wx, wy, ww, wh);
         } else {
-            fast_lfb_fill_rect_4k(wx + 32, wy + 96, ww - 64, wh - 128, 0xFF090D16);
-            gfx_draw_string(wx + 64, wy + 134, "[OK] 64-Bit Kernel + GDT/IDT/TSS + TOFU PCIe Sealed + 128-Slot Tarpit", 0xFFE2E8F0);
-            gfx_draw_string(wx + 64, wy + 214, "[SECURITY DISCLAIMER]: Non-TPM Software Mode (VM/QEMU) - Sealing disengaged.", 0xFFFBBF24);
+            extern void render_security_window_contents(uint32_t wx, uint32_t wy, uint32_t ww, uint32_t wh);
+            render_security_window_contents(wx, wy, ww, wh);
         }
     }
 
@@ -407,6 +404,12 @@ static bool handle_mouse_click(int32_t mx, int32_t my, bool lbtn) {
                 if (my <= g_wins[i].y + 72) {
                     if (mx >= g_wins[i].x + g_wins[i].w - 76) g_wins[i].visible = false;
                     else { g_drag_win = i; g_drag_off_x = mx - g_wins[i].x; g_drag_off_y = my - g_wins[i].y; }
+                } else if (i == 1) {
+                    extern bool handle_octopi_window_click(int32_t mx, int32_t my, int32_t wx, int32_t wy);
+                    (void)handle_octopi_window_click(mx, my, g_wins[1].x, g_wins[1].y);
+                } else if (i == 2) {
+                    extern bool handle_security_window_click(int32_t mx, int32_t my, int32_t wx, int32_t wy);
+                    (void)handle_security_window_click(mx, my, g_wins[2].x, g_wins[2].y);
                 }
                 break;
             }
