@@ -42,63 +42,101 @@ static int32_t hub_cos(int32_t deg) {
     return g_cos90[360 - deg];
 }
 static int32_t hub_sin(int32_t deg) { return hub_cos(deg - 90); }
+static uint32_t blend_rgb(uint32_t c1, uint32_t c2, uint32_t t255) {
+    if (t255 > 255U) t255 = 255U;
+    uint32_t r1 = (c1 >> 16) & 0xFFU, g1 = (c1 >> 8) & 0xFFU, b1 = c1 & 0xFFU;
+    uint32_t r2 = (c2 >> 16) & 0xFFU, g2 = (c2 >> 8) & 0xFFU, b2 = c2 & 0xFFU;
+    uint32_t r = r1 + (((int32_t)(r2 - r1) * (int32_t)t255) >> 8);
+    uint32_t g = g1 + (((int32_t)(g2 - g1) * (int32_t)t255) >> 8);
+    uint32_t b = b1 + (((int32_t)(b2 - b1) * (int32_t)t255) >> 8);
+    return 0xFF000000U | (r << 16) | (g << 8) | b;
+}
+
+static bool eval_icon_shape(int icon_id, int32_t nx, int32_t ny) {
+    int32_t r2 = nx * nx + ny * ny;
+    if (icon_id == 0) { /* SecureCurtain Shield + 4-Bar Curtain */
+        if (ny >= -64 && ny <= 74) {
+            if (ny < -42) { int32_t mw = ((ny + 64) * 60) / 22, ry = -64 + ((nx < 0 ? -nx : nx) * 22) / 60; if (nx >= -mw && nx <= mw && ny <= ry + 12) return true; }
+            else if (ny <= 14) { if (nx >= -60 && nx <= 60 && (nx <= -47 || nx >= 47)) return true; }
+            else { int32_t dyl = ny - 14, mw = 60 - ((dyl * dyl) * 60) / 3600; if (nx >= -mw && nx <= mw && (nx <= -mw + 12 || nx >= mw - 12 || ny >= 61)) return true; }
+        }
+        if (ny >= -39 && ny <= -27 && nx >= -42 && nx <= 42) return true;
+        int32_t bxa[4] = {-28, -9, 9, 28}, bba[4] = {36, 50, 50, 36};
+        for (int b = 0; b < 4; b++) { int32_t d = nx - bxa[b]; if (d < 0) d = -d; if (d <= 7 && ny >= -20 && ny <= bba[b]) return true; }
+    } else if (icon_id == 1) { /* Ethernet / Tunnel Hub */
+        if ((ny >= -10 && ny <= 10 && nx >= -48 && nx <= 48) || (nx >= -10 && nx <= 10 && ny >= -48 && ny <= 48)) return true;
+        if ((nx+38)*(nx+38)+ny*ny <= 360 || (nx-38)*(nx-38)+ny*ny <= 360 || nx*nx+(ny+38)*(ny+38) <= 360 || nx*nx+(ny-38)*(ny-38) <= 360 || r2 <= 420) return true;
+    } else if (icon_id == 2) { /* Wireless Signal Arcs */
+        if (ny <= 28 && ((r2 >= 360 && r2 <= 920) || (r2 >= 1500 && r2 <= 2300) || (r2 >= 3100 && r2 <= 4200))) return true;
+        if (nx*nx + (ny-34)*(ny-34) <= 260) return true;
+    } else if (icon_id == 3) { /* Cryptography Padlock */
+        if (nx >= -40 && nx <= 40 && ny >= -6 && ny <= 54 && !(nx >= -8 && nx <= 8 && ny >= 14 && ny <= 34)) return true;
+        if (ny < -4 && nx*nx + (ny+12)*(ny+12) >= 320 && nx*nx + (ny+12)*(ny+12) <= 1050) return true;
+    } else if (icon_id == 4) { /* Firewall / HIPS Diamond */
+        int32_t adx = nx < 0 ? -nx : nx, ady = ny < 0 ? -ny : ny;
+        if ((adx + ady <= 66 && adx + ady >= 40) || (adx <= 22 && ady <= 22)) return true;
+    } else if (icon_id == 5) { /* Dual-Persona Shell >_ */
+        int32_t dyc = ny + 8; if (dyc < 0) dyc = -dyc;
+        if ((nx >= -48 && nx <= -4 && nx + 48 - dyc >= -10 && nx + 48 - dyc <= 10) || (nx >= 2 && nx <= 48 && ny >= 16 && ny <= 34)) return true;
+    } else if (icon_id == 6) { /* Octopi / Driver Chip */
+        if ((nx >= -40 && nx <= 40 && ny >= -40 && ny <= 40 && (nx <= -21 || nx >= 21 || ny <= -21 || ny >= 21 || (nx >= -13 && nx <= 13 && ny >= -13 && ny <= 13))) || (((nx >= -56 && nx <= -40) || (nx >= 40 && nx <= 56)) && ((ny >= -28 && ny <= -12) || (ny >= 12 && ny <= 28)))) return true;
+    } else if (icon_id == 7) { /* Users & RBAC */
+        if (nx*nx + (ny+24)*(ny+24) <= 520 || (ny >= 6 && ny <= 52 && nx*nx + (ny-52)*(ny-52) <= 2700)) return true;
+    } else if (icon_id == 8) { /* Telemetry Dial Gauge */
+        if ((r2 >= 2000 && r2 <= 4000 && ny <= 28) || (nx >= -7 && nx <= 34 && ny >= -34 && ny <= 7 && nx + ny >= -9 && nx + ny <= 9) || (nx*nx + (ny-10)*(ny-10) <= 220)) return true;
+    }
+    return false;
+}
+
 void draw_themed_emblem_4k(uint32_t bx, uint32_t by, uint32_t size, int icon_id, uint32_t c_top, uint32_t c_bot) {
     int32_t s = (int32_t)size, r_corner = s / 5, cx = s / 2, cy = s / 2;
-    uint32_t r1 = (c_top >> 16) & 0xFFU, g1 = (c_top >> 8) & 0xFFU, b1 = c_top & 0xFFU;
-    uint32_t r2 = (c_bot >> 16) & 0xFFU, g2 = (c_bot >> 8) & 0xFFU, b2 = c_bot & 0xFFU;
     for (int32_t py = 0; py < s; py += 2) {
         for (int32_t px = 0; px < s; px += 2) {
             int32_t dx = (px < r_corner) ? (r_corner - px) : ((px >= s - r_corner) ? (px - (s - r_corner - 1)) : 0);
             int32_t dy = (py < r_corner) ? (r_corner - py) : ((py >= s - r_corner) ? (py - (s - r_corner - 1)) : 0);
-            int32_t corner_d2 = dx * dx + dy * dy;
-            if (corner_d2 > r_corner * r_corner) continue;
+            int32_t cd2 = dx * dx + dy * dy;
+            if (cd2 > r_corner * r_corner) continue;
 
             int32_t nx = ((px - cx) * 100) / cx, ny = ((py - cy) * 100) / cy;
-            uint32_t t = (uint32_t)(((nx + 100) + (ny + 100)) * 255) / 400U; if (t > 255U) t = 255U;
-            uint32_t icon_col = 0xFF000000U | ((r1 + (((int32_t)(r2 - r1) * (int32_t)t) >> 8)) << 16) | ((g1 + (((int32_t)(g2 - g1) * (int32_t)t) >> 8)) << 8) | (b1 + (((int32_t)(b2 - b1) * (int32_t)t) >> 8));
+            uint32_t t = (uint32_t)(((nx + 100) + (ny + 100)) * 255) / 400U;
+            uint32_t chrome_mid = blend_rgb(c_top, c_bot, t);
 
-            /* Classy obsidian glass fill + luminous bevel rim */
-            uint32_t col = 0xFF0F172A;
-            bool on_rim = (px < 4 || px >= s - 4 || py < 4 || py >= s - 4 || (corner_d2 >= (r_corner - 4) * (r_corner - 4)));
-            if (on_rim) col = 0xFF334155;
-            if (py < 6 || px < 6) { if (on_rim) col = c_top; }
-
-            int32_t r2_dist = nx * nx + ny * ny;
-            if (r2_dist >= 6500 && r2_dist <= 7100) col = 0xFF1E293B;
-
-            bool lit = false;
-            if (icon_id == 0) { /* Bold SecureCurtain Shield + 4-Bar Curtain */
-                if (ny >= -64 && ny <= 74) {
-                    if (ny < -42) { int32_t mw = ((ny + 64) * 60) / 22, ry = -64 + ((nx < 0 ? -nx : nx) * 22) / 60; if (nx >= -mw && nx <= mw && ny <= ry + 11) lit = true; }
-                    else if (ny <= 14) { if (nx >= -60 && nx <= 60 && (nx <= -48 || nx >= 48)) lit = true; }
-                    else { int32_t dyl = ny - 14, mw = 60 - ((dyl * dyl) * 60) / 3600; if (nx >= -mw && nx <= mw && (nx <= -mw + 11 || nx >= mw - 11 || ny >= 62)) lit = true; }
-                }
-                if (ny >= -38 && ny <= -28 && nx >= -42 && nx <= 42) lit = true;
-                int32_t bxa[4] = {-28, -9, 9, 28}, bba[4] = {36, 50, 50, 36};
-                for (int b = 0; b < 4; b++) { int32_t d = nx - bxa[b]; if (d < 0) d = -d; if (d <= 6 && ny >= -20 && ny <= bba[b]) lit = true; }
-            } else if (icon_id == 1) { /* Bold Ethernet / Tunnel Hub */
-                if ((ny >= -9 && ny <= 9 && nx >= -48 && nx <= 48) || (nx >= -9 && nx <= 9 && ny >= -48 && ny <= 48)) lit = true;
-                if ((nx+38)*(nx+38)+ny*ny <= 320 || (nx-38)*(nx-38)+ny*ny <= 320 || nx*nx+(ny+38)*(ny+38) <= 320 || nx*nx+(ny-38)*(ny-38) <= 320 || nx*nx+ny*ny <= 360) lit = true;
-            } else if (icon_id == 2) { /* Bold Wireless Signal Arcs */
-                if (ny <= 28 && ((r2_dist >= 360 && r2_dist <= 850) || (r2_dist >= 1500 && r2_dist <= 2200) || (r2_dist >= 3100 && r2_dist <= 4100))) lit = true;
-                if (nx*nx + (ny-34)*(ny-34) <= 220) lit = true;
-            } else if (icon_id == 3) { /* Bold Cryptography Padlock */
-                if (nx >= -38 && nx <= 38 && ny >= -6 && ny <= 52 && !(nx >= -8 && nx <= 8 && ny >= 14 && ny <= 34)) lit = true;
-                if (ny < -4 && nx*nx + (ny+12)*(ny+12) >= 340 && nx*nx + (ny+12)*(ny+12) <= 950) lit = true;
-            } else if (icon_id == 4) { /* Bold Firewall / HIPS Diamond Barrier */
-                int32_t adx = nx < 0 ? -nx : nx, ady = ny < 0 ? -ny : ny;
-                if ((adx + ady <= 64 && adx + ady >= 42) || (adx <= 20 && ady <= 20)) lit = true;
-            } else if (icon_id == 5) { /* Bold Dual-Persona Shell >_ */
-                int32_t dyc = ny + 8; if (dyc < 0) dyc = -dyc;
-                if ((nx >= -46 && nx <= -6 && nx + 46 - dyc >= -9 && nx + 46 - dyc <= 9) || (nx >= 2 && nx <= 46 && ny >= 18 && ny <= 32)) lit = true;
-            } else if (icon_id == 6) { /* Bold Octopi / Driver Silicon Chip */
-                if ((nx >= -38 && nx <= 38 && ny >= -38 && ny <= 38 && (nx <= -22 || nx >= 22 || ny <= -22 || ny >= 22 || (nx >= -12 && nx <= 12 && ny >= -12 && ny <= 12))) || (((nx >= -54 && nx <= -38) || (nx >= 38 && nx <= 54)) && ((ny >= -26 && ny <= -12) || (ny >= 12 && ny <= 26)))) lit = true;
-            } else if (icon_id == 7) { /* Bold Users & RBAC */
-                if (nx*nx + (ny+24)*(ny+24) <= 460 || (ny >= 6 && ny <= 50 && nx*nx + (ny-52)*(ny-52) <= 2500)) lit = true;
-            } else if (icon_id == 8) { /* Bold Telemetry Dial Gauge */
-                if ((r2_dist >= 2100 && r2_dist <= 3800 && ny <= 26) || (nx >= -6 && nx <= 32 && ny >= -32 && ny <= 6 && nx + ny >= -8 && nx + ny <= 8) || (nx*nx + (ny-10)*(ny-10) <= 180)) lit = true;
+            /* Glossy obsidian squircle base with subtle top-left glass reflection & chrome rim */
+            uint32_t col = blend_rgb(0xFF141829, 0xFF090B14, (uint32_t)((ny + 100) * 255) / 200U);
+            if (ny < -20 && (nx + ny) < -35) col = blend_rgb(col, 0xFF283554, 90);
+            if (px < 4 || px >= s - 4 || py < 4 || py >= s - 4 || cd2 >= (r_corner - 4) * (r_corner - 4)) {
+                col = blend_rgb(c_top, 0xFF1E293B, (uint32_t)((nx + ny + 200) * 255) / 400U);
             }
-            if (lit) col = icon_col;
+
+            /* 3D Extrusion Drop Shadow & Chrome Rim Sampling */
+            bool c_here = eval_icon_shape(icon_id, nx, ny);
+            bool c_extrude = eval_icon_shape(icon_id, nx - 6, ny - 8);
+            if (!c_here && c_extrude) {
+                /* Sculpted 3D metallic side wall (purple/cyan chrome) */
+                col = blend_rgb(c_bot, 0xFF1E1B4B, 110);
+            } else if (c_here) {
+                /* Sample neighbors to detect 3D bevel edge & light normal */
+                bool n_tl = eval_icon_shape(icon_id, nx - 5, ny - 5);
+                bool n_br = eval_icon_shape(icon_id, nx + 5, ny + 5);
+                bool n_tr = eval_icon_shape(icon_id, nx + 5, ny - 5);
+                bool n_bl = eval_icon_shape(icon_id, nx - 5, ny + 5);
+                if (!n_tl) {
+                    /* Brilliant white-chrome specular rim highlight on top-left bevel */
+                    col = blend_rgb(0xFFFFFFFF, c_top, 55);
+                } else if (!n_br) {
+                    /* Iridescent bottom-right chrome rim reflection */
+                    col = blend_rgb(chrome_mid, 0xFFE879F9, 120);
+                } else if (!n_tr || !n_bl) {
+                    /* Mid-bevel metallic sheen */
+                    col = blend_rgb(chrome_mid, 0xFFFFFFFF, 95);
+                } else {
+                    /* Deep glossy dark-chrome interior with curved specular band */
+                    uint32_t sheen = (uint32_t)(((nx - ny + 200) * 255) / 400U);
+                    uint32_t core = blend_rgb(0xFF121426, chrome_mid, 85);
+                    if (sheen > 110U && sheen < 155U) core = blend_rgb(core, 0xFFFFFFFF, 110);
+                    col = core;
+                }
+            }
             fast_lfb_fill_rect_4k(bx + (uint32_t)px, by + (uint32_t)py, 2, 2, col);
         }
     }
