@@ -80,71 +80,122 @@ static int32_t smin(int32_t a, int32_t b) { return a < b ? a : b; }
 static int32_t smax(int32_t a, int32_t b) { return a > b ? a : b; }
 static int32_t sabs(int32_t a) { return a < 0 ? -a : a; }
 
-/* 16x Sub-Pixel Fixed-Point Signed Distance Field (-1600..+1600) for Studio-Smooth 3D Chrome */
-static int32_t eval_icon_sdf16(int icon_id, int32_t nx, int32_t ny) {
-    if (icon_id == 0) { /* SecureCurtain Shield + 4-Bar Curtain */
-        int32_t d_shield = 1600;
-        if (ny < -672) {
-            int32_t roof = -1024 + (sabs(nx) * 352) / 960;
-            d_shield = sabs(ny - roof) - 88;
-            if (sabs(nx) > 960) d_shield = smax(d_shield, sabs(nx) - 960);
-        } else if (ny <= 224) {
-            d_shield = sabs(sabs(nx) - 872) - 88;
+/* 32x Sub-Pixel Fixed-Point Signed Distance Field (-3200..+3200) + 2x2 Supersampling */
+static int32_t eval_icon_sdf32(int icon_id, int32_t nx, int32_t ny) {
+    if (icon_id == 0) {
+        int32_t d_shield = 3200;
+        if (ny < -1344) {
+            int32_t roof = -2048 + (sabs(nx) * 704) / 1920;
+            d_shield = sabs(ny - roof) - 176;
+            if (sabs(nx) > 1920) d_shield = smax(d_shield, sabs(nx) - 1920);
+        } else if (ny <= 448) {
+            d_shield = sabs(sabs(nx) - 1744) - 176;
         } else {
-            int32_t dyl = ny - 224;
-            int32_t mx = 960 - ((dyl * dyl) * 960) / 921600;
-            int32_t d_wall = sabs(sabs(nx) - (mx - 88)) - 88;
-            d_shield = smax(d_wall, ny - 1184);
+            int32_t dyl = ny - 448;
+            int32_t mx = 1920 - ((dyl * dyl) * 1920) / 3686400;
+            int32_t d_wall = sabs(sabs(nx) - (mx - 176)) - 176;
+            d_shield = smax(d_wall, ny - 2368);
         }
-        int32_t d_rod = sd_box(nx, ny + 528, 672, 88, 72);
-        int32_t d_bars = 1600;
-        int32_t bxa[4] = {-448, -144, 144, 448}, bcy[4] = {128, 240, 240, 128}, bhy[4] = {448, 560, 560, 448};
-        for (int i = 0; i < 4; i++) d_bars = smin(d_bars, sd_box(nx - bxa[i], ny - bcy[i], 108, bhy[i], 96));
+        int32_t d_rod = sd_box(nx, ny + 1056, 1344, 176, 144);
+        int32_t d_bars = 3200;
+        int32_t bxa[4] = {-896, -288, 288, 896}, bcy[4] = {256, 480, 480, 256}, bhy[4] = {896, 1120, 1120, 896};
+        for (int i = 0; i < 4; i++) d_bars = smin(d_bars, sd_box(nx - bxa[i], ny - bcy[i], 216, bhy[i], 192));
         return smin(d_shield, smin(d_rod, d_bars));
-    } else if (icon_id == 1) { /* Ethernet / Tunnel Hub */
-        int32_t d = smin(sd_box(nx, ny, 704, 112, 56), sd_box(nx, ny, 112, 704, 56));
-        d = smin(d, sd_circle(nx, ny, 310));
-        d = smin(d, sd_circle(nx + 640, ny, 240));
-        d = smin(d, sd_circle(nx - 640, ny, 240));
-        d = smin(d, sd_circle(nx, ny + 640, 240));
-        return smin(d, sd_circle(nx, ny - 640, 240));
-    } else if (icon_id == 2) { /* Wireless Arcs */
-        int32_t d = sd_circle(nx, ny - 544, 210);
-        int32_t r = isqrt32(nx * nx + (ny - 416) * (ny - 416));
-        if (ny <= 384) {
-            d = smin(d, sabs(r - 448) - 88);
-            d = smin(d, sabs(r - 768) - 88);
-            d = smin(d, sabs(r - 1088) - 88);
+    } else if (icon_id == 1) {
+        int32_t d = smin(sd_box(nx, ny, 1408, 224, 112), sd_box(nx, ny, 224, 1408, 112));
+        d = smin(d, sd_circle(nx, ny, 620));
+        d = smin(d, sd_circle(nx + 1280, ny, 480));
+        d = smin(d, sd_circle(nx - 1280, ny, 480));
+        d = smin(d, sd_circle(nx, ny + 1280, 480));
+        return smin(d, sd_circle(nx, ny - 1280, 480));
+    } else if (icon_id == 2) {
+        int32_t d = sd_circle(nx, ny - 1088, 420);
+        int32_t r = isqrt32(nx * nx + (ny - 832) * (ny - 832));
+        if (ny <= 768) {
+            d = smin(d, sabs(r - 896) - 176);
+            d = smin(d, sabs(r - 1536) - 176);
+            d = smin(d, sabs(r - 2176) - 176);
         }
         return d;
-    } else if (icon_id == 3) { /* Cryptography Padlock */
-        int32_t body = smax(sd_box(nx, ny - 352, 640, 480, 160), -sd_box(nx, ny - 352, 128, 192, 96));
-        int32_t shackle = smax(sabs(sd_circle(nx, ny + 192, 416)) - 104, ny + 96);
+    } else if (icon_id == 3) {
+        int32_t body = smax(sd_box(nx, ny - 704, 1280, 960, 320), -sd_box(nx, ny - 704, 256, 384, 192));
+        int32_t shackle = smax(sabs(sd_circle(nx, ny + 384, 832)) - 208, ny + 192);
         return smin(body, shackle);
-    } else if (icon_id == 4) { /* Firewall / HIPS Diamond */
-        int32_t dia = sabs(nx) + sabs(ny) - 992;
-        int32_t ring = sabs(dia + 160) - 112;
-        return smin(ring, sd_box(nx, ny, 280, 280, 88));
-    } else if (icon_id == 5) { /* Dual-Persona Shell >_ */
-        int32_t dyc = sabs(ny + 128);
-        int32_t chev = sabs((nx + 704) - dyc) - 116;
-        chev = smax(chev, smax(-768 - nx, nx + 64));
-        return smin(chev, sd_box(nx - 384, ny - 384, 352, 108, 72));
-    } else if (icon_id == 6) { /* Octopi / Driver Silicon Chip */
-        int32_t frame = smax(sd_box(nx, ny, 608, 608, 150), -sd_box(nx, ny, 352, 352, 64));
-        int32_t core = sd_box(nx, ny, 200, 200, 64);
-        int32_t pins = smin(sd_box(sabs(nx) - 752, sabs(ny) - 288, 128, 88, 44), sd_box(sabs(nx) - 288, sabs(ny) - 752, 88, 128, 44));
+    } else if (icon_id == 4) {
+        int32_t dia = sabs(nx) + sabs(ny) - 1984;
+        int32_t ring = sabs(dia + 320) - 224;
+        return smin(ring, sd_box(nx, ny, 560, 560, 176));
+    } else if (icon_id == 5) {
+        int32_t dyc = sabs(ny + 256);
+        int32_t chev = sabs((nx + 1408) - dyc) - 232;
+        chev = smax(chev, smax(-1536 - nx, nx + 128));
+        return smin(chev, sd_box(nx - 768, ny - 768, 704, 216, 144));
+    } else if (icon_id == 6) {
+        int32_t frame = smax(sd_box(nx, ny, 1216, 1216, 300), -sd_box(nx, ny, 704, 704, 128));
+        int32_t core = sd_box(nx, ny, 400, 400, 128);
+        int32_t pins = smin(sd_box(sabs(nx) - 1504, sabs(ny) - 576, 256, 176, 88), sd_box(sabs(nx) - 576, sabs(ny) - 1504, 176, 256, 88));
         return smin(frame, smin(core, pins));
-    } else if (icon_id == 7) { /* Users & RBAC */
-        int32_t head = sd_circle(nx, ny + 384, 336);
-        int32_t shoulders = smax(sd_circle(nx, ny - 736, 768), smin(96 - ny, ny - 800));
+    } else if (icon_id == 7) {
+        int32_t head = sd_circle(nx, ny + 768, 672);
+        int32_t shoulders = smax(sd_circle(nx, ny - 1472, 1536), smin(192 - ny, ny - 1600));
         return smin(head, shoulders);
-    } else { /* Telemetry Dial Gauge */
-        int32_t r = isqrt32(nx * nx + (ny - 96) * (ny - 96));
-        int32_t arc = smax(sabs(r - 768) - 116, ny - 352);
-        int32_t needle = smax(sabs((nx - 32) + (ny - 96)) - 88, smax(-96 - nx, nx - 512));
-        return smin(arc, smin(needle, sd_circle(nx, ny - 128, 196)));
+    } else {
+        int32_t r = isqrt32(nx * nx + (ny - 192) * (ny - 192));
+        int32_t arc = smax(sabs(r - 1536) - 232, ny - 704);
+        int32_t needle = smax(sabs((nx - 64) + (ny - 192)) - 176, smax(-192 - nx, nx - 1024));
+        return smin(arc, smin(needle, sd_circle(nx, ny - 256, 392)));
     }
+}
+
+static uint32_t shade_sdf32_sample(int icon_id, int32_t nx, int32_t ny, uint32_t c_top, uint32_t c_bot, uint32_t card_col) {
+    int32_t d     = eval_icon_sdf32(icon_id, nx, ny);
+    int32_t d_ext = eval_icon_sdf32(icon_id, nx - 220, ny - 300);
+    int32_t d_shd = eval_icon_sdf32(icon_id, nx - 360, ny - 480);
+
+    if (d > 32 && d_ext > 40 && d_shd <= 160) {
+        uint32_t sh_a = (d_shd <= 0) ? 165U : (uint32_t)(160 - d_shd);
+        return blend_rgb(card_col, 0xFF020308, sh_a);
+    }
+    if (d > 24 && d_ext <= 48) {
+        uint32_t wall = blend_rgb(c_top, c_bot, (uint32_t)((nx + 3200) * 255) / 6400U);
+        wall = blend_rgb(wall, 0xFFE879F9, 105);
+        wall = blend_rgb(wall, 0xFF0E1024, (uint32_t)(d * 110) / 360U);
+        return (d_ext > 0) ? blend_rgb(wall, card_col, (uint32_t)(d_ext * 5)) : wall;
+    }
+    if (d <= 48) {
+        int32_t gx = eval_icon_sdf32(icon_id, nx + 32, ny) - eval_icon_sdf32(icon_id, nx - 32, ny);
+        int32_t gy = eval_icon_sdf32(icon_id, nx, ny + 32) - eval_icon_sdf32(icon_id, nx, ny - 32);
+        int32_t spec = -(gx * 3 + gy * 4);
+
+        uint32_t env_t = (uint32_t)(((nx * 2 + ny + 9600) * 255) / 19200U);
+        uint32_t irid = blend_rgb(c_top, c_bot, env_t);
+        irid = blend_rgb(irid, 0xFFE879F9, (uint32_t)((ny + 3200) * 125) / 6400U);
+
+        uint32_t surf;
+        if (d >= -220) {
+            uint32_t bev_t = (uint32_t)((d + 220) * 255) / 220U;
+            surf = blend_rgb(blend_rgb(0xFF13162B, irid, 130), irid, bev_t);
+            if (spec > 24) {
+                uint32_t w_amt = (uint32_t)(spec - 24);
+                surf = blend_rgb(surf, 0xFFFFFFFF, w_amt > 250U ? 250U : w_amt);
+            } else if (spec < -24) {
+                uint32_t c_amt = (uint32_t)(-spec - 24);
+                surf = blend_rgb(surf, 0xFF38BDF8, c_amt > 210U ? 210U : c_amt);
+            }
+        } else {
+            int32_t wave = (nx * 2 - ny * 2) + gx;
+            uint32_t band = (uint32_t)(((wave + 9600) * 255) / 19200U);
+            surf = blend_rgb(0xFF0E1122, irid, 95);
+            if (band > 112U && band < 156U) {
+                uint32_t peak = 22U - (band > 134U ? band - 134U : 134U - band);
+                surf = blend_rgb(surf, 0xFFFFFFFF, peak * 8U);
+            } else if (band > 176U && band < 216U) {
+                surf = blend_rgb(surf, c_top, 115);
+            }
+        }
+        return (d > 0) ? blend_rgb(surf, card_col, (uint32_t)(d * 5)) : surf;
+    }
+    return card_col;
 }
 
 void draw_themed_emblem_4k(uint32_t bx, uint32_t by, uint32_t size, int icon_id, uint32_t c_top, uint32_t c_bot) {
@@ -154,6 +205,7 @@ void draw_themed_emblem_4k(uint32_t bx, uint32_t by, uint32_t size, int icon_id,
     int32_t s   = (int32_t)sys_scale_coordinate_value(size);
     if (s < 16) s = 16;
     int32_t cx = s / 2, cy = s / 2, r_sq = (s * 47) / 100, r_cor = (s * 16) / 100;
+    int32_t q_step = 800 / cx;
 
     for (int32_t py = 0; py < s; py++) {
         uint32_t dst_y = (uint32_t)(sy0 + py);
@@ -162,72 +214,27 @@ void draw_themed_emblem_4k(uint32_t bx, uint32_t by, uint32_t size, int icon_id,
             uint32_t dst_x = (uint32_t)(sx0 + px);
             if (dst_x >= g_fb_w) continue;
 
-            int32_t nx = ((px - cx) * 1600) / cx;
-            int32_t ny = ((py - cy) * 1600) / cy;
-            int32_t d_badge = sd_box((px - cx) * 16, (py - cy) * 16, r_sq * 16, r_sq * 16, r_cor * 16);
-            if (d_badge > 24) continue;
+            int32_t nx = ((px - cx) * 3200) / cx;
+            int32_t ny = ((py - cy) * 3200) / cy;
+            int32_t d_badge = sd_box((px - cx) * 32, (py - cy) * 32, r_sq * 32, r_sq * 32, r_cor * 32);
+            if (d_badge > 48) continue;
 
             uint32_t bg = g_lfb[dst_y * g_fb_w + dst_x];
-            uint32_t card_col = blend_rgb(0xFF15192E, 0xFF080A12, (uint32_t)((ny + 1600) * 255) / 3200U);
-            if (nx + ny < -480) card_col = blend_rgb(card_col, 0xFF2B385C, (uint32_t)((-480 - (nx + ny)) * 120) / 2720U);
-            if (d_badge >= -24 && d_badge <= 0) {
-                uint32_t rim_t = (uint32_t)((nx + ny + 3200) * 255) / 6400U;
+            uint32_t card_col = blend_rgb(0xFF15192E, 0xFF080A12, (uint32_t)((ny + 3200) * 255) / 6400U);
+            if (nx + ny < -960) card_col = blend_rgb(card_col, 0xFF2B385C, (uint32_t)((-960 - (nx + ny)) * 120) / 5440U);
+            if (d_badge >= -48 && d_badge <= 0) {
+                uint32_t rim_t = (uint32_t)((nx + ny + 6400) * 255) / 12800U;
                 card_col = blend_rgb(blend_rgb(c_top, 0xFFFFFFFF, 85), blend_rgb(c_bot, 0xFF1E293B, 140), rim_t);
             }
 
-            int32_t d     = eval_icon_sdf16(icon_id, nx, ny);
-            int32_t d_ext = eval_icon_sdf16(icon_id, nx - 110, ny - 150);
-            int32_t d_shd = eval_icon_sdf16(icon_id, nx - 180, ny - 240);
-            uint32_t col  = card_col;
+            /* 2x2 Sub-Pixel Supersampling (4 samples per physical pixel) */
+            uint32_t s0 = shade_sdf32_sample(icon_id, nx - q_step, ny - q_step, c_top, c_bot, card_col);
+            uint32_t s1 = shade_sdf32_sample(icon_id, nx + q_step, ny - q_step, c_top, c_bot, card_col);
+            uint32_t s2 = shade_sdf32_sample(icon_id, nx - q_step, ny + q_step, c_top, c_bot, card_col);
+            uint32_t s3 = shade_sdf32_sample(icon_id, nx + q_step, ny + q_step, c_top, c_bot, card_col);
+            uint32_t col = blend_rgb(blend_rgb(s0, s1, 128), blend_rgb(s2, s3, 128), 128);
 
-            if (d > 16 && d_ext > 20 && d_shd <= 80) {
-                uint32_t sh_a = (d_shd <= 0) ? 165U : (uint32_t)((80 - d_shd) * 2);
-                col = blend_rgb(card_col, 0xFF020308, sh_a);
-            } else if (d > 12 && d_ext <= 24) {
-                uint32_t wall = blend_rgb(c_top, c_bot, (uint32_t)((nx + 1600) * 255) / 3200U);
-                wall = blend_rgb(wall, 0xFFE879F9, 105);
-                wall = blend_rgb(wall, 0xFF0E1024, (uint32_t)(d * 110) / 180U);
-                if (d_ext > 0) col = blend_rgb(wall, card_col, (uint32_t)(d_ext * 10));
-                else col = wall;
-            } else if (d <= 24) {
-                /* 1-pixel smooth Sobel surface normal in 16x sub-pixel space */
-                int32_t gx = eval_icon_sdf16(icon_id, nx + 24, ny) - eval_icon_sdf16(icon_id, nx - 24, ny);
-                int32_t gy = eval_icon_sdf16(icon_id, nx, ny + 24) - eval_icon_sdf16(icon_id, nx, ny - 24);
-                int32_t spec = -(gx * 3 + gy * 4);
-
-                uint32_t env_t = (uint32_t)(((nx * 2 + ny + 4800) * 255) / 9600U);
-                uint32_t irid = blend_rgb(c_top, c_bot, env_t);
-                irid = blend_rgb(irid, 0xFFE879F9, (uint32_t)((ny + 1600) * 125) / 3200U);
-
-                uint32_t surf;
-                if (d >= -110) {
-                    /* Smooth curved 3D chrome bevel */
-                    uint32_t bev_t = (uint32_t)((d + 110) * 255) / 110U;
-                    surf = blend_rgb(blend_rgb(0xFF13162B, irid, 130), irid, bev_t);
-                    if (spec > 18) {
-                        uint32_t w_amt = (uint32_t)((spec - 18) * 3) / 2U;
-                        surf = blend_rgb(surf, 0xFFFFFFFF, w_amt > 250U ? 250U : w_amt);
-                    } else if (spec < -18) {
-                        uint32_t c_amt = (uint32_t)((-spec - 18) * 3) / 2U;
-                        surf = blend_rgb(surf, 0xFF38BDF8, c_amt > 210U ? 210U : c_amt);
-                    }
-                } else {
-                    /* Smooth dark-chrome interior with curved studio reflection band */
-                    int32_t wave = (nx * 2 - ny * 2) + gx;
-                    uint32_t band = (uint32_t)(((wave + 4800) * 255) / 9600U);
-                    surf = blend_rgb(0xFF0E1122, irid, 95);
-                    if (band > 112U && band < 156U) {
-                        uint32_t peak = 22U - (band > 134U ? band - 134U : 134U - band);
-                        surf = blend_rgb(surf, 0xFFFFFFFF, peak * 8U);
-                    } else if (band > 176U && band < 216U) {
-                        surf = blend_rgb(surf, c_top, 115);
-                    }
-                }
-                if (d > 0) col = blend_rgb(surf, card_col, (uint32_t)(d * 10));
-                else col = surf;
-            }
-
-            if (d_badge > 0) col = blend_rgb(col, bg, (uint32_t)(d_badge * 10));
+            if (d_badge > 0) col = blend_rgb(col, bg, (uint32_t)(d_badge * 5));
             g_lfb[dst_y * g_fb_w + dst_x] = col;
         }
     }
