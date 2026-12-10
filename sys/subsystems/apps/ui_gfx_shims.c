@@ -350,93 +350,52 @@ static void term_redraw_at(int32_t wx, int32_t wy) {
     gfx_draw_string((uint32_t)(wx + 64), (uint32_t)(wy + 932), hint, 0xFF38BDF8);
 }
 
+extern int cockpit_get_view(void);
+extern void render_desktop_single_icon(void);
+extern void render_cockpit_control_panel(void);
+extern bool handle_cockpit_click(int32_t mx, int32_t my);
+
 static void redraw_full_desktop(void) {
     g_prev_cx = -1;
     extern void gfx_draw_wallpaper_gradient(void);
-    extern void gfx_draw_glass_card(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t accent);
     gfx_draw_wallpaper_gradient();
     gfx_draw_filled_rect(28, 20, 3784, 76, 0xE00F172A);
-    gfx_draw_filled_rect(56, 44, 24, 24, 0xFF10B981);
+    gfx_draw_filled_rect(56, 44, 24, 24, 0xFF38BDF8);
     gfx_draw_string(96, 42, "SecureCurtain OS v0.3.0  |  RING 0 ISOLATED  |  ZERO-TELEMETRY", 0xFFF8FAFC);
 
-    for (int z = 0; z < 3; z++) {
-        int i = g_z_order[z];
-        if (!g_wins[i].visible) continue;
-        uint32_t wx = (uint32_t)g_wins[i].x, wy = (uint32_t)g_wins[i].y, ww = (uint32_t)g_wins[i].w, wh = (uint32_t)g_wins[i].h;
-        gfx_draw_glass_card(wx, wy, ww, wh, g_wins[i].accent);
-        gfx_draw_string(wx + 54, wy + 18, g_wins[i].title, 0xFFF8FAFC);
-        gfx_draw_filled_rect(wx + ww - 68, wy + 14, 44, 40, 0xFF991B1B);
-        gfx_draw_string(wx + ww - 54, wy + 18, "X", 0xFFFFFFFF);
-        if (i == 0) term_redraw_at(g_wins[0].x, g_wins[0].y);
-        else if (i == 1) {
-            extern void render_octopi_window_contents(uint32_t wx, uint32_t wy, uint32_t ww, uint32_t wh);
-            render_octopi_window_contents(wx, wy, ww, wh);
-        } else {
-            extern void render_security_window_contents(uint32_t wx, uint32_t wy, uint32_t ww, uint32_t wh);
-            render_security_window_contents(wx, wy, ww, wh);
-        }
+    int view = cockpit_get_view();
+    if (view == 0) {
+        render_desktop_single_icon();
+    } else {
+        render_cockpit_control_panel();
+        if (view == 6) term_redraw_at(1000, 480);
     }
-
-    gfx_draw_filled_rect(920, 1970, 2000, 130, 0xE60F172A);
-    gfx_draw_filled_rect(960, 1995, 340, 80, 0xFF065F46);  gfx_draw_string(1000, 2020, "Cockpit Term", 0xFFECFDF5);
-    gfx_draw_filled_rect(1340, 1995, 360, 80, 0xFF1E3A8A); gfx_draw_string(1380, 2020, "Octopi PkgMgr", 0xFFEFF6FF);
-    gfx_draw_filled_rect(1740, 1995, 360, 80, 0xFF4C1D95); gfx_draw_string(1780, 2020, "Security Audit", 0xFFF5F3FF);
-    gfx_draw_filled_rect(2140, 1995, 360, 80, 0xFF7C2D12); gfx_draw_string(2180, 2020, "Drop Installer", 0xFFFFF7ED);
-    gfx_draw_filled_rect(2540, 1995, 340, 80, 0xFF1E293B); gfx_draw_string(2580, 2020, "Restore All", 0xFFE2E8F0);
     cursor_draw();
     present_backbuffer();
 }
+
 static bool handle_mouse_click(int32_t mx, int32_t my, bool lbtn) {
     bool dirty = false;
-    if (lbtn && !g_prev_lbtn) {
-        if (my >= 1970 && my <= 2100) {
-            if (mx >= 960 && mx <= 1300) { g_wins[0].visible = true; bring_window_to_front(0); dirty = true; }
-            else if (mx >= 1340 && mx <= 1700) { g_wins[1].visible = true; bring_window_to_front(1); dirty = true; }
-            else if (mx >= 1740 && mx <= 2100) { g_wins[2].visible = true; bring_window_to_front(2); dirty = true; }
-            else if (mx >= 2140 && mx <= 2500) { g_wins[0].visible = true; bring_window_to_front(0); term_push_line("[Drop Installer] Ready for .exe/.msi/.deb/.ko", 0xFFFBBF24); dirty = true; }
-            else if (mx >= 2540 && mx <= 2880) { g_wins[0].visible = g_wins[1].visible = g_wins[2].visible = true; dirty = true; }
-        }
-        for (int z = 2; z >= 0; z--) {
-            int i = g_z_order[z];
-            if (!g_wins[i].visible) continue;
-            if (mx >= g_wins[i].x && mx <= g_wins[i].x + g_wins[i].w && my >= g_wins[i].y && my <= g_wins[i].y + g_wins[i].h) {
-                bring_window_to_front(i); dirty = true;
-                if (my <= g_wins[i].y + 72) {
-                    if (mx >= g_wins[i].x + g_wins[i].w - 76) g_wins[i].visible = false;
-                    else { g_drag_win = i; g_drag_off_x = mx - g_wins[i].x; g_drag_off_y = my - g_wins[i].y; }
-                } else if (i == 1) {
-                    extern bool handle_octopi_window_click(int32_t mx, int32_t my, int32_t wx, int32_t wy);
-                    (void)handle_octopi_window_click(mx, my, g_wins[1].x, g_wins[1].y);
-                } else if (i == 2) {
-                    extern bool handle_security_window_click(int32_t mx, int32_t my, int32_t wx, int32_t wy);
-                    (void)handle_security_window_click(mx, my, g_wins[2].x, g_wins[2].y);
-                }
-                break;
-            }
-        }
-    } else if (lbtn && g_drag_win >= 0) {
-        int32_t nx = mx - g_drag_off_x, ny = my - g_drag_off_y;
-        if (nx < 0) nx = 0; if (ny < 104) ny = 104;
-        if (nx + g_wins[g_drag_win].w > 3840) nx = 3840 - g_wins[g_drag_win].w;
-        if (ny + g_wins[g_drag_win].h > 1950) ny = 1950 - g_wins[g_drag_win].h;
-        if (nx != g_wins[g_drag_win].x || ny != g_wins[g_drag_win].y) { g_wins[g_drag_win].x = nx; g_wins[g_drag_win].y = ny; dirty = true; }
-    } else if (!lbtn) g_drag_win = -1;
+    if (lbtn && !g_prev_lbtn) dirty = handle_cockpit_click(mx, my);
     g_prev_lbtn = lbtn;
     return dirty;
 }
 
 void run_interactive_desktop_event_loop(void) {
-    init_ps2_mouse(); init_vmmouse_absolute(); g_term_count = 0; g_cmd_len = 0;
-    term_push_line("SecureCurtainOS 0.3.0 Dual-Persona Cockpit Ready.", 0xFFE2E8F0);
+    init_ps2_mouse(); g_term_count = 0; g_cmd_len = 0;
+    term_push_line("SecureCurtainOS 0.3.0 Dual-Persona Cockpit Ready (510 Commands).", 0xFFE2E8F0);
     term_push_line("[Linux POSIX] AMD64 Syscall Matrix & /proc /sys Active", 0xFF7DD3FC);
     term_push_line("[Win32 / NT ] Impostor DLL Shelf & PE32+ Loader Ready", 0xFFD8B4FE);
     redraw_full_desktop();
 
     uint8_t mouse_pkt[3]; int mouse_cycle = 0;
     while (1) {
-        ps2_poll_hardware_fifo(); if (g_ps2_head == g_ps2_tail) { __asm__ volatile ("pause" ::: "memory"); continue; }
+        ps2_poll_hardware_fifo();
+        if (g_ps2_head == g_ps2_tail) { __asm__ volatile ("pause" ::: "memory"); continue; }
         int32_t acc_dx = 0, acc_dy = 0; bool mouse_updated = false, latest_lbtn = g_prev_lbtn;
-        while (g_ps2_head != g_ps2_tail) { uint8_t status = g_ps2_status_ring[g_ps2_tail]; uint8_t data = g_ps2_ring[g_ps2_tail]; g_ps2_tail = (uint8_t)(g_ps2_tail + 1); ps2_poll_hardware_fifo();
+        while (g_ps2_head != g_ps2_tail) {
+            uint8_t status = g_ps2_status_ring[g_ps2_tail], data = g_ps2_ring[g_ps2_tail];
+            g_ps2_tail = (uint8_t)(g_ps2_tail + 1); ps2_poll_hardware_fifo();
             if (status & 0x20) {
                 if (mouse_cycle == 0 && !(data & 0x08)) continue;
                 mouse_pkt[mouse_cycle++] = data;
@@ -446,39 +405,21 @@ void run_interactive_desktop_event_loop(void) {
                     latest_lbtn = (mouse_pkt[0] & 0x01) != 0; mouse_updated = true;
                     if (latest_lbtn != g_prev_lbtn) break;
                 }
-            } else {
+            } else if (cockpit_get_view() == 6) {
                 uint8_t sc = data;
                 if (sc == 0x2A || sc == 0x36) { g_shift_held = true; continue; }
                 if (sc == 0xAA || sc == 0xB6) { g_shift_held = false; continue; }
                 if (sc & 0x80) continue;
                 char ch = g_shift_held ? scancode_shift_map[sc] : scancode_map[sc];
-                if (g_z_order[2] != 0) { bring_window_to_front(0); redraw_full_desktop(); }
-                if (ch == '\t') {
-                    g_cmd_buf[g_cmd_len] = '\0'; const char* auto_cmd = NULL; dp_shell_get_live_hint(g_cmd_buf, &auto_cmd);
-                    if (auto_cmd) { kstrcpy(g_cmd_buf, auto_cmd); g_cmd_len = (int)kstrlen(g_cmd_buf); cursor_erase(); term_redraw_at(g_wins[0].x, g_wins[0].y); cursor_draw(); present_backbuffer(); }
-                } else if (ch == '\b') { if (g_cmd_len > 0) { g_cmd_len--; cursor_erase(); term_redraw_at(g_wins[0].x, g_wins[0].y); cursor_draw(); present_backbuffer(); } }
-                else if (ch == '\n') { cursor_erase(); term_exec_command(); term_redraw_at(g_wins[0].x, g_wins[0].y); cursor_draw(); present_backbuffer(); }
-                else if (ch >= 32 && ch <= 126 && g_cmd_len < 42) { g_cmd_buf[g_cmd_len++] = ch; cursor_erase(); term_redraw_at(g_wins[0].x, g_wins[0].y); cursor_draw(); present_backbuffer(); }
+                if (ch == '\t') { g_cmd_buf[g_cmd_len] = '\0'; const char* ac = NULL; dp_shell_get_live_hint(g_cmd_buf, &ac); if (ac) { kstrcpy(g_cmd_buf, ac); g_cmd_len = (int)kstrlen(g_cmd_buf); cursor_erase(); term_redraw_at(1000, 480); cursor_draw(); present_backbuffer(); } }
+                else if (ch == '\b') { if (g_cmd_len > 0) { g_cmd_len--; cursor_erase(); term_redraw_at(1000, 480); cursor_draw(); present_backbuffer(); } }
+                else if (ch == '\n') { cursor_erase(); term_exec_command(); term_redraw_at(1000, 480); cursor_draw(); present_backbuffer(); }
+                else if (ch >= 32 && ch <= 126 && g_cmd_len < 42) { g_cmd_buf[g_cmd_len++] = ch; cursor_erase(); term_redraw_at(1000, 480); cursor_draw(); present_backbuffer(); }
             }
         }
         if (mouse_updated) {
             cursor_erase();
-            if (g_vmmouse_active) {
-                uint32_t va = 0, vb = 0, vc = 0, vd = 0;
-                vmmouse_cmd(39, 0, &va, &vb, &vc, &vd);
-                uint32_t qwords = (va & 0xFFFFU);
-                if (qwords >= 4) {
-                    uint32_t buttons = 0, abs_x = 0, abs_y = 0, abs_z = 0;
-                    vmmouse_cmd(40, 4, &buttons, &abs_x, &abs_y, &abs_z);
-                    if (abs_x <= 65535U && abs_y <= 65535U) {
-                        g_mouse_x = (int32_t)((abs_x * 3840U) / 65535U);
-                        g_mouse_y = (int32_t)((abs_y * 2160U) / 65535U);
-                        latest_lbtn = (buttons & 0x20U) != 0;
-                    }
-                }
-            } else {
-                g_mouse_x += acc_dx * 2; g_mouse_y -= acc_dy * 2;
-            }
+            g_mouse_x += acc_dx * 2; g_mouse_y -= acc_dy * 2;
             if (g_mouse_x < 0) g_mouse_x = 0; if (g_mouse_y < 0) g_mouse_y = 0;
             if (g_mouse_x > 3820) g_mouse_x = 3820; if (g_mouse_y > 2140) g_mouse_y = 2140;
             if (handle_mouse_click(g_mouse_x, g_mouse_y, latest_lbtn)) redraw_full_desktop();
