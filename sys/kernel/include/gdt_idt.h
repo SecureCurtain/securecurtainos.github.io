@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "stdint.h"
 
 // --- ðŸ›¡ï¸ HARDWARE ENFORCED IDT GATE ATTRIBUTES ---

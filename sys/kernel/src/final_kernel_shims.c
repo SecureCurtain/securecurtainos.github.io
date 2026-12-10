@@ -1,4 +1,5 @@
-﻿#include "stdint.h"
+#include <stdarg.h>
+#include "stdint.h"
 #include "stddef.h"
 #include "stdbool.h"
 #include "kstring.h"
@@ -10,8 +11,89 @@
 void ___chkstk_ms(void) {}
 
 /* Core kernel serial/console logger */
+static void serial_put_char(char c) {
+    char b[2] = { c, '\0' };
+    serial_puts(b);
+}
+
+static void serial_put_uint(uint64_t val, uint32_t base, bool upper) {
+    const char* digits = upper ? "0123456789ABCDEF" : "0123456789abcdef";
+    char buf[32];
+    int i = 0;
+    if (val == 0) { serial_put_char('0'); return; }
+    while (val > 0 && i < 31) {
+        buf[i++] = digits[val % base];
+        val /= base;
+    }
+    while (--i >= 0) serial_put_char(buf[i]);
+}
+
 int printk(const char* fmt, ...) {
-    if (fmt) serial_puts(fmt);
+    if (!fmt) return 0;
+    va_list args;
+    va_start(args, fmt);
+    for (const char* p = fmt; *p != '\0'; p++) {
+        if (p[0] == '\\' && p[1] == 'n') {
+            serial_put_char('\n');
+            p++;
+            continue;
+        }
+        if (*p != '%') {
+            serial_put_char(*p);
+            continue;
+        }
+        p++;
+        while (*p >= '0' && *p <= '9') p++;
+        if (*p == 'l' || *p == 'z') { p++; if (*p == 'l') p++; }
+        switch (*p) {
+            case 's': {
+                const char* s = va_arg(args, const char*);
+                serial_puts(s ? s : "(null)");
+                break;
+            }
+            case 'd':
+            case 'i': {
+                int64_t v = va_arg(args, int);
+                if (v < 0) { serial_put_char('-'); v = -v; }
+                serial_put_uint((uint64_t)v, 10, false);
+                break;
+            }
+            case 'u': {
+                uint64_t v = va_arg(args, unsigned int);
+                serial_put_uint(v, 10, false);
+                break;
+            }
+            case 'x': {
+                uint64_t v = va_arg(args, unsigned int);
+                serial_put_uint(v, 16, false);
+                break;
+            }
+            case 'X': {
+                uint64_t v = va_arg(args, unsigned int);
+                serial_put_uint(v, 16, true);
+                break;
+            }
+            case 'p': {
+                uint64_t v = (uint64_t)(uintptr_t)va_arg(args, void*);
+                serial_puts("0x");
+                serial_put_uint(v, 16, false);
+                break;
+            }
+            case 'c': {
+                char c = (char)va_arg(args, int);
+                serial_put_char(c);
+                break;
+            }
+            case '%':
+                serial_put_char('%');
+                break;
+            default:
+                serial_put_char('%');
+                serial_put_char(*p);
+                break;
+        }
+    }
+    va_end(args);
     return 0;
 }
 

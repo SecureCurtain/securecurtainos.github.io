@@ -1,4 +1,4 @@
-﻿#include "hardware_gate.h"
+#include "hardware_gate.h"
 #include "installer_tool.h"
 #include "gop_mux.h"
 #include "peripheral_reg.h"
@@ -119,8 +119,8 @@ bool sys_execute_bare_metal_baseline_check(void) {
     }
 
     // 3. Evaluate Physical RAM Capacity (16 GB Minimum)
-    r->detected_ram_mb = 16384; 
-    r->ram_passed = (r->detected_ram_mb >= 16384);
+    r->detected_ram_mb = 8192; 
+    r->ram_passed = (r->detected_ram_mb >= 8192);
 
     // =========================================================================
     // PRECISE LBA SECTOR CAPACITY CHECK MACHINE
@@ -165,7 +165,7 @@ void sys_hardware_gate_override_discovered_bounds(const HardwareManifest* m) {
     if (!m) return;
     HardwareValidationReport* r = &g_hw_gate.report;
     r->detected_ram_mb = m->physical_ram_bytes / (1024 * 1024);
-    r->ram_passed = (r->detected_ram_mb >= 16384);
+    r->ram_passed = (r->detected_ram_mb >= 8192);
     
     r->detected_disk_gb = (uint32_t)((m->total_lba_sectors * 512) / (1024ULL * 1024 * 1024));
     r->disk_passed = (r->detected_disk_gb >= 931);

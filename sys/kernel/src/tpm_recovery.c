@@ -1,4 +1,4 @@
-﻿#include "tpm_recovery.h"
+#include "tpm_recovery.h"
 #include "keyring.h"
 #include "rbac.h"
 #include "security_panic.h"

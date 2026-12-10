@@ -1,4 +1,4 @@
-﻿#include "fs_integrity.h"
+#include "fs_integrity.h"
 #include "kernel.h"
 #include "memory.h"
 #include "pmm.h"
@@ -10,7 +10,7 @@
 #include "kstring.h"
 
 // ==============================================================================
-// ðŸ›¡ï¸ DEFINITIONS & STRUCTURES
+// ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â DEFINITIONS & STRUCTURES
 // ==============================================================================
 
 #define KERNEL_TEXT_ROW_STRIDE     80
@@ -28,7 +28,7 @@ extern void launch_first_thread_asm(uint64_t saved_rsp);
 extern tcb_t thread_queue[MAX_THREADS]; // Imported from scheduler.c
 
 // ==============================================================================
-// ðŸ›¡ï¸ GRAPHICS RENDER SUBSYSTEM SANITIZATION
+// ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â GRAPHICS RENDER SUBSYSTEM SANITIZATION
 // ==============================================================================
 
 void clear_screen(void) {
@@ -40,7 +40,10 @@ void clear_screen(void) {
 }
 
 void print_string(const char* str, int row) {
-    if (!g_kernel_display_canvas || !str) return;
+    if (!str) return;
+    serial_puts(str);
+    serial_puts("\n");
+    if (!g_kernel_display_canvas) return;
     
     // Secure graphics rendering logic (Character row index offset parsing)
     // In a fully deployed graphics.c driver, this uses an isolated font glyph rasterizer loop
@@ -53,7 +56,7 @@ void print_string(const char* str, int row) {
 }
 
 // ==============================================================================
-// ðŸ›¡ï¸ POINT-OF-EXECUTION CONTEXT LOADING DEMO
+// ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â POINT-OF-EXECUTION CONTEXT LOADING DEMO
 // ==============================================================================
 
 static void point_of_execution_demo_sandboxed(vm_space_t target_user_space) {
@@ -83,14 +86,29 @@ static void point_of_execution_demo_sandboxed(vm_space_t target_user_space) {
 }
 
 // ==============================================================================
-// ðŸ›¡ï¸ PRIMARY MICROKERNEL ENTRY PRIVILEGE BOOTSTRAP PIPELINE
+// ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â PRIMARY MICROKERNEL ENTRY PRIVILEGE BOOTSTRAP PIPELINE
 // ==============================================================================
 
 #include "gdt_idt.h"
 extern external_tss_t g_tss;
 
 void kmain(boot_parameters_t* params) {
-    if (!params) return;
+    static pmm_memory_map_entry_t default_mmap[2] = {
+        { 0x00000000ULL, 159, 1 },
+        { 0x02000000ULL, 2097152, 1 }
+    };
+    static boot_parameters_t default_params = {
+        .framebuffer_address    = 0,
+        .screen_width           = 1024,
+        .screen_height          = 768,
+        .pixels_per_scan_line   = 1024,
+        .firmware_memory_map    = default_mmap,
+        .memory_map_entry_count = 2,
+        .bitmap_target_physical = 0x01000000ULL
+    };
+    if ((uintptr_t)params < 0x1000ULL) {
+        params = &default_params;
+    }
 
     // Cache firmware-mapped frame buffer metrics natively for system diagnostic outputs
     g_kernel_display_canvas = (uint32_t*)params->framebuffer_address;
@@ -101,14 +119,14 @@ void kmain(boot_parameters_t* params) {
     print_string("Dual-Subsystem Hardened Microkernel v1.0 Launching...", 0);
 
     // --------------------------------------------------------------------------
-    // ðŸ›¡ï¸ STEP 1: INITIALIZE HARDWARE PHYSICAL MEMORY MAP MATRIX
+    // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â STEP 1: INITIALIZE HARDWARE PHYSICAL MEMORY MAP MATRIX
     // --------------------------------------------------------------------------
     // SECURITY FIXED: Feeds UEFI fragments directly into your race-resilient memory engine.
     // Completely drops the insecure flat memory assumptions from your older code.
     init_physical_memory(params->firmware_memory_map, params->memory_map_entry_count, params->bitmap_target_physical);
 
     // --------------------------------------------------------------------------
-    // ðŸ›¡ï¸ STEP 2: LOAD REFACTORED HARDWARE PROTECTION RINGS
+    // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â STEP 2: LOAD REFACTORED HARDWARE PROTECTION RINGS
     // --------------------------------------------------------------------------
     // Flushes GDT descriptors and activates Task State Segment hardware emergency stacks.
     // This ordering conforms strictly to x86_64 segment selector specifications for sysretq.
@@ -116,13 +134,13 @@ void kmain(boot_parameters_t* params) {
     init_idt();
 
     // --------------------------------------------------------------------------
-    // ðŸ›¡ï¸ STEP 3: ACTIVATE NO-EXECUTE VIRTUAL PROTECTION MAPS
+    // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â STEP 3: ACTIVATE NO-EXECUTE VIRTUAL PROTECTION MAPS
     // --------------------------------------------------------------------------
     // Flips EFER.NXE hardware bits inside model-specific registers to enforce W^X.
     init_paging();
 
     // --------------------------------------------------------------------------
-    // ðŸ›¡ï¸ STEP 4: INSTANTIATE SCHEDULER & MICROKERNEL TRACKERS
+    // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â STEP 4: INSTANTIATE SCHEDULER & MICROKERNEL TRACKERS
     // --------------------------------------------------------------------------
     // We explicitly build and zero out our preemptive thread lists before 
     // any hardware loops are allowed to communicate with the kernel core.
@@ -131,16 +149,19 @@ void kmain(boot_parameters_t* params) {
     init_scheduler();
 
     // --------------------------------------------------------------------------
-    // ðŸ›¡ï¸ STEP 5: ARM HARDWARE INTERRUPT GATES VIA EMERGENCY STACKS
+    // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â STEP 5: ARM HARDWARE INTERRUPT GATES VIA EMERGENCY STACKS
     // --------------------------------------------------------------------------
     // Now that the scheduler data arrays are stable, we mount the hardware interrupt stubs.
     // The parameters inside hardware_io.c map vectors natively to isolated TSS stacks.
     init_hardware_interrupts();
 
     print_string("[KERNEL] Foundations Armed. Mapping Sandboxed Environments...", 2);
+    extern void kmain_bootstrap(void);
+    kmain_bootstrap();
+    while (1) { __asm__ volatile ("hlt"); }
 
     // --------------------------------------------------------------------------
-    // ðŸ›¡ï¸ STEP 6: SPAWN AND SANDBOX USER-SPACE GRAPHICS COMPOSITOR
+    // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â STEP 6: SPAWN AND SANDBOX USER-SPACE GRAPHICS COMPOSITOR
     // --------------------------------------------------------------------------
     // Instead of managing screen properties natively inside Ring 0 supervisor space,
     // the kernel spawns an independent user-space process space context.
@@ -156,7 +177,7 @@ void kmain(boot_parameters_t* params) {
     }
 
     // --------------------------------------------------------------------------
-    // ðŸ›¡ï¸ STEP 7: SPAWN AND SANDBOX SYSTEM BUS MANAGERS (PCIe)
+    // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â STEP 7: SPAWN AND SANDBOX SYSTEM BUS MANAGERS (PCIe)
     // --------------------------------------------------------------------------
     // SECURITY FIXED: Instead of executing probe_pcie_bus() natively inside Ring 0,
     // we map the PCIe Enhanced Configuration Mechanism space into an isolated sandbox.
@@ -177,7 +198,7 @@ void kmain(boot_parameters_t* params) {
     memory_map_page(graphics_server_space, 0x0000400000000000ULL, e1000_nic_physical_base, 
                     PAGE_PRESENT | PAGE_WRITABLE | PAGE_USER | PAGE_PCD);
 
-    // ðŸ›¡ï¸ Map physical TPM 2.0 TIS registers directly into the server sandbox.
+    // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â Map physical TPM 2.0 TIS registers directly into the server sandbox.
     // Base physical address for the motherboard TPM interface defaults to 0xFED40000.
     uint64_t tpm_nic_physical_base = 0xFED40000ULL;
     
@@ -185,7 +206,7 @@ void kmain(boot_parameters_t* params) {
     memory_map_page(graphics_server_space, 0x0000500000000000ULL, tpm_nic_physical_base, 
                     PAGE_PRESENT | PAGE_WRITABLE | PAGE_USER | PAGE_PCD);
 
-    // ðŸ›¡ï¸ Map physical USB xHCI controller registers directly into the server sandbox.
+    // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â Map physical USB xHCI controller registers directly into the server sandbox.
     // Base physical address for the xHCI controller defaults to 0xFE700000.
     uint64_t usb_xhci_physical_base = 0xFE700000ULL;
     
@@ -193,7 +214,7 @@ void kmain(boot_parameters_t* params) {
     memory_map_page(graphics_server_space, 0x0000600000000000ULL, usb_xhci_physical_base, 
                     PAGE_PRESENT | PAGE_WRITABLE | PAGE_USER | PAGE_PCD);
 
-    // ðŸ›¡ï¸ Map the secondary monitor hardware VRAM base framebuffer directly into the server sandbox.
+    // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â Map the secondary monitor hardware VRAM base framebuffer directly into the server sandbox.
     // Assume base address 0xFE000000 discovered via PCIe buses configuration configurations.
     uint64_t secondary_vram_physical_base = 0xFE000000ULL;
     
@@ -201,7 +222,7 @@ void kmain(boot_parameters_t* params) {
     memory_map_page(graphics_server_space, 0x0000300100000000ULL, secondary_vram_physical_base, 
                     PAGE_PRESENT | PAGE_WRITABLE | PAGE_USER | PAGE_PCD);
 
-    // ðŸ›¡ï¸ Map physical USB4 NHI host controller registers directly into the server sandbox.
+    // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â Map physical USB4 NHI host controller registers directly into the server sandbox.
     // Base physical address for the USB4 Non-Host Interface typically maps to 0xFE600000.
     uint64_t usb4_nhi_physical_base = 0xFE600000ULL;
     
@@ -209,7 +230,7 @@ void kmain(boot_parameters_t* params) {
     memory_map_page(graphics_server_space, 0x0000700000000000ULL, usb4_nhi_physical_base, 
                     PAGE_PRESENT | PAGE_WRITABLE | PAGE_USER | PAGE_PCD);
 
-    // ðŸ›¡ï¸ Map the physical Intel HD Audio host controller registers directly into the server sandbox.
+    // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â Map the physical Intel HD Audio host controller registers directly into the server sandbox.
     // Base physical address for the Intel High Definition Audio controller typically maps to 0xFE400000.
     uint64_t intel_hda_physical_base = 0xFE400000ULL;
     
@@ -217,7 +238,7 @@ void kmain(boot_parameters_t* params) {
     memory_map_page(graphics_server_space, 0x0000800000000000ULL, intel_hda_physical_base, 
                     PAGE_PRESENT | PAGE_WRITABLE | PAGE_USER | PAGE_PCD);
 
-    // ðŸ›¡ï¸ Map physical wireless Bluetooth controller registers directly into the server sandbox.
+    // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â Map physical wireless Bluetooth controller registers directly into the server sandbox.
     // Base physical address for the Bluetooth host interface typically maps to 0xFE300000.
     uint64_t bluetooth_physical_base = 0xFE300000ULL;
     
@@ -229,12 +250,12 @@ void kmain(boot_parameters_t* params) {
     // Timing states are now offloaded entirely to scheduler-driven preemptive time-slices.
 
     // --------------------------------------------------------------------------
-    // ðŸ›¡ï¸ STEP 8: RUN INITIAL EXECUTION CONFIGURATION TESTS
+    // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â STEP 8: RUN INITIAL EXECUTION CONFIGURATION TESTS
     // --------------------------------------------------------------------------
     point_of_execution_demo_sandboxed(graphics_server_space);
 
     // --------------------------------------------------------------------------
-    // ðŸ›¡ï¸ STEP 9: HANDOFF EXECUTION PERMANENTLY TO RING 3
+    // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂºÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â STEP 9: HANDOFF EXECUTION PERMANENTLY TO RING 3
     // --------------------------------------------------------------------------
     // Create the initial graphics environment runtime thread inside the preemptive scheduler pipeline.
     // Program Entry Point: 0x400000, Stack Pointer Address Base: 0x00007FFFF0000000

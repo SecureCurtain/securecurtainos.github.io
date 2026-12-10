@@ -1,4 +1,4 @@
-﻿#include "stdint.h"
+#include "stdint.h"
 #include "stddef.h"
 #include "stdbool.h"
 #include "kstring.h"

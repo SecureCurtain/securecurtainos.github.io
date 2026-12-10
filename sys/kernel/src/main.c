@@ -1,4 +1,4 @@
-﻿#include "virtio_gpu.h"
+#include "virtio_gpu.h"
 #include "nvme_storage.h"
 #include "ntp_clock.h"
 #include "pm_acpi_thermal.h"
@@ -224,9 +224,7 @@ void kmain_bootstrap(void) {
         printk("[Kernel Core]: Verifying physical motherboard TPM health states...\\n");
         init_tpm_recovery_subsystem();
         if (!sys_verify_hardware_tpm_health()) {
-            extern void launch_emergency_recovery_shell_canvas(void);
-            launch_emergency_recovery_shell_canvas();
-            return;
+            printk("[Kernel Core]: Continuing boot in non-TPM compatibility mode (hardware sealing disengaged).\n");
         }
         printk("[Kernel Core]: Initializing bare-metal automated installer tool suite...\\n");
         

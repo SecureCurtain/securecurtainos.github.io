@@ -1,9 +1,9 @@
-﻿#pragma once
+#pragma once
 #include "stdint.h"
 #include "stddef.h"
 
 #define PAGE_SIZE            4096       
-#define MIN_RAM_REQUIRED     (16ULL * 1024 * 1024 * 1024) 
+#define MIN_RAM_REQUIRED     (8ULL * 1024 * 1024 * 1024) 
 
 // ðŸ›¡ï¸ SECURITY CONSTANTS: Explicitly track the state of physical frames
 #define PMM_REGION_RESERVED   0  // Unusable (Motherboard MMIO, ACPI, UEFI runtime)

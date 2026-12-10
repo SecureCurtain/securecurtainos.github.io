@@ -1,3 +1,4 @@
+DEFAULT ABS
 ; SecureCurtain OS - 64-bit Multiboot2 Kernel Entry & Long Mode Setup
 ; Author: Jared Busby (jb7572)
 ; Target Architecture: x86_64 (Higher-Half Virtual Address: 0xFFFFFFFF80000000)
@@ -103,21 +104,34 @@ setup_page_tables:
     mov [pml4_table], eax
     mov [pml4_table + 511 * 8], eax
 
-    ; Point PDPT[0] (identity) and PDPT[510] (higher-half -2GB) to Page Directory
+    ; Map 4GB (4 PDPT entries * 512 * 2MB = 4GB) for both Identity (0..3) and Higher-Half (510..511)
     mov eax, pd_table
-    or eax, 0x03                 ; Present + Writable
-    mov [pdpt_table], eax
+    or eax, 0x03
+    mov [pdpt_table + 0 * 8], eax
     mov [pdpt_table + 510 * 8], eax
 
-    ; Map first 1GB with 2MB huge pages (512 entries * 2MB = 1GB)
+    mov eax, pd_table + 4096
+    or eax, 0x03
+    mov [pdpt_table + 1 * 8], eax
+    mov [pdpt_table + 511 * 8], eax
+
+    mov eax, pd_table + 8192
+    or eax, 0x03
+    mov [pdpt_table + 2 * 8], eax
+
+    mov eax, pd_table + 12288
+    or eax, 0x03
+    mov [pdpt_table + 3 * 8], eax
+
     mov ecx, 0
 .map_pd:
-    mov eax, 0x200000            ; 2MB
+    mov eax, 0x200000
     mul ecx
-    or eax, 0x83                 ; Present + Writable + Huge Page (bit 7)
+    or eax, 0x83
     mov [pd_table + ecx * 8], eax
+    mov [pd_table + ecx * 8 + 4], edx
     inc ecx
-    cmp ecx, 512
+    cmp ecx, 2048
     jne .map_pd
     ret
 
@@ -155,7 +169,6 @@ error_hang:
 ; -----------------------------------------------------------------------------
 ; 64-bit Long Mode Transition
 ; -----------------------------------------------------------------------------
-section .text
 bits 64
 long_mode_entry:
     ; Reload data segments with 64-bit data selector (0x10)
@@ -174,7 +187,20 @@ long_mode_entry:
     mov esi, [mb2_info]
 
     ; Call main kernel entry
-    call kmain
+    ; Early COM1 (0x3F8) serial heartbeat before entering C kmain
+    mov dx, 0x3F8
+    mov al, '['
+    out dx, al
+    mov al, 'O'
+    out dx, al
+    mov al, 'K'
+    out dx, al
+    mov al, ']'
+    out dx, al
+    mov al, 10
+    out dx, al
+    mov rax, kmain
+    call rax
 
 .infinite_halt:
     cli
@@ -191,7 +217,7 @@ pml4_table:
 pdpt_table:
     resb 4096
 pd_table:
-    resb 4096
+    resb 16384
 
 align 16
 initial_stack_bottom:
@@ -222,3 +248,10 @@ gdt64_ptr:
     dw $ - gdt64 - 1
     dq gdt64
 
+
+section .note.pvh note alloc noexec align=4
+    dd 4                ; namesz ("Xen\0")
+    dd 4                ; descsz (uint32_t _start)
+    dd 18               ; type = XEN_ELFNOTE_PHYS32_ENTRY
+    db "Xen", 0
+    dd _start
