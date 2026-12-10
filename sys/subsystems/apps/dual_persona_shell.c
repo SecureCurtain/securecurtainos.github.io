@@ -44,8 +44,12 @@ static const DualCommandEntry* find_exact_match(const char* token, size_t len) {
 
 const char* dp_shell_get_live_hint(const char* input, const char** out_autocomplete) {
     if (out_autocomplete) *out_autocomplete = NULL;
+    static char g_dynamic_banner[96];
     if (!input || input[0] == '\0') {
-        return "250+ Non-Deprecated Linux & Win32 Commands | Type prefix + TAB or 'help'";
+        ksnprintf(g_dynamic_banner, sizeof(g_dynamic_banner),
+                  "%u Unique Linux, Win32 & Kernel Commands | Type prefix + TAB or 'help'",
+                  (unsigned)(KERN_COUNT + LINUX_COUNT + WIN32_COUNT));
+        return g_dynamic_banner;
     }
     char token[32];
     int i = 0;
