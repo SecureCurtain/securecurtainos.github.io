@@ -101,10 +101,7 @@ int printk(const char* fmt, ...) {
 
 
 
-void show_ui_alert(const char* title, const char* msg) {
-    if (title) serial_puts(title);
-    if (msg) serial_puts(msg);
-}
+
 
 /* Scheduler & thread queue symbols */
 tcb_t thread_queue[64];
@@ -130,12 +127,8 @@ void memory_map_page(uint64_t pml4_phys, uint64_t virt_addr, uint64_t phys_addr,
 }
 
 /* Network, HIPS & Crypto bridges */
-void init_hardware_network_ring_buffers(void) {}
 
-bool hips_inspect_payload(uint32_t src_ip, const uint8_t* payload, uint32_t len) {
-    (void)src_ip; (void)payload; (void)len;
-    return true;
-}
+
 
 void linux_network_server_process_ipc(const void* req, void* res) {
     (void)req; (void)res;

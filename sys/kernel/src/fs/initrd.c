@@ -1,3 +1,6 @@
+#ifndef VFS_MAX_NAME
+#define VFS_MAX_NAME 256
+#endif
 /* SecureCurtain OS - USTAR Initramfs & Ramdisk Driver
  * Author: Jared Busby (jb7572)
  * Architecture: x86_64 Freestanding

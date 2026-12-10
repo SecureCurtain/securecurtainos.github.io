@@ -1,7 +1,7 @@
 #include "linux_crypto_ipc.h"
 #include "linux_driver_server.h"
 #include "linux_net_ipc.h"
-#include <string.h>
+#include "kstring.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -18,7 +18,7 @@ static uint8_t* g_mock_disk_memory = NULL;
 static uint64_t g_current_seek_offset = 0;
 
 // --------------------------------------------------------------------------
-// 🛡️ FULL LINUX IPV4 & IPV6 NETWORK PROTOCOL STACK ENGINE (COPYLEFT SAFE IPC)
+// ðŸ›¡ï¸ FULL LINUX IPV4 & IPV6 NETWORK PROTOCOL STACK ENGINE (COPYLEFT SAFE IPC)
 // --------------------------------------------------------------------------
 
 #define SERVER_MAX_SOCKETS 64
@@ -328,7 +328,7 @@ int linux_network_server_process_ipc(const net_stack_ipc_packet_t* req, net_stac
 }
 
 // --------------------------------------------------------------------------
-// 🛡️ MOCK DISK STORAGE TRANSLATION (CLEAN-ROOM SEPARATION)
+// ðŸ›¡ï¸ MOCK DISK STORAGE TRANSLATION (CLEAN-ROOM SEPARATION)
 // --------------------------------------------------------------------------
 
 void* kmalloc(size_t size, uint32_t flags) {
@@ -539,7 +539,7 @@ int driver_server_event_loop(const char* socket_path) {
 }
 
 // ==============================================================================
-// 🛡️ LINUX DRIVER SERVER CRYPTOGRAPHIC ENGINE SUBSYSTEM (IPC-BOUND)
+// ðŸ›¡ï¸ LINUX DRIVER SERVER CRYPTOGRAPHIC ENGINE SUBSYSTEM (IPC-BOUND)
 // ==============================================================================
 
 // Internal SHA-256 Engine Constants and Helper State

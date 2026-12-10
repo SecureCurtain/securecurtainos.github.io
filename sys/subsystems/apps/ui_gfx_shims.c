@@ -60,7 +60,6 @@ void gfx_get_screen_dimensions(uint32_t* w, uint32_t* h) {
     if (w) *w = g_fb_w;
     if (h) *h = g_fb_h;
 }
-void sys_monitor_terminate_task(uint32_t pid) { (void)pid; }
 
 static inline uint32_t blend_argb(uint32_t bg, uint32_t fg, uint8_t alpha) {
     uint32_t inv = 255U - alpha;

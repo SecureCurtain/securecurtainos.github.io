@@ -1,10 +1,10 @@
-﻿#include "../../kernel/include/vfs_shredder.h"
+#include "../../kernel/include/vfs_shredder.h"
 #include "../../kernel/include/dll_impostor.h"
 #include "stdint.h"
 #include "stdbool.h"
 #include "kstring.h"
 
-#include "win32_string.h"
+#include "kstring.h"
 
 #define WM_DROPFILES 0x0233
 #define WINDOW_WIDTH_MIN 60
