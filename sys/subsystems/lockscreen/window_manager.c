@@ -1,4 +1,4 @@
-﻿#include "window_manager.h"
+#include "window_manager.h"
 #include "gop_mux.h"
 #include "kstring.h"
 
@@ -24,7 +24,7 @@ int32_t sys_wm_register_application_window(uint32_t pid, const char* title, uint
     WindowFrameNode* win = &g_wm.window_stack[idx];
     win->window_id = idx + 700;
     win->owner_pid = pid;
-    kstrncpy(win->title, title, 31);
+    kstrncpy(win->title, title, 63); win->title[63] = 0;
     win->x = x;
     win->y = y;
     win->w = w;
@@ -43,9 +43,11 @@ void render_desktop_window_decorations(void) {
         WindowFrameNode* win = &g_wm.window_stack[i];
         if (win->is_minimized) continue;
 
-        // 1. DRAW OVERSIZED WINDOW CHROME HEADER BAR (Thick 42px header for visibility)
-        gfx_draw_filled_rect(win->x, win->y, win->w, 42, 0x1E2430);
-        gfx_draw_string(win->x + 16, win->y + 12, win->title, 0xFFFFFF);
+        // 1. DRAW WINDOW BODY, BORDER & OVERSIZED 64px CHROME HEADER BAR (4K Native Coordinates)
+        gfx_draw_filled_rect(win->x - 4, win->y - 4, win->w + 8, win->h + 8, 0x334155);
+        gfx_draw_filled_rect(win->x, win->y, win->w, win->h, 0x111827);
+        gfx_draw_filled_rect(win->x, win->y, win->w, 64, 0x1E293B);
+        gfx_draw_string(win->x + 24, win->y + 22, win->title, 0xFFFFFF);
 
         // 2. RENDER THE GIANT ACCESSIBILITY CHROME CONTROL BUTTONS INTERFACES
         uint32_t btn_start_x = win->x + win->w - (3 * CHROME_BTN_SIZE) - 16;
@@ -55,7 +57,7 @@ void render_desktop_window_decorations(void) {
         gfx_draw_filled_rect(btn_start_x, btn_y, CHROME_BTN_SIZE, CHROME_BTN_SIZE, 0x2A3240);
         gfx_draw_string(btn_start_x + 10, btn_y + 6, "_", 0xFFFFFF);
 
-        // Maximize/Restore Button Block [ â–¢ ]
+        // Maximize/Restore Button Block [ Ã¢â€“Â¢ ]
         gfx_draw_filled_rect(btn_start_x + CHROME_BTN_SIZE + 6, btn_y, CHROME_BTN_SIZE, CHROME_BTN_SIZE, 0x2A3240);
         gfx_draw_string(btn_start_x + CHROME_BTN_SIZE + 14, btn_y + 6, "o", 0xFFFFFF);
 
@@ -86,7 +88,7 @@ void process_window_manager_mouse_down(uint32_t mx, uint32_t my) {
                 printk("[WM]: Application window PID %d minimized.\\n", win->owner_pid);
             } 
             else if (mx >= btn_start_x + CHROME_BTN_SIZE + 6 && mx < btn_start_x + (2 * CHROME_BTN_SIZE) + 6) {
-                win->is_maximized = !win->is_maximized; // Clicked [ â–¢ ]: Maximize window bounds
+                win->is_maximized = !win->is_maximized; // Clicked [ Ã¢â€“Â¢ ]: Maximize window bounds
                 if (win->is_maximized) { win->x = 0; win->y = 0; win->w = 3840; win->h = 2160; }
                 else                   { win->x = 100; win->y = 100; win->w = 1400; win->h = 900; }
             } 

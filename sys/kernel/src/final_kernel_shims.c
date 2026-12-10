@@ -100,9 +100,6 @@ int printk(const char* fmt, ...) {
 /* Framebuffer & alert UI primitives */
 
 
-void render_hardware_rejection_error_window(void) {
-    serial_puts("[HW GATE] Hardware baseline requirements not met.\n");
-}
 
 void show_ui_alert(const char* title, const char* msg) {
     if (title) serial_puts(title);

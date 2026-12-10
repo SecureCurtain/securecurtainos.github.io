@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "stdint.h"
 #include "stdbool.h"
 
@@ -9,7 +9,7 @@
 typedef struct {
     uint32_t window_id;
     uint32_t owner_pid;
-    char     title[32];
+    char title[64];
     uint32_t x;                         // Dynamic horizontal coordinate location on screen
     uint32_t y;                         // Dynamic vertical coordinate location on screen
     uint32_t w;                         // Dynamic adjustable width

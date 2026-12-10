@@ -22,7 +22,11 @@ void init_tpm_recovery_subsystem(void) {
 
     if (!g_tpm_recovery.is_hardware_tpm_present) {
         commit_security_audit_entry(0x0003, "TPM_SHIELD", "CRITICAL: Physical TPM device missing or damaged! Redirecting to KEK recovery.");
-        printk("[TPM Shield Error]: Motherboard crypto-hardware broken. System locked until KEK authentication.\\n");
+        printk("\n==========================================================================\n");
+        printk("[SECURITY DISCLAIMER]: Physical TPM 2.0 hardware not detected or unresponsive.\n");
+        printk("  WARNING: Hardware-backed TPM sealing & KEK attestation are NOT engaged.\n");
+        printk("  Proceeding with software-mode installation and boot.\n");
+        printk("==========================================================================\n\n");
     }
 }
 

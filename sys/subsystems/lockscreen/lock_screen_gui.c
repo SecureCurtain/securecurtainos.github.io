@@ -1,4 +1,4 @@
-﻿// =========================================================================
+// =========================================================================
 // BARE-METAL LOCKSCREEN & REJECTION GUI WITH BUILT-IN 8x16 BITMAP FONT
 // =========================================================================
 #include "lock_screen_gui.h"
@@ -121,26 +121,27 @@ void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32
 
 void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t color) {
     if (!text) return;
+    const uint32_t scale = 3; /* 24x48 in 4K virtual space -> crisp 12x24 physical pixels at 1080p */
     uint32_t cursor_x = x;
 
     while (*text) {
         uint8_t ascii_idx = (uint8_t)*text;
         if (ascii_idx >= 128) ascii_idx = '?';
-        
-        // Loop sequentially over the 16 vertical pixel scanlines of the character bitmap
+
         for (uint32_t row = 0; row < 16; row++) {
             uint8_t bits = g_kfont_bitmap[ascii_idx][row];
-            
-            // Sweep horizontally bit-by-bit across the 8 columns of the character row
+            if (!bits) continue;
             for (uint32_t col = 0; col < 8; col++) {
                 if (bits & (0x80 >> col)) {
-                    uint32_t s_x = sys_scale_coordinate_value(cursor_x + col);
-                    uint32_t s_y = sys_scale_coordinate_value(y + row);
-                    sys_gop_blit_pixel_stream(600, 100, s_x, s_y, color);
+                    for (uint32_t dy = 0; dy < scale; dy++) {
+                        for (uint32_t dx = 0; dx < scale; dx++) {
+                            sys_gop_blit_pixel_stream(600, 100, cursor_x + col * scale + dx, y + row * scale + dy, color);
+                        }
+                    }
                 }
             }
         }
-        cursor_x += 10; // Slide text column advance space
+        cursor_x += (8 * scale) + 4;
         text++;
     }
 }
