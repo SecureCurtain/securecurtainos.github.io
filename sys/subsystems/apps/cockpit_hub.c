@@ -245,39 +245,133 @@ void render_desktop_single_icon(void) {
     gfx_draw_string(182, 494, "Cockpit", 0xFF38BDF8);
 }
 
-static void draw_hud_dial_and_graph(uint32_t x, uint32_t y, uint32_t w, uint32_t pct, const char* title, const char* sub, uint32_t accent, const uint8_t* trend) {
-    gfx_draw_filled_rect(x, y, w, 174, 0xFF0B1120);
-    gfx_draw_filled_rect(x, y, w, 4, accent);
-    gfx_draw_filled_rect(x, y + 172, w, 2, 0xFF1E293B);
+static uint32_t shade_hud_gauge_subpixel(int32_t dx32, int32_t dy32, int32_t r_out32, int32_t r_tin32, int32_t r_tout32, int32_t r_in32, uint32_t pct, uint32_t c_start, uint32_t c_end, uint32_t bg) {
+    int32_t r32 = isqrt32(dx32 * dx32 + dy32 * dy32);
+    if (r32 > r_out32 + 24) return bg;
 
-    /* Thick Circular Gauge Ring using real hub_cos / hub_sin */
-    int32_t cx = (int32_t)(x + 88), cy = (int32_t)(y + 88);
-    uint32_t max_deg = (pct * 360U) / 100U;
-    for (uint32_t deg = 0; deg < 360U; deg += 3U) {
-        int32_t ang = (int32_t)((deg + 270U) % 360U);
-        int32_t cs = hub_cos(ang), sn = hub_sin(ang);
-        uint32_t col = (deg <= max_deg) ? accent : 0xFF1E293B;
-        for (int32_t r = 44; r <= 58; r += 3) {
-            fast_lfb_fill_rect_4k((uint32_t)(cx + (cs * r) / 256), (uint32_t)(cy + (sn * r) / 256), 4, 4, col);
+    uint32_t col = bg;
+    if (r32 >= r_out32 - 32 && r32 <= r_out32) col = blend_rgb(0xFF1E293B, c_start, 85);
+    else if (r32 >= r_in32 - 16 && r32 <= r_in32 + 16) col = 0xFF182236;
+    else if (r32 < r_in32 - 16) col = 0xFF090C15;
+
+    if (r32 >= r_tin32 && r32 <= r_tout32) {
+        int32_t adx = dx32 < 0 ? -dx32 : dx32, ady = dy32 < 0 ? -dy32 : dy32;
+        int32_t ang = 0;
+        if (adx == 0 && ady == 0) ang = 0;
+        else if (adx >= ady) ang = (ady * 45) / adx;
+        else ang = 90 - (adx * 45) / ady;
+        if (dx32 < 0 && dy32 >= 0) ang = 180 - ang;
+        else if (dx32 < 0 && dy32 < 0) ang = 180 + ang;
+        else if (dx32 >= 0 && dy32 < 0) ang = 360 - ang;
+
+        int32_t sweep = (ang - 135 + 360) % 360;
+        if (sweep <= 270) {
+            int32_t mod6 = sweep % 6;
+            if (mod6 <= 2) {
+                uint32_t tick_pct = (uint32_t)(sweep * 100) / 270U;
+                if (tick_pct <= pct) {
+                    uint32_t neon = blend_rgb(c_start, c_end, (uint32_t)(sweep * 255) / 270U);
+                    uint32_t rad_t = (uint32_t)((r32 - r_tin32) * 80) / (uint32_t)(r_tout32 - r_tin32 + 1);
+                    col = blend_rgb(neon, 0xFFFFFFFF, rad_t);
+                } else {
+                    col = 0xFF182032;
+                }
+            }
         }
     }
-    char pct_buf[12];
-    ksnprintf(pct_buf, sizeof(pct_buf), "%u%%", pct);
-    gfx_draw_string((uint32_t)(cx - (pct >= 100 ? 34 : 24)), (uint32_t)(cy - 14), pct_buf, 0xFFF8FAFC);
-
-    gfx_draw_string(x + 172, y + 18, title, 0xFFF8FAFC);
-    gfx_draw_string(x + 172, y + 58, sub,   0xFF94A3B8);
-
-    uint32_t gx = x + 172, gy = y + 104, gw = w - 200, gh = 52;
-    gfx_draw_filled_rect(gx, gy, gw, gh, 0xFF060A12);
-    uint32_t step = gw / 16U;
-    for (uint32_t i = 0; i < 16U; i++) {
-        uint32_t bh = ((uint32_t)trend[i] * (gh - 8U)) / 100U;
-        if (bh < 6U) bh = 6U;
-        gfx_draw_filled_rect(gx + i * step + 2U, gy + gh - bh, step - 4U, bh, accent);
-    }
+    if (r32 > r_out32) col = blend_rgb(col, bg, (uint32_t)((r32 - r_out32) * 10));
+    return col;
 }
 
+static void draw_hud_dial_and_graph(uint32_t x, uint32_t y, uint32_t w, uint32_t pct, const char* title, const char* sub, uint32_t c_start, uint32_t c_end, const uint8_t* trend) {
+    if (!g_lfb) return;
+    int32_t sx0 = (int32_t)sys_scale_coordinate_value(x);
+    int32_t sy0 = (int32_t)sys_scale_coordinate_value(y);
+    int32_t sw  = (int32_t)sys_scale_coordinate_value(w);
+    int32_t sh  = (int32_t)sys_scale_coordinate_value(180);
+
+    gfx_draw_filled_rect(x, y, w, 180, 0xFF07090F);
+    gfx_draw_filled_rect(x, y, w, 2, 0xFF1E293B);
+    gfx_draw_filled_rect(x, y + 178, w, 2, 0xFF1E293B);
+    gfx_draw_filled_rect(x, y, 4, 180, c_start);
+
+    /* 32x Sub-Pixel + 2x2 Supersampled 270-Degree Radial Tick-Mark Gauge */
+    int32_t cx = sx0 + (sh / 2) + 4;
+    int32_t cy = sy0 + (sh / 2) + 2;
+    int32_t r_outer = (sh * 41) / 100;
+    int32_t r_out32 = r_outer * 32;
+    int32_t r_tout32 = (r_outer - 4) * 32;
+    int32_t r_tin32  = (r_outer - 13) * 32;
+    int32_t r_in32   = (r_outer - 16) * 32;
+
+    for (int32_t py = cy - r_outer - 2; py <= cy + r_outer + 2; py++) {
+        if (py < 0 || py >= (int32_t)g_fb_h) continue;
+        int32_t dy32 = (py - cy) * 32;
+        for (int32_t px = cx - r_outer - 2; px <= cx + r_outer + 2; px++) {
+            if (px < 0 || px >= (int32_t)g_fb_w) continue;
+            int32_t dx32 = (px - cx) * 32;
+            uint32_t bg = g_lfb[(uint32_t)py * g_fb_w + (uint32_t)px];
+            uint32_t s0 = shade_hud_gauge_subpixel(dx32 - 8, dy32 - 8, r_out32, r_tin32, r_tout32, r_in32, pct, c_start, c_end, bg);
+            uint32_t s1 = shade_hud_gauge_subpixel(dx32 + 8, dy32 - 8, r_out32, r_tin32, r_tout32, r_in32, pct, c_start, c_end, bg);
+            uint32_t s2 = shade_hud_gauge_subpixel(dx32 - 8, dy32 + 8, r_out32, r_tin32, r_tout32, r_in32, pct, c_start, c_end, bg);
+            uint32_t s3 = shade_hud_gauge_subpixel(dx32 + 8, dy32 + 8, r_out32, r_tin32, r_tout32, r_in32, pct, c_start, c_end, bg);
+            g_lfb[(uint32_t)py * g_fb_w + (uint32_t)px] = blend_rgb(blend_rgb(s0, s1, 128), blend_rgb(s2, s3, 128), 128);
+        }
+    }
+
+    char pct_buf[12];
+    ksnprintf(pct_buf, sizeof(pct_buf), "%u%%", pct);
+    gfx_draw_string(x + (pct >= 100 ? 54U : 64U), y + 76, pct_buf, 0xFFF8FAFC);
+    gfx_draw_string(x + 186, y + 18, title, 0xFFF8FAFC);
+    gfx_draw_string(x + 186, y + 54, sub,   0xFF94A3B8);
+
+    /* 32x Sub-Pixel Smooth Cubic-Eased Spline Waveform + Anti-Aliased Neon Core */
+    int32_t gx0 = sx0 + (int32_t)sys_scale_coordinate_value(186);
+    int32_t gy0 = sy0 + (int32_t)sys_scale_coordinate_value(98);
+    int32_t gw  = sw  - (int32_t)sys_scale_coordinate_value(210);
+    int32_t gh  = (int32_t)sys_scale_coordinate_value(64);
+    if (gw > 32 && gh > 12) {
+        int32_t gh32 = gh * 32;
+        for (int32_t px = 0; px < gw; px++) {
+            uint32_t dx = (uint32_t)(gx0 + px);
+            if (dx >= g_fb_w) break;
+
+            int32_t pos15 = (px * 15 * 256) / (gw - 1);
+            int32_t idx = pos15 >> 8;
+            int32_t f = pos15 & 255;
+            if (idx >= 15) { idx = 14; f = 256; }
+            /* Smoothstep cubic ease: f^2 * (3 - 2f) */
+            int32_t ease = (f * f * (768 - 2 * f)) >> 16;
+            int32_t v0 = (int32_t)trend[idx], v1 = (int32_t)trend[idx + 1];
+            int32_t val256 = (v0 * 256) + ((v1 - v0) * ease);
+            int32_t line_y32 = (gy0 * 32) + gh32 - 96 - ((val256 * (gh - 8)) >> 3);
+
+            uint32_t wave_col = blend_rgb(c_start, c_end, (uint32_t)(px * 255) / (uint32_t)gw);
+            uint32_t core_hi  = blend_rgb(wave_col, 0xFFFFFFFF, 105);
+
+            for (int32_t py = gy0; py < gy0 + gh; py++) {
+                if (py < 0 || py >= (int32_t)g_fb_h) continue;
+                uint32_t dst_idx = (uint32_t)py * g_fb_w + dx;
+                uint32_t base = (py == gy0 + gh / 2) ? 0xFF111827 : 0xFF07090F;
+                int32_t dist32 = (py * 32) - line_y32;
+                int32_t adist32 = dist32 < 0 ? -dist32 : dist32;
+
+                if (adist32 <= 44) {
+                    /* Sub-pixel anti-aliased glowing spline stroke */
+                    uint32_t stroke_col = (adist32 <= 18) ? core_hi : wave_col;
+                    uint32_t alpha = (adist32 <= 22) ? 255U : (uint32_t)((44 - adist32) * 255) / 22U;
+                    uint32_t under = (dist32 > 0) ? blend_rgb(base, wave_col, (uint32_t)((gy0 + gh - py) * 95) / (uint32_t)gh) : base;
+                    g_lfb[dst_idx] = blend_rgb(under, stroke_col, alpha);
+                } else if (dist32 > 44) {
+                    uint32_t fade = (uint32_t)((gy0 + gh - py) * 95) / (uint32_t)gh;
+                    g_lfb[dst_idx] = blend_rgb(base, wave_col, fade);
+                } else {
+                    g_lfb[dst_idx] = base;
+                }
+            }
+        }
+    }
+}
 static void draw_cat_card(uint32_t x, uint32_t y, int id, uint32_t c1, uint32_t c2, const char* title, const char* sub) {
     gfx_draw_filled_rect(x, y, 1710, 226, 0xD00F172A);
     gfx_draw_filled_rect(x, y, 6, 226, c1);
@@ -298,10 +392,10 @@ void render_cockpit_control_panel(void) {
     static const uint8_t t_net[16] = {5, 18, 24, 14, 10, 8, 12, 22, 16, 11, 9, 14, 12, 10, 12, 12};
     static const uint8_t t_sec[16] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
 
-    draw_hud_dial_and_graph(168,  208, 840, 4,   "CPU & APIC (16 Cores)", "Balanced  |  0.04 Load",    0xFF10B981, t_cpu);
-    draw_hud_dial_and_graph(1044, 208, 840, 18,  "MEMORY & AES SWAP",     "412 / 8192 MB Verified",    0xFF38BDF8, t_mem);
-    draw_hud_dial_and_graph(1920, 208, 840, 12,  "TUNNEL & TCP TARPIT",   "tun0 10.0.0.1 | 128 Slots", 0xFFA78BFA, t_net);
-    draw_hud_dial_and_graph(2796, 208, 876, 100, "RING 0 INTEGRITY",      "176 Mods | 5/5 Tests PASS", 0xFFFBBF24, t_sec);
+    draw_hud_dial_and_graph(168,  204, 840, 4,   "CPU & APIC (16 Cores)", "Balanced  |  0.04 Load",    0xFF22D3EE, 0xFFA855F7, t_cpu);
+    draw_hud_dial_and_graph(1044, 204, 840, 18,  "MEMORY & AES SWAP",     "412 / 8192 MB Verified",    0xFF38BDF8, 0xFFEC4899, t_mem);
+    draw_hud_dial_and_graph(1920, 204, 840, 12,  "TUNNEL & TCP TARPIT",   "tun0 10.0.0.1 | 128 Slots", 0xFF10B981, 0xFF38BDF8, t_net);
+    draw_hud_dial_and_graph(2796, 204, 876, 100, "RING 0 INTEGRITY",      "176 Mods | 5/5 Tests PASS", 0xFFF59E0B, 0xFFEF4444, t_sec);
 
     if (g_cockpit_view == 1) {
         draw_cat_card(168,  416, 1, 0xFF38BDF8, 0xFF4F46E5, "Ethernet & Cryptographic Tunnel", "NICs, V-IP 10.0.0.1, DNS Leak Guard & Tarpit");
