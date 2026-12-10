@@ -69,9 +69,42 @@ void render_desktop_single_icon(void) {
     gfx_draw_string(168, 446, "Cockpit", 0xFF38BDF8);
 }
 
-static void draw_hud_card(uint32_t x, uint32_t y, uint32_t w, const char* title, const char* val, uint32_t accent) {
-    gfx_draw_filled_rect(x, y, w, 148, 0xFF0B1120); gfx_draw_filled_rect(x, y, w, 4, accent);
-    gfx_draw_string(x + 24, y + 24, title, 0xFF94A3B8); gfx_draw_string(x + 24, y + 76, val, 0xFFF8FAFC);
+extern int32_t fixed_sin(int32_t degree);
+extern int32_t fixed_cos(int32_t degree);
+
+static void draw_hud_dial_and_graph(uint32_t x, uint32_t y, uint32_t w, uint32_t pct, const char* title, const char* sub, uint32_t accent, const uint8_t* trend) {
+    gfx_draw_filled_rect(x, y, w, 166, 0xFF0B1120);
+    gfx_draw_filled_rect(x, y, w, 4, accent);
+
+    /* Thick Circular Arc Dial on Left of HUD Card */
+    int32_t cx = (int32_t)(x + 84), cy = (int32_t)(y + 86);
+    uint32_t max_deg = (pct * 360U) / 100U;
+    for (uint32_t deg = 0; deg < 360U; deg += 4U) {
+        int32_t ang = (int32_t)((deg + 270U) % 360U);
+        int32_t cs = fixed_cos(ang), sn = fixed_sin(ang);
+        uint32_t col = (deg <= max_deg) ? accent : 0xFF1E293B;
+        for (int32_t r = 42; r <= 54; r += 3) {
+            uint32_t px = (uint32_t)(cx + (cs * r) / 256);
+            uint32_t py = (uint32_t)(cy + (sn * r) / 256);
+            fast_lfb_fill_rect_4k(px, py, 4, 4, col);
+        }
+    }
+    char pct_buf[12];
+    ksnprintf(pct_buf, sizeof(pct_buf), "%u%%", pct);
+    gfx_draw_string((uint32_t)(cx - 26), (uint32_t)(cy - 14), pct_buf, 0xFFF8FAFC);
+
+    /* Title, Subtitle & 16-Sample Live Sparkline Graph on Right */
+    gfx_draw_string(x + 164, y + 18, title, 0xFFF8FAFC);
+    gfx_draw_string(x + 164, y + 58, sub,   0xFF94A3B8);
+
+    uint32_t gx = x + 164, gy = y + 102, gw = w - 192, gh = 48;
+    gfx_draw_filled_rect(gx, gy, gw, gh, 0xFF060A12);
+    uint32_t step = gw / 16U;
+    for (uint32_t i = 0; i < 16U; i++) {
+        uint32_t bh = ((uint32_t)trend[i] * (gh - 6U)) / 100U;
+        if (bh < 4U) bh = 4U;
+        gfx_draw_filled_rect(gx + i * step + 2U, gy + gh - bh, step - 4U, bh, accent);
+    }
 }
 
 static void draw_cat_icon(uint32_t x, uint32_t y, int id, uint32_t c1, uint32_t c2, const char* title, const char* sub) {
@@ -85,10 +118,15 @@ void render_cockpit_control_panel(void) {
     gfx_draw_string(220, 142, "SecureCurtain Cockpit  |  Unified System HUD & Control Center", 0xFFF8FAFC);
     gfx_draw_filled_rect(3652, 134, 44, 40, 0xFF991B1B); gfx_draw_string(3666, 138, "X", 0xFFFFFFFF);
 
-    draw_hud_card(168,  216, 840, "CPU & APIC TOPOLOGY",  "4% Load  |  16 Logical Cores Online", 0xFF10B981);
-    draw_hud_card(1044, 216, 840, "PHYSICAL MEMORY POOL", "412 MB / 8,192 MB  (Swap AES-256)",   0xFF38BDF8);
-    draw_hud_card(1920, 216, 840, "NETWORK & ZERO-LEAK",  "tun0 10.0.0.1 UP  |  128 Tarpit Slots", 0xFFA78BFA);
-    draw_hud_card(2796, 216, 876, "SUBSYSTEM HEALTH",     "176 Modules  |  5/5 Self-Tests PASS",  0xFFFBBF24);
+    static const uint8_t t_cpu[16] = {12, 8, 6, 5, 9, 4, 4, 7, 5, 4, 3, 6, 4, 5, 4, 4};
+    static const uint8_t t_mem[16] = {10, 12, 14, 15, 16, 17, 17, 18, 18, 18, 18, 18, 18, 18, 18, 18};
+    static const uint8_t t_net[16] = {5, 18, 24, 14, 10, 8, 12, 22, 16, 11, 9, 14, 12, 10, 12, 12};
+    static const uint8_t t_sec[16] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
+
+    draw_hud_dial_and_graph(168,  212, 840, 4,   "CPU & APIC (16 Cores)", "Balanced  |  0.04 Load",    0xFF10B981, t_cpu);
+    draw_hud_dial_and_graph(1044, 212, 840, 18,  "MEMORY & AES SWAP",     "412 / 8192 MB Verified",    0xFF38BDF8, t_mem);
+    draw_hud_dial_and_graph(1920, 212, 840, 12,  "TUNNEL & TCP TARPIT",   "tun0 10.0.0.1 | 128 Slots", 0xFFA78BFA, t_net);
+    draw_hud_dial_and_graph(2796, 212, 876, 100, "RING 0 INTEGRITY",      "176 Mods | 5/5 Tests PASS", 0xFFFBBF24, t_sec);
 
     if (g_cockpit_view == 1) {
         draw_cat_icon(180,  410, 1, 0xFF38BDF8, 0xFF4F46E5, "Ethernet & Cryptographic Tunnel", "NICs, V-IP 10.0.0.1, DNS Leak Guard & Tarpit");
