@@ -238,6 +238,22 @@ static void init_vmmouse_absolute(void) {
         g_vmmouse_active = false;
     }
 }
+static uint8_t g_ps2_ring[256];
+static uint8_t g_ps2_status_ring[256];
+static uint8_t g_ps2_head = 0, g_ps2_tail = 0;
+
+static void ps2_poll_hardware_fifo(void) {
+    uint8_t st;
+    while ((st = kbd_inb(0x64)) & 0x01) {
+        uint8_t d = kbd_inb(0x60);
+        uint8_t next = (uint8_t)(g_ps2_head + 1);
+        if (next != g_ps2_tail) {
+            g_ps2_ring[g_ps2_head] = d;
+            g_ps2_status_ring[g_ps2_head] = st;
+            g_ps2_head = next;
+        }
+    }
+}
 static void init_ps2_mouse(void) {
     ps2_wait_write(); kbd_outb(0x64, 0xA8);
     ps2_wait_write(); kbd_outb(0x64, 0x20);
@@ -263,7 +279,7 @@ static void present_backbuffer(void) {
     uint32_t total_qwords = (g_fb_w * g_fb_h) / 2;
     volatile uint64_t* dst = (volatile uint64_t*)g_vram;
     const uint64_t* src = (const uint64_t*)g_lfb;
-    for (uint32_t i = 0; i < total_qwords; i++) dst[i] = src[i];
+    for (uint32_t i = 0; i < total_qwords; i++) { dst[i] = src[i]; if ((i & 0x3FFFU) == 0) ps2_poll_hardware_fifo(); }
 }
 
 static void present_rect_vram(int32_t x, int32_t y, int32_t w, int32_t h) {
@@ -416,11 +432,9 @@ void run_interactive_desktop_event_loop(void) {
 
     uint8_t mouse_pkt[3]; int mouse_cycle = 0;
     while (1) {
-        uint8_t status = kbd_inb(0x64);
-        if (!(status & 0x01)) { __asm__ volatile ("pause" ::: "memory"); continue; }
+        ps2_poll_hardware_fifo(); if (g_ps2_head == g_ps2_tail) { __asm__ volatile ("pause" ::: "memory"); continue; }
         int32_t acc_dx = 0, acc_dy = 0; bool mouse_updated = false, latest_lbtn = g_prev_lbtn;
-        while ((status = kbd_inb(0x64)) & 0x01) {
-            uint8_t data = kbd_inb(0x60);
+        while (g_ps2_head != g_ps2_tail) { uint8_t status = g_ps2_status_ring[g_ps2_tail]; uint8_t data = g_ps2_ring[g_ps2_tail]; g_ps2_tail = (uint8_t)(g_ps2_tail + 1); ps2_poll_hardware_fifo();
             if (status & 0x20) {
                 if (mouse_cycle == 0 && !(data & 0x08)) continue;
                 mouse_pkt[mouse_cycle++] = data;
