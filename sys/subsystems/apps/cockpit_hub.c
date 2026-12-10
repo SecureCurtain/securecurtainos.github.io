@@ -139,11 +139,15 @@ static int32_t eval_icon_sdf32(int icon_id, int32_t nx, int32_t ny) {
         int32_t head = sd_circle(nx, ny + 768, 672);
         int32_t shoulders = smax(sd_circle(nx, ny - 1472, 1536), smin(192 - ny, ny - 1600));
         return smin(head, shoulders);
-    } else {
+    } else if (icon_id == 8) {
         int32_t r = isqrt32(nx * nx + (ny - 192) * (ny - 192));
         int32_t arc = smax(sabs(r - 1536) - 232, ny - 704);
         int32_t needle = smax(sabs((nx - 64) + (ny - 192)) - 176, smax(-192 - nx, nx - 1024));
         return smin(arc, smin(needle, sd_circle(nx, ny - 256, 392)));
+    } else { /* 3D Chrome Close 'X' Emblem */
+        int32_t d1 = smax(sabs(nx - ny) - 240, smax(sabs(nx) - 1350, sabs(ny) - 1350));
+        int32_t d2 = smax(sabs(nx + ny) - 240, smax(sabs(nx) - 1350, sabs(ny) - 1350));
+        return smin(d1, d2);
     }
 }
 
@@ -385,7 +389,7 @@ void render_cockpit_control_panel(void) {
     gfx_draw_glass_card(120, 116, 3600, 1810, 0xFF38BDF8);
     draw_themed_emblem_4k(140, 126, 62, 0, 0xFF22D3EE, 0xFF2563EB);
     gfx_draw_string(220, 140, "SecureCurtain Cockpit  |  Unified System HUD & Control Center", 0xFFF8FAFC);
-    gfx_draw_filled_rect(3652, 134, 44, 40, 0xFF991B1B); gfx_draw_string(3666, 138, "X", 0xFFFFFFFF);
+    draw_themed_emblem_4k(3640, 124, 68, 9, 0xFFFB7185, 0xFFBE123C);
 
     static const uint8_t t_cpu[16] = {12, 8, 6, 5, 9, 4, 4, 7, 5, 4, 3, 6, 4, 5, 4, 4};
     static const uint8_t t_mem[16] = {10, 12, 14, 15, 16, 17, 17, 18, 18, 18, 18, 18, 18, 18, 18, 18};
@@ -407,8 +411,8 @@ void render_cockpit_control_panel(void) {
         draw_cat_card(168,  1160, 7, 0xFFFACC15, 0xFFEA580C, "Users, RBAC & Lockdown Policy",   "Administrator (5000), operator (5001) & Timers");
         draw_cat_card(1962, 1160, 8, 0xFF818CF8, 0xFF2563EB, "System Monitor Dials & Self-Test", "Oversized Telemetry Dials & 176-Module Audit");
     } else {
-        gfx_draw_filled_rect(168, 412, 560, 66, 0xFF1E293B);
-        gfx_draw_string(192, 430, "<- Back to Cockpit Categories", 0xFF38BDF8);
+        draw_themed_emblem_4k(174, 402, 86, 9, 0xFFFB7185, 0xFFBE123C);
+        gfx_draw_string(276, 428, "Close Sub-Panel & Return to Cockpit", 0xFFFB7185);
         gfx_draw_filled_rect(168, 504, 3504, 1180, 0xFF090D16);
         if (g_cockpit_view == 2) { render_network_configuration_panel(); gfx_draw_string(208, 1280, "[ETHERNET & TUNNEL] SecureCurtain0: UP (10 Gbps) | Tunnel tun0: 10.0.0.1/24", 0xFF38BDF8); }
         else if (g_cockpit_view == 3) { gfx_draw_string(208, 560, "[WIRELESS & BLUETOOTH] Hardware Mic & Radio Isolation Shields: ARMED", 0xFF38BDF8); gfx_draw_string(208, 630, "Bluetooth Pairing Sandbox: Ready (HID/Audio isolated from Ring 0 DMA)", 0xFFE2E8F0); }
@@ -441,6 +445,6 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             if (mx >= 168 && mx <= 1878) { g_cockpit_view = 8; kstrcpy(g_hub_feedback, "[Users & Policy] Loaded User Management & Inactivity Policy Station."); return true; }
             if (mx >= 1962 && mx <= 3672) { uint32_t ok = run_all_subsystem_selftests(); g_cockpit_view = 9; ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[System Monitor] Loaded Telemetry Dials & Backup (%u/5 Self-Tests PASS).", ok); return true; }
         }
-    } else if (mx >= 168 && mx <= 728 && my >= 412 && my <= 478) { g_cockpit_view = 1; return true; }
+    } else if (mx >= 168 && mx <= 920 && my >= 400 && my <= 492) { g_cockpit_view = 1; kstrcpy(g_hub_feedback, "Sub-panel closed cleanly. Memory & viewport freed."); return true; }
     return false;
 }
