@@ -177,38 +177,45 @@ void draw_themed_emblem_4k(uint32_t bx, uint32_t by, uint32_t size, int icon_id,
                 card_col = blend_rgb(blend_rgb(c_top, 0xFFFFFFFF, 70), blend_rgb(c_bot, 0xFF1E293B, 140), rim_t);
             }
 
-            /* Evaluate Smooth Signed Distance Field + Surface Gradient Normal */
+            /* Evaluate Smooth Signed Distance Field + Deep 3D Extrusion & Drop Shadow */
             int32_t d = eval_icon_sdf(icon_id, nx, ny);
-            int32_t d_ext = eval_icon_sdf(icon_id, nx - 5, ny - 7);
+            int32_t d_ext1 = eval_icon_sdf(icon_id, nx - 6, ny - 8);
+            int32_t d_ext2 = eval_icon_sdf(icon_id, nx - 12, ny - 15);
+            int32_t d_shad = eval_icon_sdf(icon_id, nx - 16, ny - 21);
             uint32_t col = card_col;
 
-            if (d > 0 && d_ext <= 2) {
-                /* Smooth 3D chrome side extrusion with anti-aliased outer edge */
-                uint32_t ext_col = blend_rgb(c_bot, 0xFFE879F9, (uint32_t)((nx + 100) * 180) / 200U);
-                ext_col = blend_rgb(ext_col, 0xFF111326, (uint32_t)(d * 40));
-                if (d_ext > 0) col = blend_rgb(ext_col, card_col, (uint32_t)(d_ext * 120));
-                else col = ext_col;
+            if (d > 0 && d_ext2 > 2 && d_shad <= 6) {
+                /* Soft ambient occlusion drop shadow under floating 3D object */
+                uint32_t sh_a = (d_shad <= 0) ? 160U : (uint32_t)((6 - d_shad) * 26);
+                col = blend_rgb(card_col, 0xFF02040A, sh_a);
+            } else if (d > 0 && (d_ext1 <= 2 || d_ext2 <= 2)) {
+                /* Thick sculpted 3D metallic side-wall extrusion */
+                bool deep = (d_ext1 > 1);
+                uint32_t wall = blend_rgb(c_top, c_bot, (uint32_t)((nx + 100) * 255) / 200U);
+                wall = blend_rgb(wall, 0xFFE879F9, 95);
+                if (deep) wall = blend_rgb(wall, 0xFF0F1024, 125);
+                int32_t edge_d = deep ? d_ext2 : d_ext1;
+                if (edge_d > 0) col = blend_rgb(wall, card_col, (uint32_t)(edge_d * 120));
+                else col = wall;
             } else if (d <= 2) {
-                /* Compute smooth 3D surface normal from SDF gradient */
-                int32_t gx = eval_icon_sdf(icon_id, nx + 3, ny) - eval_icon_sdf(icon_id, nx - 3, ny);
-                int32_t gy = eval_icon_sdf(icon_id, nx, ny + 3) - eval_icon_sdf(icon_id, nx, ny - 3);
-                int32_t spec = -(gx * 3 + gy * 4); /* Top-left studio key light */
+                int32_t gx = eval_icon_sdf(icon_id, nx + 4, ny) - eval_icon_sdf(icon_id, nx - 4, ny);
+                int32_t gy = eval_icon_sdf(icon_id, nx, ny + 4) - eval_icon_sdf(icon_id, nx, ny - 4);
+                int32_t spec = -(gx * 3 + gy * 4);
 
-                /* Iridescent Purple/Cyan/Magenta Chrome Environment Reflection */
                 uint32_t env_t = (uint32_t)(((nx * 2 + ny + 300) * 255) / 600U);
                 uint32_t irid = blend_rgb(c_top, c_bot, env_t);
-                irid = blend_rgb(irid, 0xFFE879F9, (uint32_t)((ny + 100) * 110) / 200U);
+                irid = blend_rgb(irid, 0xFFE879F9, (uint32_t)((ny + 100) * 120) / 200U);
 
                 uint32_t surf;
-                if (d >= -4) {
-                    /* Sculpted rounded 3D chrome bevel edge */
-                    surf = blend_rgb(irid, 0xFF14162B, 70);
-                    if (spec > 6) {
-                        uint32_t w_amt = (uint32_t)(spec * 18);
-                        surf = blend_rgb(surf, 0xFFFFFFFF, w_amt > 245U ? 245U : w_amt);
-                    } else if (spec < -6) {
-                        uint32_t m_amt = (uint32_t)((-spec) * 14);
-                        surf = blend_rgb(surf, 0xFF38BDF8, m_amt > 190U ? 190U : m_amt);
+                if (d >= -8) {
+                    /* Wide, high-pop 3D rounded chrome bevel rim */
+                    surf = blend_rgb(irid, 0xFFFFFFFF, 60);
+                    if (spec > 4) {
+                        uint32_t w_amt = (uint32_t)(spec * 22);
+                        surf = blend_rgb(surf, 0xFFFFFFFF, w_amt > 255U ? 255U : w_amt);
+                    } else if (spec < -4) {
+                        uint32_t m_amt = (uint32_t)((-spec) * 16);
+                        surf = blend_rgb(surf, 0xFF22D3EE, m_amt > 210U ? 210U : m_amt);
                     }
                 } else {
                     /* Deep glossy dark-chrome interior with smooth curved studio reflection */
@@ -235,9 +242,9 @@ void draw_themed_emblem_4k(uint32_t bx, uint32_t by, uint32_t size, int icon_id,
     }
 }
 void render_desktop_single_icon(void) {
-    draw_themed_emblem_4k(140, 160, 220, 0, 0xFF22D3EE, 0xFF2563EB);
-    gfx_draw_string(120, 404, "SecureCurtain", 0xFFF8FAFC);
-    gfx_draw_string(168, 446, "Cockpit", 0xFF38BDF8);
+    draw_themed_emblem_4k(130, 150, 280, 0, 0xFF22D3EE, 0xFF2563EB);
+    gfx_draw_string(134, 452, "SecureCurtain", 0xFFF8FAFC);
+    gfx_draw_string(182, 494, "Cockpit", 0xFF38BDF8);
 }
 
 static void draw_hud_dial_and_graph(uint32_t x, uint32_t y, uint32_t w, uint32_t pct, const char* title, const char* sub, uint32_t accent, const uint8_t* trend) {
@@ -274,12 +281,12 @@ static void draw_hud_dial_and_graph(uint32_t x, uint32_t y, uint32_t w, uint32_t
 }
 
 static void draw_cat_card(uint32_t x, uint32_t y, int id, uint32_t c1, uint32_t c2, const char* title, const char* sub) {
-    gfx_draw_filled_rect(x, y, 1710, 174, 0xD00F172A);
-    gfx_draw_filled_rect(x, y, 6, 174, c1);
-    gfx_draw_filled_rect(x, y + 172, 1710, 2, 0xFF1E293B);
-    draw_themed_emblem_4k(x + 22, y + 17, 140, id, c1, c2);
-    gfx_draw_string(x + 190, y + 32, title, 0xFFF8FAFC);
-    gfx_draw_string(x + 190, y + 92, sub,   0xFF94A3B8);
+    gfx_draw_filled_rect(x, y, 1710, 226, 0xD00F172A);
+    gfx_draw_filled_rect(x, y, 6, 226, c1);
+    gfx_draw_filled_rect(x, y + 224, 1710, 2, 0xFF1E293B);
+    draw_themed_emblem_4k(x + 22, y + 15, 196, id, c1, c2);
+    gfx_draw_string(x + 244, y + 48, title, 0xFFF8FAFC);
+    gfx_draw_string(x + 244, y + 116, sub,  0xFF94A3B8);
 }
 
 void render_cockpit_control_panel(void) {
@@ -301,12 +308,12 @@ void render_cockpit_control_panel(void) {
     if (g_cockpit_view == 1) {
         draw_cat_card(168,  416, 1, 0xFF38BDF8, 0xFF4F46E5, "Ethernet & Cryptographic Tunnel", "NICs, V-IP 10.0.0.1, DNS Leak Guard & Tarpit");
         draw_cat_card(1962, 416, 2, 0xFF2DD4BF, 0xFF0284C7, "Wireless & Isolated Bluetooth",   "nl80211 Wi-Fi Shield & Sandboxed HID/Audio");
-        draw_cat_card(168,  618, 3, 0xFFC084FC, 0xFF7C3AED, "Cryptography & Hardware Keyring", "Key Slots 10/11, AES-256 XTS & Non-TPM Mode");
-        draw_cat_card(1962, 618, 4, 0xFFFB7185, 0xFFE11D48, "Firewall, Port Auditor & HIPS",   "Live Port Scan, Packet Filter & Signatures");
-        draw_cat_card(168,  820, 5, 0xFF34D399, 0xFF059669, "Dual-Persona Command Shell (510+)", "Linux/POSIX + Win32/PowerShell Terminal");
-        draw_cat_card(1962, 820, 6, 0xFFFBBF24, 0xFFD97706, "Octopi Packages & Driver Wrapper",  "Debian/Arch Origin-Lock & .ko/.sys Ring 3");
-        draw_cat_card(168,  1022, 7, 0xFFFACC15, 0xFFEA580C, "Users, RBAC & Lockdown Policy",   "Administrator (5000), operator (5001) & Timers");
-        draw_cat_card(1962, 1022, 8, 0xFF818CF8, 0xFF2563EB, "System Monitor Dials & Self-Test", "Oversized Telemetry Dials & 176-Module Audit");
+        draw_cat_card(168,  664, 3, 0xFFC084FC, 0xFF7C3AED, "Cryptography & Hardware Keyring", "Key Slots 10/11, AES-256 XTS & Non-TPM Mode");
+        draw_cat_card(1962, 664, 4, 0xFFFB7185, 0xFFE11D48, "Firewall, Port Auditor & HIPS",   "Live Port Scan, Packet Filter & Signatures");
+        draw_cat_card(168,  912, 5, 0xFF34D399, 0xFF059669, "Dual-Persona Command Shell (510+)", "Linux/POSIX + Win32/PowerShell Terminal");
+        draw_cat_card(1962, 912, 6, 0xFFFBBF24, 0xFFD97706, "Octopi Packages & Driver Wrapper",  "Debian/Arch Origin-Lock & .ko/.sys Ring 3");
+        draw_cat_card(168,  1160, 7, 0xFFFACC15, 0xFFEA580C, "Users, RBAC & Lockdown Policy",   "Administrator (5000), operator (5001) & Timers");
+        draw_cat_card(1962, 1160, 8, 0xFF818CF8, 0xFF2563EB, "System Monitor Dials & Self-Test", "Oversized Telemetry Dials & 176-Module Audit");
     } else {
         gfx_draw_filled_rect(168, 412, 560, 66, 0xFF1E293B);
         gfx_draw_string(192, 430, "<- Back to Cockpit Categories", 0xFF38BDF8);
@@ -326,19 +333,19 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
     if (g_cockpit_view == 0) { if (mx >= 120 && mx <= 380 && my >= 150 && my <= 480) { g_cockpit_view = 1; return true; } return false; }
     if (mx >= 3640 && mx <= 3710 && my >= 126 && my <= 186) { g_cockpit_view = 0; return true; }
     if (g_cockpit_view == 1) {
-        if (my >= 416 && my <= 590) {
+        if (my >= 416 && my <= 642) {
             if (mx >= 168 && mx <= 1878) { g_cockpit_view = 2; kstrcpy(g_hub_feedback, "[Ethernet] Loaded Network Configuration Panel & Tunnel 10.0.0.1."); return true; }
             if (mx >= 1962 && mx <= 3672) { g_cockpit_view = 3; kstrcpy(g_hub_feedback, "[Wireless & BT] Loaded isolated radio & Bluetooth shields."); return true; }
         }
-        if (my >= 618 && my <= 792) {
+        if (my >= 664 && my <= 890) {
             if (mx >= 168 && mx <= 1878) { g_cockpit_view = 4; kstrcpy(g_hub_feedback, "[Crypto] Loaded Hardware Key Registration & Vault Utility."); return true; }
             if (mx >= 1962 && mx <= 3672) { sys_execute_asynchronous_port_scan(); g_cockpit_view = 5; kstrcpy(g_hub_feedback, "[Port Audit & HIPS] Executed live port scan & HIPS inspection."); return true; }
         }
-        if (my >= 820 && my <= 994) {
+        if (my >= 912 && my <= 1138) {
             if (mx >= 168 && mx <= 1878) { g_cockpit_view = 6; kstrcpy(g_hub_feedback, "[Dual-Persona Shell] 510 Linux/Win32 commands active - type below!"); return true; }
             if (mx >= 1962 && mx <= 3672) { g_cockpit_view = 7; kstrcpy(g_hub_feedback, "[Drivers & Octopi] Loaded OEM Driver Compiler & Origin-Lock."); return true; }
         }
-        if (my >= 1022 && my <= 1196) {
+        if (my >= 1160 && my <= 1386) {
             if (mx >= 168 && mx <= 1878) { g_cockpit_view = 8; kstrcpy(g_hub_feedback, "[Users & Policy] Loaded User Management & Inactivity Policy Station."); return true; }
             if (mx >= 1962 && mx <= 3672) { uint32_t ok = run_all_subsystem_selftests(); g_cockpit_view = 9; ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[System Monitor] Loaded Telemetry Dials & Backup (%u/5 Self-Tests PASS).", ok); return true; }
         }
