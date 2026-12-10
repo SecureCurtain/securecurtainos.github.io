@@ -144,10 +144,15 @@ static int32_t eval_icon_sdf32(int icon_id, int32_t nx, int32_t ny) {
         int32_t arc = smax(sabs(r - 1536) - 232, ny - 704);
         int32_t needle = smax(sabs((nx - 64) + (ny - 192)) - 176, smax(-192 - nx, nx - 1024));
         return smin(arc, smin(needle, sd_circle(nx, ny - 256, 392)));
-    } else { /* 3D Chrome Close 'X' Emblem */
+    } else if (icon_id == 9) { /* 3D Chrome Close 'X' Emblem */
         int32_t d1 = smax(sabs(nx - ny) - 240, smax(sabs(nx) - 1350, sabs(ny) - 1350));
         int32_t d2 = smax(sabs(nx + ny) - 240, smax(sabs(nx) - 1350, sabs(ny) - 1350));
         return smin(d1, d2);
+    } else { /* 3D Chrome Left Arrow (<-) Emblem */
+        int32_t shaft = sd_box(nx - 220, ny, 1180, 230, 110);
+        int32_t head = sabs((nx + 1320) - sabs(ny)) - 230;
+        head = smax(head, smax(-1550 - nx, nx + 120));
+        return smin(shaft, head);
     }
 }
 
@@ -387,21 +392,22 @@ static void draw_cat_card(uint32_t x, uint32_t y, int id, uint32_t c1, uint32_t 
 
 void render_cockpit_control_panel(void) {
     gfx_draw_glass_card(120, 116, 3600, 1810, 0xFF38BDF8);
-    draw_themed_emblem_4k(140, 126, 62, 0, 0xFF22D3EE, 0xFF2563EB);
-    gfx_draw_string(220, 140, "SecureCurtain Cockpit  |  Unified System HUD & Control Center", 0xFFF8FAFC);
     draw_themed_emblem_4k(3640, 124, 68, 9, 0xFFFB7185, 0xFFBE123C);
 
-    static const uint8_t t_cpu[16] = {12, 8, 6, 5, 9, 4, 4, 7, 5, 4, 3, 6, 4, 5, 4, 4};
-    static const uint8_t t_mem[16] = {10, 12, 14, 15, 16, 17, 17, 18, 18, 18, 18, 18, 18, 18, 18, 18};
-    static const uint8_t t_net[16] = {5, 18, 24, 14, 10, 8, 12, 22, 16, 11, 9, 14, 12, 10, 12, 12};
-    static const uint8_t t_sec[16] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
-
-    draw_hud_dial_and_graph(168,  204, 840, 4,   "CPU & APIC (16 Cores)", "Balanced  |  0.04 Load",    0xFF22D3EE, 0xFFA855F7, t_cpu);
-    draw_hud_dial_and_graph(1044, 204, 840, 18,  "MEMORY & AES SWAP",     "412 / 8192 MB Verified",    0xFF38BDF8, 0xFFEC4899, t_mem);
-    draw_hud_dial_and_graph(1920, 204, 840, 12,  "TUNNEL & TCP TARPIT",   "tun0 10.0.0.1 | 128 Slots", 0xFF10B981, 0xFF38BDF8, t_net);
-    draw_hud_dial_and_graph(2796, 204, 876, 100, "RING 0 INTEGRITY",      "176 Mods | 5/5 Tests PASS", 0xFFF59E0B, 0xFFEF4444, t_sec);
-
     if (g_cockpit_view == 1) {
+        draw_themed_emblem_4k(140, 126, 62, 0, 0xFF22D3EE, 0xFF2563EB);
+        gfx_draw_string(220, 140, "SecureCurtain Cockpit  |  Unified System HUD & Control Center", 0xFFF8FAFC);
+
+        static const uint8_t t_cpu[16] = {12, 8, 6, 5, 9, 4, 4, 7, 5, 4, 3, 6, 4, 5, 4, 4};
+        static const uint8_t t_mem[16] = {10, 12, 14, 15, 16, 17, 17, 18, 18, 18, 18, 18, 18, 18, 18, 18};
+        static const uint8_t t_net[16] = {5, 18, 24, 14, 10, 8, 12, 22, 16, 11, 9, 14, 12, 10, 12, 12};
+        static const uint8_t t_sec[16] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
+
+        draw_hud_dial_and_graph(168,  204, 840, 4,   "CPU & APIC (16 Cores)", "Balanced  |  0.04 Load",    0xFF22D3EE, 0xFFA855F7, t_cpu);
+        draw_hud_dial_and_graph(1044, 204, 840, 18,  "MEMORY & AES SWAP",     "412 / 8192 MB Verified",    0xFF38BDF8, 0xFFEC4899, t_mem);
+        draw_hud_dial_and_graph(1920, 204, 840, 12,  "TUNNEL & TCP TARPIT",   "tun0 10.0.0.1 | 128 Slots", 0xFF10B981, 0xFF38BDF8, t_net);
+        draw_hud_dial_and_graph(2796, 204, 876, 100, "RING 0 INTEGRITY",      "176 Mods | 5/5 Tests PASS", 0xFFF59E0B, 0xFFEF4444, t_sec);
+
         draw_cat_card(168,  416, 1, 0xFF38BDF8, 0xFF4F46E5, "Ethernet & Cryptographic Tunnel", "NICs, V-IP 10.0.0.1, DNS Leak Guard & Tarpit");
         draw_cat_card(1962, 416, 2, 0xFF2DD4BF, 0xFF0284C7, "Wireless & Isolated Bluetooth",   "nl80211 Wi-Fi Shield & Sandboxed HID/Audio");
         draw_cat_card(168,  664, 3, 0xFFC084FC, 0xFF7C3AED, "Cryptography & Hardware Keyring", "Key Slots 10/11, AES-256 XTS & Non-TPM Mode");
@@ -411,23 +417,24 @@ void render_cockpit_control_panel(void) {
         draw_cat_card(168,  1160, 7, 0xFFFACC15, 0xFFEA580C, "Users, RBAC & Lockdown Policy",   "Administrator (5000), operator (5001) & Timers");
         draw_cat_card(1962, 1160, 8, 0xFF818CF8, 0xFF2563EB, "System Monitor Dials & Self-Test", "Oversized Telemetry Dials & 176-Module Audit");
     } else {
-        draw_themed_emblem_4k(174, 402, 86, 9, 0xFFFB7185, 0xFFBE123C);
-        gfx_draw_string(276, 428, "Close Sub-Panel & Return to Cockpit", 0xFFFB7185);
-        gfx_draw_filled_rect(168, 504, 3504, 1180, 0xFF090D16);
-        if (g_cockpit_view == 2) { render_network_configuration_panel(); gfx_draw_string(208, 1280, "[ETHERNET & TUNNEL] SecureCurtain0: UP (10 Gbps) | Tunnel tun0: 10.0.0.1/24", 0xFF38BDF8); }
-        else if (g_cockpit_view == 3) { gfx_draw_string(208, 560, "[WIRELESS & BLUETOOTH] Hardware Mic & Radio Isolation Shields: ARMED", 0xFF38BDF8); gfx_draw_string(208, 630, "Bluetooth Pairing Sandbox: Ready (HID/Audio isolated from Ring 0 DMA)", 0xFFE2E8F0); }
-        else if (g_cockpit_view == 4) { render_secure_key_registration_utility(); gfx_draw_string(208, 1280, "[CRYPTOGRAPHY & KEYRING] Slot 10: Swap AES-256 | Slot 11: NetLog AES-256 Sealed", 0xFFA78BFA); }
-        else if (g_cockpit_view == 5) { render_network_port_auditor(); main_draw_hips_window(); gfx_draw_string(208, 1280, "[FIREWALL, PORT AUDITOR & HIPS] 0 Unauthorized Open Ports | 128-Slot Tarpit ARMED", 0xFF6EE7B7); }
-        else if (g_cockpit_view == 7) { render_driver_installer_terminal(); gfx_draw_string(208, 1280, "[OCTOPI & DRIVER WRAPPER] Debian (3400) & Arch (3401) Online | Ring 3 .ko/.sys Ready", 0xFF6EE7B7); }
-        else if (g_cockpit_view == 8) { render_config_panel_gui_frame(); render_administrative_user_management_panel(); gfx_draw_string(208, 1280, "[USERS & LOCKDOWN POLICY] Administrator (UID 5000) | operator (UID 5001) | Timers Armed", 0xFFFBBF24); }
-        else if (g_cockpit_view == 9) { render_whole_system_telemetry_monitor(); render_administrative_backup_gui(); gfx_draw_string(208, 1280, "[TELEMETRY DIALS & BACKUP] 176 Modules Linked | 5/5 Self-Tests PASS | 2h SSD Mirror Armed", 0xFF6EE7B7); }
+        draw_themed_emblem_4k(142, 122, 72, 10, 0xFF38BDF8, 0xFF2563EB);
+        gfx_draw_string(230, 142, "Back", 0xFF38BDF8);
+        extern uint32_t g_ui_offset_x, g_ui_offset_y;
+        gfx_draw_filled_rect(168, 224, 3504, 1480, 0xFF090D16);
+        if (g_cockpit_view == 2) { gfx_draw_string(420, 142, "|   Ethernet & Cryptographic Tunnel", 0xFFF8FAFC); g_ui_offset_x = 180; g_ui_offset_y = 220; render_network_configuration_panel(); g_ui_offset_x = 0; g_ui_offset_y = 0; }
+        else if (g_cockpit_view == 3) { gfx_draw_string(420, 142, "|   Wireless & Isolated Bluetooth", 0xFFF8FAFC); gfx_draw_string(220, 300, "[WIRELESS & BLUETOOTH] Hardware Mic & Radio Isolation Shields: ARMED", 0xFF38BDF8); }
+        else if (g_cockpit_view == 4) { gfx_draw_string(420, 142, "|   Cryptography & Hardware Keyring", 0xFFF8FAFC); g_ui_offset_x = 180; g_ui_offset_y = 220; render_secure_key_registration_utility(); g_ui_offset_x = 0; g_ui_offset_y = 0; }
+        else if (g_cockpit_view == 5) { gfx_draw_string(420, 142, "|   Firewall, Port Auditor & HIPS", 0xFFF8FAFC); g_ui_offset_x = 180; g_ui_offset_y = 220; render_network_port_auditor(); g_ui_offset_x = 1920; g_ui_offset_y = 220; main_draw_hips_window(); g_ui_offset_x = 0; g_ui_offset_y = 0; }
+        else if (g_cockpit_view == 6) { gfx_draw_string(420, 142, "|   Dual-Persona Command Shell (510+ Commands)", 0xFFF8FAFC); }
+        else if (g_cockpit_view == 7) { gfx_draw_string(420, 142, "|   Octopi Packages & Ring 3 Driver Wrapper", 0xFFF8FAFC); g_ui_offset_x = 180; g_ui_offset_y = 220; render_driver_installer_terminal(); g_ui_offset_x = 0; g_ui_offset_y = 0; }
+        else if (g_cockpit_view == 8) { gfx_draw_string(420, 142, "|   Users, RBAC & Lockdown Policy", 0xFFF8FAFC); g_ui_offset_x = 140; g_ui_offset_y = 220; render_config_panel_gui_frame(); g_ui_offset_x = 1880; g_ui_offset_y = 220; render_administrative_user_management_panel(); g_ui_offset_x = 0; g_ui_offset_y = 0; }
+        else if (g_cockpit_view == 9) { gfx_draw_string(420, 142, "|   System Monitor Telemetry Dials & SSD Backup", 0xFFF8FAFC); g_ui_offset_x = 140; g_ui_offset_y = 220; render_whole_system_telemetry_monitor(); g_ui_offset_x = 1960; g_ui_offset_y = 220; render_administrative_backup_gui(); g_ui_offset_x = 0; g_ui_offset_y = 0; }
     }
     gfx_draw_filled_rect(168, 1744, 3504, 110, 0xFF0F172A); gfx_draw_string(200, 1784, g_hub_feedback, g_hub_fb_color);
 }
-
 bool handle_cockpit_click(int32_t mx, int32_t my) {
-    if (g_cockpit_view == 0) { if (mx >= 120 && mx <= 380 && my >= 150 && my <= 480) { g_cockpit_view = 1; return true; } return false; }
-    if (mx >= 3640 && mx <= 3710 && my >= 126 && my <= 186) { g_cockpit_view = 0; return true; }
+    if (g_cockpit_view == 0) { if (mx >= 120 && mx <= 420 && my >= 140 && my <= 520) { g_cockpit_view = 1; return true; } return false; }
+    if (mx >= 3630 && mx <= 3716 && my >= 118 && my <= 198) { g_cockpit_view = 0; return true; }
     if (g_cockpit_view == 1) {
         if (my >= 416 && my <= 642) {
             if (mx >= 168 && mx <= 1878) { g_cockpit_view = 2; kstrcpy(g_hub_feedback, "[Ethernet] Loaded Network Configuration Panel & Tunnel 10.0.0.1."); return true; }
@@ -445,6 +452,10 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             if (mx >= 168 && mx <= 1878) { g_cockpit_view = 8; kstrcpy(g_hub_feedback, "[Users & Policy] Loaded User Management & Inactivity Policy Station."); return true; }
             if (mx >= 1962 && mx <= 3672) { uint32_t ok = run_all_subsystem_selftests(); g_cockpit_view = 9; ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[System Monitor] Loaded Telemetry Dials & Backup (%u/5 Self-Tests PASS).", ok); return true; }
         }
-    } else if (mx >= 168 && mx <= 920 && my >= 400 && my <= 492) { g_cockpit_view = 1; kstrcpy(g_hub_feedback, "Sub-panel closed cleanly. Memory & viewport freed."); return true; }
+    } else if (mx >= 136 && mx <= 380 && my >= 118 && my <= 198) {
+        g_cockpit_view = 1;
+        kstrcpy(g_hub_feedback, "Returned to Cockpit Control Center.");
+        return true;
+    }
     return false;
 }

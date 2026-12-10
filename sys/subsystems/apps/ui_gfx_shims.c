@@ -1,3 +1,4 @@
+unsigned int g_ui_offset_x = 0, g_ui_offset_y = 0;
 #include "stdint.h"
 #include "stdint.h"
 extern void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color);
