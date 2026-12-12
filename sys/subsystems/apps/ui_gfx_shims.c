@@ -407,7 +407,7 @@ static void redraw_full_desktop(void) {
         render_desktop_single_icon();
     } else {
         render_cockpit_control_panel();
-        if (view == 6) term_redraw_at(500, 240);
+        /* view == 6 rendered full-stage by render_dual_persona_shell_panel() */
     }
     cursor_draw();
     present_backbuffer();
@@ -468,7 +468,7 @@ void run_interactive_desktop_event_loop(void) {
                 if (sc == 0xAA || sc == 0xB6) { g_shift_held = false; continue; }
                 if (sc & 0x80) continue;
                 char ch = g_shift_held ? scancode_shift_map[sc] : scancode_map[sc];
-                if (cockpit_get_view() != 6) {
+                if (1) {
                     if (cockpit_handle_subpanel_key(sc, ch)) { redraw_full_desktop(); }
                     continue;
                 }

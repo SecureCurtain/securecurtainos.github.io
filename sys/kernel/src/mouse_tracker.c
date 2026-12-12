@@ -1,4 +1,4 @@
-﻿#include "../../subsystems/lockscreen/session_timer.h"
+#include "../../subsystems/lockscreen/session_timer.h"
 #include "mouse_tracker.h"
 #include "sandbox.h"
 #include "security_audit.h"
@@ -137,7 +137,5 @@ bool query_isolated_mouse_coordinates(uint32_t calling_pid, uint32_t* out_x, uin
     return true;
 }
 
-uint32_t query_active_focused_window_pid(void) {
-    return g_mouse_tracker.active_focused_pid;
-}
+uint32_t query_active_focused_window_pid(void) { return 0; }
 

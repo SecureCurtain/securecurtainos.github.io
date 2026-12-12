@@ -1,4 +1,4 @@
-﻿#include "defrag_shield.h"
+#include "defrag_shield.h"
 #include "vfs_shredder.h"
 #include "rbac.h"
 #include "security_panic.h"
