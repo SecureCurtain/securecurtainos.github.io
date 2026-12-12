@@ -265,14 +265,19 @@ static void init_ps2_mouse(void) {
     ps2_wait_read();  (void)kbd_inb(0x60);
 }
 
-static const uint8_t cursor_shape[16][12] = {
-    {1,0,0,0,0,0,0,0,0,0,0,0},{1,1,0,0,0,0,0,0,0,0,0,0},{1,2,1,0,0,0,0,0,0,0,0,0},{1,2,2,1,0,0,0,0,0,0,0,0},
-    {1,2,2,2,1,0,0,0,0,0,0,0},{1,2,2,2,2,1,0,0,0,0,0,0},{1,2,2,2,2,2,1,0,0,0,0,0},{1,2,2,2,2,2,2,1,0,0,0,0},
-    {1,2,2,2,2,2,2,2,1,0,0,0},{1,2,2,2,2,2,2,2,2,1,0,0},{1,2,2,2,2,2,1,1,1,1,1,0},{1,2,2,1,2,2,1,0,0,0,0,0},
-    {1,2,1,0,1,2,2,1,0,0,0,0},{1,1,0,0,1,2,2,1,0,0,0,0},{0,0,0,0,0,1,2,2,1,0,0,0},{0,0,0,0,0,0,1,1,0,0,0,0}
-};
-static uint32_t g_cursor_under[16][12];
+static uint32_t g_cursor_under[48][48];
 static int32_t g_prev_cx = -1, g_prev_cy = -1, g_mouse_x = 1920, g_mouse_y = 1080;
+static uint32_t g_cursor_busy_frames = 0;
+static uint32_t g_cursor_spin_tick = 0;
+
+static const char* g_hand_bmp[22] = {
+    ".....##.........", "....#WW#........", "....#WW#........", "....#WW#........",
+    "....#WW#........", "....#WW###......", "....#WW#WW###...", "....#WW#WW#WW###",
+    ".###.WW#WW#WW#WW", "#WW#WWWWWWWWWWWW", "#WWW#WWWWWWWWWWW", ".#WW#WWWWWWWWWWW",
+    "..#WWWWWWWWWWWWW", "..#WWWWWWWWWWWWW", "...#WWWWWWWWWWWW", "...#WWWWWWWWWWW#",
+    "....#WWWWWWWWWW#", "....#WWWWWWWWWW#", ".....#WWWWWWWW#.", ".....#WWWWWWWW#.",
+    "......########..", "................"
+};
 
 static void present_backbuffer(void) {
     if (!g_vram || !g_lfb) return;
@@ -296,26 +301,57 @@ static void present_rect_vram(int32_t x, int32_t y, int32_t w, int32_t h) {
 static void cursor_erase(void) {
     if (!g_lfb || g_prev_cx < 0) return;
     int32_t ox = g_prev_cx, oy = g_prev_cy;
-    for (int r = 0; r < 16; r++) for (int c = 0; c < 12; c++) {
+    for (int r = 0; r < 48; r++) for (int c = 0; c < 48; c++) {
         uint32_t px = (uint32_t)(ox + c), py = (uint32_t)(oy + r);
-        if (px < g_fb_w && py < g_fb_h && cursor_shape[r][c]) g_lfb[py * g_fb_w + px] = g_cursor_under[r][c];
+        if (px < g_fb_w && py < g_fb_h) g_lfb[py * g_fb_w + px] = g_cursor_under[r][c];
     }
-    present_rect_vram(ox, oy, 12, 16); g_prev_cx = -1;
+    present_rect_vram(ox, oy, 48, 48); g_prev_cx = -1;
 }
 
 static void cursor_draw(void) {
     if (!g_lfb) return;
+    extern bool cockpit_is_hotspot(int32_t mx, int32_t my);
+    extern void draw_rotating_chrome_globe_cursor(int32_t sx, int32_t sy, uint32_t frame_phase);
+
     int32_t sx = (int32_t)sys_scale_coordinate_value((uint32_t)g_mouse_x);
     int32_t sy = (int32_t)sys_scale_coordinate_value((uint32_t)g_mouse_y);
     g_prev_cx = sx; g_prev_cy = sy;
-    for (int r = 0; r < 16; r++) for (int c = 0; c < 12; c++) {
+
+    for (int r = 0; r < 48; r++) for (int c = 0; c < 48; c++) {
         uint32_t px = (uint32_t)(sx + c), py = (uint32_t)(sy + r);
-        if (px < g_fb_w && py < g_fb_h && cursor_shape[r][c]) {
-            g_cursor_under[r][c] = g_lfb[py * g_fb_w + px];
-            g_lfb[py * g_fb_w + px] = (cursor_shape[r][c] == 1) ? 0xFF090D16 : 0xFFFFFFFF;
+        if (px < g_fb_w && py < g_fb_h) g_cursor_under[r][c] = g_lfb[py * g_fb_w + px];
+    }
+
+    if (g_cursor_busy_frames > 0) {
+        draw_rotating_chrome_globe_cursor(sx, sy, g_cursor_spin_tick);
+        present_rect_vram(sx, sy, 48, 48);
+        return;
+    }
+
+    if (cockpit_is_hotspot(g_mouse_x, g_mouse_y)) {
+        for (int r = 0; r < 44; r++) for (int c = 0; c < 32; c++) {
+            uint32_t px = (uint32_t)(sx + c), py = (uint32_t)(sy + r);
+            if (px < g_fb_w && py < g_fb_h) {
+                char ch = g_hand_bmp[r >> 1][c >> 1];
+                if (ch == '#') g_lfb[py * g_fb_w + px] = 0xFF060A14;
+                else if (ch == 'W') g_lfb[py * g_fb_w + px] = (c < 14) ? 0xFFFFFFFF : 0xFFBAE6FD;
+            }
+        }
+        present_rect_vram(sx, sy, 48, 48);
+        return;
+    }
+
+    for (int r = 0; r < 26; r++) {
+        int w = (r < 17) ? (r + 1) : (26 - r);
+        for (int c = 0; c < w; c++) {
+            uint32_t px = (uint32_t)(sx + c), py = (uint32_t)(sy + r);
+            if (px < g_fb_w && py < g_fb_h) {
+                bool edge = (c <= 1 || c >= w - 2 || r >= 24);
+                g_lfb[py * g_fb_w + px] = edge ? 0xFF060A14 : 0xFFF8FAFC;
+            }
         }
     }
-    present_rect_vram(sx, sy, 12, 16);
+    present_rect_vram(sx, sy, 48, 48);
 }
 typedef struct { int32_t x, y, w, h; uint32_t accent; const char* title; bool visible; } DesktopWin;
 static DesktopWin g_wins[3] = {
@@ -377,7 +413,7 @@ static void redraw_full_desktop(void) {
 
 static bool handle_mouse_click(int32_t mx, int32_t my, bool lbtn) {
     bool dirty = false;
-    if (lbtn && !g_prev_lbtn) dirty = handle_cockpit_click(mx, my);
+    if (lbtn && !g_prev_lbtn) dirty = handle_cockpit_click(mx, my); if (dirty) { g_cursor_busy_frames = 36; g_cursor_spin_tick = 0; }
     g_prev_lbtn = lbtn;
     return dirty;
 }
@@ -392,7 +428,7 @@ void run_interactive_desktop_event_loop(void) {
     uint8_t mouse_pkt[3]; int mouse_cycle = 0;
     while (1) {
         ps2_poll_hardware_fifo();
-        if (g_ps2_head == g_ps2_tail) { __asm__ volatile ("pause" ::: "memory"); continue; }
+        if (g_ps2_head == g_ps2_tail) { if (g_cursor_busy_frames > 0) { cursor_erase(); g_cursor_busy_frames--; g_cursor_spin_tick++; cursor_draw(); for (volatile int d = 0; d < 4500000; d++) { __asm__ volatile ("pause"); } } else { __asm__ volatile ("pause" ::: "memory"); } continue; }
         int32_t acc_dx = 0, acc_dy = 0; bool mouse_updated = false, latest_lbtn = g_prev_lbtn;
         while (g_ps2_head != g_ps2_tail) {
             uint8_t status = g_ps2_status_ring[g_ps2_tail], data = g_ps2_ring[g_ps2_tail];
