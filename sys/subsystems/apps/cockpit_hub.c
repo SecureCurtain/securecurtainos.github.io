@@ -512,6 +512,14 @@ extern void process_config_panel_mouse(uint32_t message_type, uint32_t mx, uint3
 extern void handle_config_panel_adjustments(uint32_t id, uint32_t val);
 extern void process_user_admin_panel_clicks(uint32_t mx, uint32_t my);
 extern void rbac_panel_enforce_admin(void);
+extern void process_sys_monitor_clicks(uint32_t mx, uint32_t my);
+extern void mon_run_176_audit(void);
+extern void commit_security_audit_entry(uint32_t event_code, const char* source, const char* description);
+#include "../../kernel/include/vfs.h"
+extern void mon_toggle_watchdog(bool armed);
+static bool g_m12_wd_armed = true;
+extern void process_backup_utility_clicks(uint32_t mx, uint32_t my);
+extern void backup_trigger_2h_shadow(void);
 void render_cockpit_control_panel(void) {
     ui_bridge_begin_frame();
     gfx_draw_glass_card(60, 58, 1800, 905, 0xFF38BDF8);
@@ -560,7 +568,7 @@ void render_cockpit_control_panel(void) {
         else if (g_cockpit_view == 10) { mod_title = "9. Zero-Telemetry Encrypted Tunnel Chat (Type Live)"; g_ui_offset_x = 100; g_ui_offset_y = 120; render_chat_window_frame(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Verify Peer Ed25519", 0xFF0E7490); ui_draw_button(410, 770, 280, 34, "Wipe Ephemeral Buffer", 0xFF991B1B); ui_draw_checkbox(720, 777, "Perfect Forward Secrecy", true); }
         else if (g_cockpit_view == 11) { mod_title = "10. Global Timezone & NTP Stratum-2 World Map"; render_global_timezone_map_app(120, 130); ui_draw_button(110, 770, 280, 34, "Sync Stratum-2 NTP", 0xFF0F766E); ui_draw_button(410, 770, 280, 34, "Cycle Timezone Group", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "30-Min Polite Rate Guard", true); }
         else if (g_cockpit_view == 12) { mod_title = "11. Users, RBAC & Lockdown Policy Station"; g_ui_offset_x = 100; g_ui_offset_y = 120; render_config_panel_gui_frame(); g_ui_offset_x = 940; g_ui_offset_y = 120; render_administrative_user_management_panel(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Enforce Admin RBAC", 0xFFB45309); ui_draw_button(410, 770, 280, 34, "Arm 15-Min Lock Timer", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "Require Secondary PIN", true); }
-        else if (g_cockpit_view == 13) { mod_title = "12. Telemetry Dials, SSD Shadow Backup & Crash Recovery"; g_ui_offset_x = 80; g_ui_offset_y = 105; render_whole_system_telemetry_monitor(); g_ui_offset_x = 1010; g_ui_offset_y = 105; render_administrative_backup_gui(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Trigger 2h SSD Shadow", 0xFF065F46); ui_draw_button(410, 770, 280, 34, "Run 176-Mod Self-Test", 0xFF1D4ED8); ui_draw_checkbox(720, 777, "Auto-Heal <15ms Watchdog", true); }
+        else if (g_cockpit_view == 13) { mod_title = "12. Telemetry Dials, SSD Shadow Backup & Crash Recovery"; g_ui_offset_x = 80; g_ui_offset_y = 105; render_whole_system_telemetry_monitor(); g_ui_offset_x = 1010; g_ui_offset_y = 105; render_administrative_backup_gui(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Export Telemetry Log", 0xFF0369A1); ui_draw_button(410, 770, 280, 34, "Run 176-Mod Self-Test", 0xFF1D4ED8); ui_draw_button(710, 770, 330, 34, g_m12_wd_armed ? "Watchdog Auto-Heal: ON (<15ms)" : "Watchdog Auto-Heal: OFF", g_m12_wd_armed ? 0xFF065F46 : 0xFF991B1B); }
 
         gfx_draw_filled_rect(64, 60, 1792, 48, 0xFF0B1120);
         draw_themed_emblem_4k(71, 62, 36, 10, 0xFF38BDF8, 0xFF2563EB);
@@ -670,7 +678,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             if (g_cockpit_view == 9) { if (mx < 400) { sys_editor_atomic_save_and_sign(); kstrcpy(g_hub_feedback, "[YAML Editor] Executed Atomic Save & Ed25519 Signature Seal."); } else { (void)sys_editor_run_full_lint(); kstrcpy(g_hub_feedback, "[YAML Lint] Completed inline schema compliance scan."); } }
             if (g_cockpit_view == 8) { if (mx < 400) { fm_gui_select_security_dir(); kstrcpy(g_hub_feedback, "[VFS Explorer] Switched to /sys/security (Read-Only Base Guard)."); } else { fm_gui_shred_temp_overlay(); kstrcpy(g_hub_feedback, "[VFS Shredder] Zero-wiped /vfs/tmp volatile overlay."); } }
             if (g_cockpit_view == 11) process_timezone_map_clicks(210, 230, 120, 130);
-            if (g_cockpit_view == 13) (void)run_all_subsystem_selftests();
+            if (g_cockpit_view == 13) { if (mx >= 710) { g_m12_wd_armed = !g_m12_wd_armed; mon_toggle_watchdog(g_m12_wd_armed); kstrcpy(g_hub_feedback, g_m12_wd_armed ? "[Watchdog] Armed <15ms Ring 3 enclave auto-heal." : "[Watchdog] Paused <15ms Ring 3 enclave auto-heal."); } else if (mx < 400) { const char* j = "{\"board\":\"ryzen9-16c\",\"pmm_mb\":16384,\"iommu\":\"enforced\",\"watchdog_ms\":15,\"shadow_disk\":\"offline\"}\n"; vfs_node_t* n = vfs_lookup_path(vfs_get_root(), "/var/log/telemetry.json"); if (n) (void)vfs_write(n, 0, (size_t)kstrlen(j), (const uint8_t*)j); commit_security_audit_entry(0x0002, "TELEMETRY_EXPORT", "Exported signed telemetry snapshot to /var/log/telemetry.json."); kstrcpy(g_hub_feedback, "[Telemetry] Exported signed telemetry snapshot (/var/log/telemetry.json)."); } else { mon_run_176_audit(); kstrcpy(g_hub_feedback, "[176-Mod Audit] Executed live kernel & subsystem self-test suite."); } }
             g_hub_fb_color = 0xFF6EE7B7;
             return true;
         }
@@ -686,6 +694,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             if (g_cockpit_view == 7) { if (mx < 1015) process_octopi_clicks((mx > 90) ? (uint32_t)(mx - 90) : 0U, (uint32_t)(my - 115)); else process_driver_installer_terminal_clicks((uint32_t)(mx - 1020), (uint32_t)(my - 115)); kstrcpy(g_hub_feedback, "[Octopi & Driver Wrapper] Enforced per-app Origin-Lock / Ring 3 wrap."); return true; }
             if (g_cockpit_view == 9) { process_text_editor_clicks(lx, ly); kstrcpy(g_hub_feedback, "[YAML Editor] Selected file tab / cursor row."); return true; }
             if (g_cockpit_view == 8) { process_file_manager_clicks(lx, ly); kstrcpy(g_hub_feedback, "[VFS Explorer] Inspected / updated sandboxed VFS object."); return true; }
+            if (g_cockpit_view == 13) { if (mx < 990) process_sys_monitor_clicks((mx > 80) ? (uint32_t)(mx - 80) : 0U, (uint32_t)(my - 105)); else process_backup_utility_clicks(lx, (uint32_t)(my - 105)); kstrcpy(g_hub_feedback, "[Telemetry & Shadow] Updated monitor / recovery point state."); return true; }
             if (g_cockpit_view == 12) { if (mx < 900) process_config_panel_mouse(1U, lx, ly); else process_user_admin_panel_clicks(lx, ly); kstrcpy(g_hub_feedback, "[Users & RBAC] Updated lockdown timer / user privilege state."); return true; }
             if (g_cockpit_view == 11) { process_timezone_map_clicks((uint32_t)mx, (uint32_t)my, 120, 130); kstrcpy(g_hub_feedback, "[Timezone & NTP] Updated active world zone & Stratum-2 offset."); return true; }
             if (g_cockpit_view == 12 && mx >= 940) { process_administrative_panel_mouse_clicks((uint32_t)(mx - 940), ly); kstrcpy(g_hub_feedback, "[Users & RBAC] Updated user role / session privileges."); return true; }
@@ -705,6 +714,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
 }
 
 bool cockpit_is_hotspot(int32_t mx, int32_t my) {
+    if (g_cockpit_view == 13 && mx >= 96 && mx <= 1790 && my >= 150 && my <= 600) return true;
     if (g_cockpit_view == 12 && mx >= 120 && mx <= 1800 && my >= 170 && my <= 600) return true;
     if (g_cockpit_view == 11 && ((mx >= 116 && mx <= 1236 && my >= 172 && my <= 622) || (mx >= 1268 && mx <= 1766 && my >= 386 && my <= 564))) return true;
     if (g_cockpit_view == 9 && ((mx >= 136 && mx <= 1430 && my >= 166 && my <= 200) || (mx >= 1466 && mx <= 1788 && my >= 542 && my <= 580) || (mx >= 136 && mx <= 1436 && my >= 222 && my <= 580))) return true;

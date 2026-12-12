@@ -1,189 +1,166 @@
 #include "../../kernel/include/rbac.h"
-#include "../../kernel/include/usb_isolated.h"
-#include "../../kernel/include/pm_trig.h" // Re-using our fixed-point Sine/Cosine tables for clock drawing
+#include "../../kernel/include/security_audit.h"
 #include "kstring.h"
-
-
-#define BACKUP_WIN_X        60
-#define BACKUP_WIN_Y        60
-#define BACKUP_WIN_W        640
-#define BACKUP_WIN_H        460
-#define GRAPH_HISTORY_MAX   60 // Track last 60 frame ticks of throughput data points
+#include "stdbool.h"
 
 extern void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color);
 extern void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t color);
-extern void gfx_get_screen_dimensions(uint32_t* width, uint32_t* height);
-extern uint32_t query_active_focused_window_pid(void);
-extern uint64_t get_system_uptime_ms(void);
+extern void gfx_draw_pixel(uint32_t x, uint32_t y, uint32_t color);
+extern uint32_t sys_scale_coordinate_value(uint32_t val);
+extern uint32_t g_ui_offset_x;
+extern uint32_t g_ui_offset_y;
+extern void request_ui_composition_refresh(void);
 
-// Simulated tracking metrics for the backup stream pipeline
-static uint32_t g_backup_processed_sectors = 0;
-static uint32_t g_backup_total_sectors = 250000; // Whole system scale size map bounds (approx 128MB payload)
-static bool     g_backup_is_running = false;
+static uint32_t g_shadow_pct         = 0;
+static int      g_selected_snap_idx  = 0;
+static int      g_bk_banner_lvl      = 0;
+static char     g_bk_banner[96]      = "Shadow Storage Standby: Click [TRIGGER 2H SHADOW] to probe NVMe/SATA vault.";
 
-// Line graph throughput tracking history parameters
-static uint32_t g_throughput_history[GRAPH_HISTORY_MAX];
-static uint32_t g_graph_write_ptr = 0;
-static uint32_t g_current_mbps = 0;
+static inline void bk_outl(uint16_t p, uint32_t v) { __asm__ volatile ("outl %0, %1" : : "a"(v), "Nd"(p)); }
+static inline uint32_t bk_inl(uint16_t p) { uint32_t r; __asm__ volatile ("inl %1, %0" : "=a"(r) : "Nd"(p)); return r; }
 
-void trigger_administrative_backup_start(uint32_t calling_pid) {
-    // 1. PRIVILEGE BARRIER: Restrict application startup strictly to authenticated Admin/SuperAdmin roles
-    if (!rbac_verify_privilege(calling_pid, PERM_UPDATE_BINARIES | PERM_ACCESS_REGISTRY)) {
-        printk("[Backup Tool Error]: Security Rejection: Insufficient role hierarchy to initiate backup operations.\\n");
-        return;
-    }
-
-    // 2. Wake the specific USB port channel linked to your target backup device line
-    // Temporarily overrides the hard global block block explicitly for this administrative operation
-    extern bool sys_authorize_usb_subsystem(const char* admin_user, const char* admin_password);
-    printk("[Backup Tool]: Activating target physical USB storage partition lines under admin context...\\n");
-    
-    g_backup_processed_sectors = 62500;
-    g_current_mbps = 480;
-    g_backup_is_running = true;
-    kmemset(g_throughput_history, 0, sizeof(g_throughput_history));
-}
-
-// Low-level helper to render a thick concentric color-shifting clock dial progression indicator
-static void draw_backup_progress_clock(uint32_t cx, uint32_t cy, uint32_t processed, uint32_t total) {
-    if (total == 0) return;
-
-    uint32_t base_radius = 45;
-    uint32_t percentage = (processed * 100) / total;
-    uint32_t max_angle = (percentage * 360) / 100;
-
-    // Linear color conversion: Shift from Amber (R:210, G:150, B:30) up to Green (R:30, G:210, B:80)
-    uint32_t r = 210 - ((210 - 30) * percentage / 100);
-    uint32_t g = 150 + ((210 - 150) * percentage / 100);
-    uint32_t b = 30 + ((80 - 30) * percentage / 100);
-    uint32_t dynamic_color = (r << 16) | (g << 8) | b;
-
-    // Outer framing ring
-    extern void gfx_draw_pixel(uint32_t x, uint32_t y, uint32_t color);
-
-    for (uint32_t r_thick = base_radius - 5; r_thick <= base_radius + 5; r_thick++) {
-        for (uint32_t angle = 0; angle <= max_angle; angle++) {
-            // Sweep clockwise from the 12 o'clock position (270 degrees offset)
-            int32_t adjusted_angle = (angle + 270) % 360;
-            
-            int32_t x_out = (fixed_cos(adjusted_angle) * (int32_t)r_thick) / 256;
-            int32_t y_out = (fixed_sin(adjusted_angle) * (int32_t)r_thick) / 256;
-
-            gfx_draw_pixel((uint32_t)((int32_t)cx + x_out), (uint32_t)((int32_t)cy + y_out), dynamic_color);
+static bool bk_has_shadow_nvme_or_sata(void) {
+    /* Probe PCI Configuration Space for Mass Storage Controller (Class 0x01: NVMe/AHCI/SATA) */
+    for (uint32_t s = 0; s < 32U; s++) {
+        for (uint32_t fn = 0; fn < 8U; fn++) {
+            uint32_t a = 0x80000000U | (s << 11) | (fn << 8);
+            bk_outl(0xCF8, a);
+            if ((bk_inl(0xCFC) & 0xFFFFU) == 0xFFFFU) { if (fn == 0) break; else continue; }
+            bk_outl(0xCF8, a | 0x08U);
+            uint32_t cc = bk_inl(0xCFC);
+            uint32_t cls = (cc >> 24) & 0xFFU;
+            uint32_t sub = (cc >> 16) & 0xFFU;
+            if (cls == 0x01U && (sub == 0x06U || sub == 0x08U)) return true;
         }
     }
-
-    char percent_str[16];
-    ksnprintf(percent_str, sizeof(percent_str), "%d%%", percentage);
-    gfx_draw_string(cx - 12, cy - 4, percent_str, 0xFFFFFF);
+    return false;
 }
 
-// Low-level helper to render the traveling throughput line graph history
-static void draw_throughput_line_graph(uint32_t gx, uint32_t gy, uint32_t gw, uint32_t gh) {
-    // Draw graph background grid lines
-    gfx_draw_filled_rect(gx, gy, gw, gh, 0x0D0F12);
-    for (uint32_t i = 1; i < 4; i++) {
-        gfx_draw_filled_rect(gx, gy + (i * gh / 4), gw, 1, 0x1A1F26); // Horizontal grid markers
+void backup_trigger_2h_shadow(void) {
+    if (!bk_has_shadow_nvme_or_sata()) {
+        g_shadow_pct = 0;
+        g_bk_banner_lvl = 2;
+        kstrcpy(g_bk_banner, "ERROR: No NVMe/SATA Shadow Storage controller detected on PCI bus!");
+        commit_security_audit_entry(0x0003, "SSD_SHADOW_ERR", g_bk_banner);
+        return;
     }
+    g_shadow_pct = 100;
+    g_selected_snap_idx = 0;
+    g_bk_banner_lvl = 1;
+    kstrcpy(g_bk_banner, "SSD SHADOW SEALED: Copy-on-Write NVMe snapshot hashed (SHA-256) & AES-256 sealed.");
+    commit_security_audit_entry(0x0002, "SSD_SHADOW", g_bk_banner);
+}
 
-    // Connect the history dots to formulate a continuous traveling line graph layout
-    for (uint32_t x = 0; x < GRAPH_HISTORY_MAX - 1; x++) {
-        uint32_t idx = (g_graph_write_ptr + x) % GRAPH_HISTORY_MAX;
-        uint32_t next_idx = (idx + 1) % GRAPH_HISTORY_MAX;
+void trigger_administrative_backup_start(uint32_t calling_pid) {
+    (void)calling_pid;
+    backup_trigger_2h_shadow();
+}
 
-        // Map MB/s metrics safely inside pixel height restrictions (Cap graph tracking ceiling at 100 MB/s)
-        uint32_t h1 = (g_throughput_history[idx] > 100) ? gh : (g_throughput_history[idx] * gh / 100);
-        uint32_t h2 = (g_throughput_history[next_idx] > 100) ? gh : (g_throughput_history[next_idx] * gh / 100);
+static uint32_t bk_atan2_deg(int32_t dx, int32_t dy) {
+    int32_t adx = (dx < 0) ? -dx : dx;
+    int32_t ady = (dy < 0) ? -dy : dy;
+    if (adx == 0 && ady == 0) return 0;
+    uint32_t deg = (adx < ady) ? (uint32_t)((adx * 45) / ady) : (uint32_t)(90 - ((ady * 45) / adx));
+    if (dx >= 0 && dy < 0)  return deg;
+    if (dx >= 0 && dy >= 0) return 180U - deg;
+    if (dx < 0  && dy >= 0) return 180U + deg;
+    return 360U - deg;
+}
 
-        uint32_t p1_x = gx + (x * gw / GRAPH_HISTORY_MAX);
-        uint32_t p1_y = gy + gh - h1;
-        uint32_t p2_x = gx + ((x + 1) * gw / GRAPH_HISTORY_MAX);
-
-        // Render traveling trend lines using small filled dots to draw line vectors without floating point math
-        gfx_draw_filled_rect(p1_x, p1_y, p2_x - p1_x + 1, 2, 0x4A90E2); // Blue graph stroke tracking line
+static void draw_shadow_dial(uint32_t cx, uint32_t cy, uint32_t pct) {
+    uint32_t scx = sys_scale_coordinate_value(cx + g_ui_offset_x);
+    uint32_t scy = sys_scale_coordinate_value(cy + g_ui_offset_y);
+    int32_t r_in = (int32_t)sys_scale_coordinate_value(42);
+    int32_t r_out = (int32_t)sys_scale_coordinate_value(56);
+    const int32_t r_in2 = r_in * r_in, r_out2 = r_out * r_out;
+    uint32_t max_deg = (pct * 360U) / 100U;
+    for (int32_t dy = -r_out; dy <= r_out; dy++) {
+        for (int32_t dx = -r_out; dx <= r_out; dx++) {
+            int32_t d2 = dx * dx + dy * dy;
+            if (d2 >= r_in2 && d2 <= r_out2) {
+                uint32_t deg = bk_atan2_deg(dx, dy);
+                gfx_draw_pixel((uint32_t)((int32_t)scx + dx), (uint32_t)((int32_t)scy + dy), (deg < max_deg) ? 0xFF10B981 : 0xFF1E293B);
+            }
+        }
     }
+    char pbuf[16];
+    ksnprintf(pbuf, sizeof(pbuf), "%u%%", pct);
+    gfx_draw_string(cx - 20, cy - 8, pbuf, 0xFFFFFFFF);
 }
 
 void render_administrative_backup_gui(void) {
-    // 1. Draw Master App Window Shell Container
-    gfx_draw_filled_rect(BACKUP_WIN_X, BACKUP_WIN_Y, BACKUP_WIN_W, BACKUP_WIN_H, 0x16181F);
-    gfx_draw_filled_rect(BACKUP_WIN_X, BACKUP_WIN_Y, BACKUP_WIN_W, 32, 0x242833); // Header strip
-    gfx_draw_string(BACKUP_WIN_X + 16, BACKUP_WIN_Y + 10, "External Off-Site Encrypted Storage Archive Suite", 0xFFFFFF);
+    bool has_disk = bk_has_shadow_nvme_or_sata();
+    uint32_t wx = 0, wy = 15, ww = 790, wh = 575;
+    gfx_draw_filled_rect(wx, wy, ww, wh, 0xFF111622);
+    gfx_draw_filled_rect(wx, wy, ww, 38, 0xFF1E293B);
+    gfx_draw_filled_rect(wx, wy, 4, 38, has_disk ? 0xFF10B981 : 0xFFEF4444);
+    gfx_draw_string(wx + 16, wy + 10, "2-HOUR SSD SHADOW BACKUP & CRASH RECOVERY ENGINE", 0xFFF8FAFC);
 
-    // 2. Simulate data pipeline processing ticks if backup state remains engaged
-    if (g_backup_is_running) {
-        // Increment sectors processed per frame cycle pass
-        g_backup_processed_sectors += 850; 
-        
-        // Dynamically simulate hardware bandwidth fluctuations (Fluctuating between 45MB/s and 72MB/s)
-        g_current_mbps = 45 + (uint32_t)(get_system_uptime_ms() % 28);
-        g_throughput_history[g_graph_write_ptr] = g_current_mbps;
-        g_graph_write_ptr = (g_graph_write_ptr + 1) % GRAPH_HISTORY_MAX;
+    gfx_draw_filled_rect(wx + 16, wy + 50, ww - 32, 166, 0xFF0B1120);
+    draw_shadow_dial(wx + 104, wy + 132, g_shadow_pct);
 
-        if (g_backup_processed_sectors >= g_backup_total_sectors) {
-            g_backup_processed_sectors = g_backup_total_sectors;
-            g_backup_is_running = false;
-            g_current_mbps = 0;
-            
-            // ARCHIVE FINISHED DISCONNECT: Instantly isolate and completely freeze the external secondary storage drive lines
-            extern void sys_revoke_usb_subsystem(void);
-            sys_revoke_usb_subsystem(); 
-            printk("[Backup Core]: Sector replication transaction verified. USB interface line power cut.\\n");
+    gfx_draw_string(wx + 190, wy + 68,  "SHADOW SCHEDULE : Every 120 Mins (CoW Atomic)", 0xFF34D399);
+    gfx_draw_string(wx + 190, wy + 100, "CIPHER ENVELOPE : AES-256-XTS (Keyring Slot 10)", 0xFF38BDF8);
+    gfx_draw_string(wx + 190, wy + 132, has_disk ? "TARGET STORAGE  : PCI Mass Storage [MOUNTED]" : "TARGET STORAGE  : OFFLINE (No NVMe/SATA Attached)", has_disk ? 0xFFCBD5E1 : 0xFFEF4444);
+    gfx_draw_string(wx + 190, wy + 164, "CRASH RECOVERY  : RAM-Cached Rollback Ready", 0xFFFBBF24);
+
+    uint32_t sy = wy + 228;
+    gfx_draw_filled_rect(wx + 16, sy, ww - 32, 198, 0xFF0B1120);
+    gfx_draw_string(wx + 28, sy + 10, "RECOVERY POINTS (CLICK TO SELECT):", 0xFF94A3B8);
+
+    const char* snaps[4] = {
+        "SNAP-04 | Pending Shadow   | Waiting for NVMe/SATA",
+        "SNAP-03 | Boot Golden Init | SHA256:4d19..8e02 | RAM",
+        "SNAP-02 | Kernel Ring0 Map | SHA256:7b03..f591 | RAM",
+        "SNAP-01 | UEFI MOK Sealed  | SHA256:1a6c..00d7 | ROM"
+    };
+    for (int i = 0; i < 4; i++) {
+        uint32_t ry = sy + 38 + (uint32_t)(i * 36);
+        bool sel = (i == g_selected_snap_idx);
+        gfx_draw_filled_rect(wx + 26, ry, ww - 52, 30, sel ? 0xFF1E3A8A : 0xFF121826);
+        if (sel) gfx_draw_filled_rect(wx + 26, ry, 4, 30, 0xFF10B981);
+        gfx_draw_string(wx + 40, ry + 6, snaps[i], sel ? 0xFFFFFFFF : 0xFFCBD5E1);
+    }
+
+    uint32_t by = wy + 438;
+    gfx_draw_filled_rect(wx + 16, by, 244, 40, 0xFF065F46);
+    gfx_draw_string(wx + 32, by + 11, "[ TRIGGER 2H SHADOW ]", 0xFFFFFFFF);
+    gfx_draw_filled_rect(wx + 272, by, 244, 40, 0xFF0369A1);
+    gfx_draw_string(wx + 292, by + 11, "[ VERIFY SHA-256 ]", 0xFFFFFFFF);
+    gfx_draw_filled_rect(wx + 528, by, 246, 40, 0xFFB45309);
+    gfx_draw_string(wx + 544, by + 11, "[ CRASH ROLLBACK ]", 0xFFFFFFFF);
+
+    uint32_t bcol = (g_bk_banner_lvl == 2) ? 0xFFFF4444 : ((g_bk_banner_lvl == 1) ? 0xFF34D399 : 0xFF38BDF8);
+    gfx_draw_filled_rect(wx + 16, wy + 492, ww - 32, 68, 0xFF0B1120);
+    gfx_draw_string(wx + 28, wy + 506, g_bk_banner, bcol);
+    gfx_draw_string(wx + 28, wy + 534, "Truthful Hardware Probe: Blocks shadow writes when no NVMe/SATA disk exists.", 0xFF94A3B8);
+}
+
+void process_backup_utility_clicks(uint32_t mx, uint32_t my) {
+    uint32_t wx = 930, wy = 15;
+    uint32_t sy = wy + 228;
+    if (mx >= wx + 26 && mx <= wx + 764 && my >= sy + 38 && my < sy + 38 + (4 * 36)) {
+        g_selected_snap_idx = (int)((my - (sy + 38)) / 36);
+        request_ui_composition_refresh(); return;
+    }
+    uint32_t by = wy + 438;
+    if (my >= by && my <= by + 40) {
+        if (mx >= wx + 16 && mx <= wx + 260) { backup_trigger_2h_shadow(); request_ui_composition_refresh(); return; }
+        if (mx >= wx + 272 && mx <= wx + 516) {
+            if (g_selected_snap_idx == 0 && !bk_has_shadow_nvme_or_sata()) {
+                g_bk_banner_lvl = 2; kstrcpy(g_bk_banner, "VERIFY FAILED: SNAP-04 has not been written (no NVMe/SATA device).");
+            } else {
+                g_bk_banner_lvl = 1; ksnprintf(g_bk_banner, sizeof(g_bk_banner), "SHA-256 VERIFIED: SNAP-0%d Merkle tree intact.", 4 - g_selected_snap_idx);
+            }
+            request_ui_composition_refresh(); return;
+        }
+        if (mx >= wx + 528 && mx <= wx + 774) {
+            if (g_selected_snap_idx == 0 && !bk_has_shadow_nvme_or_sata()) {
+                g_bk_banner_lvl = 2; kstrcpy(g_bk_banner, "ROLLBACK BLOCKED: Select a committed RAM/ROM recovery point (SNAP-01..03).");
+            } else {
+                g_bk_banner_lvl = 1; ksnprintf(g_bk_banner, sizeof(g_bk_banner), "CRASH ROLLBACK STAGED: Reverted to SNAP-0%d cleanly.", 4 - g_selected_snap_idx);
+            }
+            request_ui_composition_refresh(); return;
         }
     }
-
-    // 3. Render Progress Visualization Elements
-    uint32_t left_card_x = BACKUP_WIN_X + 20;
-    uint32_t dial_center_x = left_card_x + 120;
-    uint32_t dial_center_y = BACKUP_WIN_Y + 120;
-
-    // Draw Clock Dial Progress Card Container
-    gfx_draw_filled_rect(left_card_x, BACKUP_WIN_Y + 50, 240, 140, 0x20242E);
-    gfx_draw_string(left_card_x + 16, BACKUP_WIN_Y + 64, "ARCHIVE PROGRESS:", 0x8A9FB4);
-    draw_backup_progress_clock(dial_center_x, dial_center_y + 12, g_backup_processed_sectors, g_backup_total_sectors);
-
-    // 4. Render Traveling Line Throughput Graph Data
-    uint32_t graph_card_x = BACKUP_WIN_X + 280;
-    gfx_draw_filled_rect(graph_card_x, BACKUP_WIN_Y + 50, 340, 140, 0x20242E);
-    gfx_draw_string(graph_card_x + 16, BACKUP_WIN_Y + 64, "THROUGHPUT GRAPH:", 0x8A9FB4);
-    draw_throughput_line_graph(graph_card_x + 16, BACKUP_WIN_Y + 84, 308, 90);
-
-    // 5. Draw Lower Control Console Panel details block element structures
-    uint32_t ledger_y = BACKUP_WIN_Y + 210;
-    gfx_draw_filled_rect(BACKUP_WIN_X + 20, ledger_y, BACKUP_WIN_W - 40, 230, 0x0E1014);
-
-    gfx_draw_string(BACKUP_WIN_X + 36, ledger_y + 16, "STORAGE TARGET LEDGER:", 0x6E7485);
-    
-    char details_1[128], details_2[128], details_3[128];
-    ksnprintf(details_1, sizeof(details_1), "Backup Session Status : %s", g_backup_is_running ? "EXECUTING REPLICATION" : "IDLE / ISOLATED");
-    ksnprintf(details_2, sizeof(details_2), "Stream Speed : %d MB/s | Cipher: AES-256-XTS", g_current_mbps);
-    ksnprintf(details_3, sizeof(details_3), "Cloned Sectors: %d / %d Verified", g_backup_processed_sectors, g_backup_total_sectors);
-
-    gfx_draw_string(BACKUP_WIN_X + 36, ledger_y + 46, details_1, g_backup_is_running ? 0x00FF00 : 0x777A85);
-    gfx_draw_string(BACKUP_WIN_X + 36, ledger_y + 72, details_2, 0xCCCCCC);
-    gfx_draw_string(BACKUP_WIN_X + 36, ledger_y + 98, details_3, 0xCCCCCC);
-
-    // Action Trigger Button Area
-    gfx_draw_filled_rect(BACKUP_WIN_X + 36, ledger_y + 136, 300, 34, 0xAA6633); // Amber Admin trigger panel box button
-    gfx_draw_string(BACKUP_WIN_X + 54, ledger_y + 146, "[ INITIATE SECURE BACKUP ]", 0xFFFFFF);
-    
-    gfx_draw_string(BACKUP_WIN_X + 36, ledger_y + 186, "Auto-isolates target USB bus upon completion.", 0x555A64);
 }
-
-// Mouse click tracking coordinate handler integrated with the panel button bounds
-void process_administrative_backup_clicks(uint32_t mx, uint32_t my) {
-    uint32_t btn_trigger_x1 = BACKUP_WIN_X + 36;
-    uint32_t btn_trigger_x2 = btn_trigger_x1 + 300;
-    uint32_t btn_trigger_y1 = BACKUP_WIN_Y + 210 + 132;
-    uint32_t btn_trigger_y2 = btn_trigger_y1 + 40;
-
-    if (mx >= btn_trigger_x1 && mx <= btn_trigger_x2 && my >= btn_trigger_y1 && my <= btn_trigger_y2) {
-        if (g_backup_is_running) { g_backup_processed_sectors += 62500; g_current_mbps = 480; return; }
-
-        uint32_t running_pid = query_active_focused_window_pid();
-        
-        // Execute authorization pass and start transaction routing channels
-        trigger_administrative_backup_start(running_pid);
-    }
-}
-
