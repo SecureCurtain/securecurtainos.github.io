@@ -1,2 +1,8 @@
 ﻿
 - [ ] [LOOK AGAIN LATER] Module #7 (Dolphin VFS Explorer): Expand the 99 KDE Service Menu items with deeper live binary/CLI hooks once userland packages are mounted.
+
+- [ ] Dedicated Module: ACPI Power, Sleep (S3/S4) & Screensaver Settings Studio (separated from Users & RBAC Policy Station).
+
+- [ ] Dedicated Module: Power Settings (ACPI S3/S4/Shutdown), Login Screen Picture Setup & Screensaver Configuration
+- [ ] Dedicated Module: Input & Pointer Studio (Cursor Size, Travel Speed/Acceleration, Mouse Click Mapping & Scroll Speed)
+- [ ] Dedicated Module: Unified Audit & System Log Viewer with Optional TLS 1.3 SIEM Forwarder (Syslog / CEF / JSON)

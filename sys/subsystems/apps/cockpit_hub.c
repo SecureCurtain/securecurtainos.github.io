@@ -508,6 +508,10 @@ extern void sys_editor_atomic_save_and_sign(void);
 extern uint32_t sys_editor_run_full_lint(void);
 extern void tz_sync_ntp_stratum1(void);
 extern void tz_apply_zone_to_rtc(int32_t z_idx);
+extern void process_config_panel_mouse(uint32_t message_type, uint32_t mx, uint32_t my);
+extern void handle_config_panel_adjustments(uint32_t id, uint32_t val);
+extern void process_user_admin_panel_clicks(uint32_t mx, uint32_t my);
+extern void rbac_panel_enforce_admin(void);
 void render_cockpit_control_panel(void) {
     ui_bridge_begin_frame();
     gfx_draw_glass_card(60, 58, 1800, 905, 0xFF38BDF8);
@@ -634,6 +638,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             if (g_cockpit_view == 5) { if (mx < 400) { sys_execute_asynchronous_port_scan(); kstrcpy(g_hub_feedback, "[Port Audit] Audited local loopback & lwIP sockets (No external WAN NIC)."); } else { fw_hips_reload_signatures(); kstrcpy(g_hub_feedback, "[HIPS Sync] Offline (No NIC Link) - retaining boot-cached rules."); } }
             if (g_cockpit_view == 6) { if (mx < 400) { dp_shell_run_command("help linux"); dp_shell_run_command("help win32"); } else { dp_shell_run_command("clear"); } }
             if (g_cockpit_view == 7) { if (mx < 400) { octopi_sync_mirrors(); kstrcpy(g_hub_feedback, "[Octopi Sync] Checked NIC link - offline (No NIC attached)."); } else { octopi_verify_origin_locks(); kstrcpy(g_hub_feedback, "[Origin-Lock] Verified per-app database isolation."); } }
+            if (g_cockpit_view == 12) { if (mx < 400) { rbac_panel_enforce_admin(); kstrcpy(g_hub_feedback, "[RBAC Guard] Enforced SuperAdmin privilege barrier."); } else { handle_config_panel_adjustments(0, 15); kstrcpy(g_hub_feedback, "[Lockdown Timer] Armed 15-minute inactivity lock timer."); } }
             if (g_cockpit_view == 11) { if (mx < 400) { tz_sync_ntp_stratum1(); kstrcpy(g_hub_feedback, "[NTP Clock] Queried Stratum-1 NTP server pool."); } else { tz_apply_zone_to_rtc(5); kstrcpy(g_hub_feedback, "[RTC Shield] Applied Mountain Standard Time (Riverside, UT)."); } }
             if (g_cockpit_view == 9) { if (mx < 400) { sys_editor_atomic_save_and_sign(); kstrcpy(g_hub_feedback, "[YAML Editor] Executed Atomic Save & Ed25519 Signature Seal."); } else { (void)sys_editor_run_full_lint(); kstrcpy(g_hub_feedback, "[YAML Lint] Completed inline schema compliance scan."); } }
             if (g_cockpit_view == 8) { if (mx < 400) { fm_gui_select_security_dir(); kstrcpy(g_hub_feedback, "[VFS Explorer] Switched to /sys/security (Read-Only Base Guard)."); } else { fm_gui_shred_temp_overlay(); kstrcpy(g_hub_feedback, "[VFS Shredder] Zero-wiped /vfs/tmp volatile overlay."); } }
@@ -660,6 +665,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             if (g_cockpit_view == 5) { if (mx < 400) { sys_execute_asynchronous_port_scan(); kstrcpy(g_hub_feedback, "[Port Audit] Audited local loopback & lwIP sockets (No external WAN NIC)."); } else { fw_hips_reload_signatures(); kstrcpy(g_hub_feedback, "[HIPS Sync] Offline (No NIC Link) - retaining boot-cached rules."); } }
             if (g_cockpit_view == 6) { if (mx < 400) { dp_shell_run_command("help linux"); dp_shell_run_command("help win32"); } else { dp_shell_run_command("clear"); } }
             if (g_cockpit_view == 7) { if (mx < 400) { octopi_sync_mirrors(); kstrcpy(g_hub_feedback, "[Octopi Sync] Checked NIC link - offline (No NIC attached)."); } else { octopi_verify_origin_locks(); kstrcpy(g_hub_feedback, "[Origin-Lock] Verified per-app database isolation."); } }
+            if (g_cockpit_view == 12) { if (mx < 400) { rbac_panel_enforce_admin(); kstrcpy(g_hub_feedback, "[RBAC Guard] Enforced SuperAdmin privilege barrier."); } else { handle_config_panel_adjustments(0, 15); kstrcpy(g_hub_feedback, "[Lockdown Timer] Armed 15-minute inactivity lock timer."); } }
             if (g_cockpit_view == 11) { if (mx < 400) { tz_sync_ntp_stratum1(); kstrcpy(g_hub_feedback, "[NTP Clock] Queried Stratum-1 NTP server pool."); } else { tz_apply_zone_to_rtc(5); kstrcpy(g_hub_feedback, "[RTC Shield] Applied Mountain Standard Time (Riverside, UT)."); } }
             if (g_cockpit_view == 9) { if (mx < 400) { sys_editor_atomic_save_and_sign(); kstrcpy(g_hub_feedback, "[YAML Editor] Executed Atomic Save & Ed25519 Signature Seal."); } else { (void)sys_editor_run_full_lint(); kstrcpy(g_hub_feedback, "[YAML Lint] Completed inline schema compliance scan."); } }
             if (g_cockpit_view == 8) { if (mx < 400) { fm_gui_select_security_dir(); kstrcpy(g_hub_feedback, "[VFS Explorer] Switched to /sys/security (Read-Only Base Guard)."); } else { fm_gui_shred_temp_overlay(); kstrcpy(g_hub_feedback, "[VFS Shredder] Zero-wiped /vfs/tmp volatile overlay."); } }
@@ -680,6 +686,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             if (g_cockpit_view == 7) { if (mx < 1015) process_octopi_clicks((mx > 90) ? (uint32_t)(mx - 90) : 0U, (uint32_t)(my - 115)); else process_driver_installer_terminal_clicks((uint32_t)(mx - 1020), (uint32_t)(my - 115)); kstrcpy(g_hub_feedback, "[Octopi & Driver Wrapper] Enforced per-app Origin-Lock / Ring 3 wrap."); return true; }
             if (g_cockpit_view == 9) { process_text_editor_clicks(lx, ly); kstrcpy(g_hub_feedback, "[YAML Editor] Selected file tab / cursor row."); return true; }
             if (g_cockpit_view == 8) { process_file_manager_clicks(lx, ly); kstrcpy(g_hub_feedback, "[VFS Explorer] Inspected / updated sandboxed VFS object."); return true; }
+            if (g_cockpit_view == 12) { if (mx < 900) process_config_panel_mouse(1U, lx, ly); else process_user_admin_panel_clicks(lx, ly); kstrcpy(g_hub_feedback, "[Users & RBAC] Updated lockdown timer / user privilege state."); return true; }
             if (g_cockpit_view == 11) { process_timezone_map_clicks((uint32_t)mx, (uint32_t)my, 120, 130); kstrcpy(g_hub_feedback, "[Timezone & NTP] Updated active world zone & Stratum-2 offset."); return true; }
             if (g_cockpit_view == 12 && mx >= 940) { process_administrative_panel_mouse_clicks((uint32_t)(mx - 940), ly); kstrcpy(g_hub_feedback, "[Users & RBAC] Updated user role / session privileges."); return true; }
             if (g_cockpit_view == 13) {
@@ -698,6 +705,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
 }
 
 bool cockpit_is_hotspot(int32_t mx, int32_t my) {
+    if (g_cockpit_view == 12 && mx >= 120 && mx <= 1800 && my >= 170 && my <= 600) return true;
     if (g_cockpit_view == 11 && ((mx >= 116 && mx <= 1236 && my >= 172 && my <= 622) || (mx >= 1268 && mx <= 1766 && my >= 386 && my <= 564))) return true;
     if (g_cockpit_view == 9 && ((mx >= 136 && mx <= 1430 && my >= 166 && my <= 200) || (mx >= 1466 && mx <= 1788 && my >= 542 && my <= 580) || (mx >= 136 && mx <= 1436 && my >= 222 && my <= 580))) return true;
     if (g_cockpit_view == 8 && mx >= 130 && mx <= 1730 && my >= 214 && my <= 482) return true;
@@ -771,6 +779,8 @@ bool cockpit_handle_subpanel_key(uint8_t sc, char ch) {
     if (g_cockpit_view == 7) { octopi_handle_key(sc, ch); ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Octopi Repo Manager] Updated new repository name."); return true; }
     if (g_cockpit_view == 6) { dp_shell_handle_key(sc, ch); ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Dual-Persona Shell] Keystroke buffered (sc=0x%02X).", sc); return true; }
     if (g_cockpit_view == 4) { process_key_registration_keyboard_input(sc, ch); ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Key Vault] Keystroke buffered (sc=0x%02X).", sc); return true; }
+    extern void user_admin_handle_key(uint8_t sc, char ch);
+    if (g_cockpit_view == 12) { user_admin_handle_key(sc, ch); return true; }
     if (g_cockpit_view == 9) { process_text_editor_keyboard_input(sc, ch); ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[YAML & Policy Editor] Edited buffer & ran inline YAML scan."); return true; }
     if (g_cockpit_view == 10) { process_chat_keyboard_input(ch ? (uint32_t)ch : (uint32_t)sc); ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Encrypted Tunnel Chat] Message buffer updated."); return true; }
     return false;
