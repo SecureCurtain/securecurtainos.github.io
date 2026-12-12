@@ -413,7 +413,7 @@ static void redraw_full_desktop(void) {
 
 static bool handle_mouse_click(int32_t mx, int32_t my, bool lbtn) {
     bool dirty = false;
-    if (lbtn && !g_prev_lbtn) dirty = handle_cockpit_click(mx, my); if (dirty) { g_cursor_busy_frames = 36; g_cursor_spin_tick = 0; }
+    if (lbtn && !g_prev_lbtn) dirty = handle_cockpit_click(mx, my); if (dirty) { g_cursor_busy_frames = 16; g_cursor_spin_tick = 0; }
     g_prev_lbtn = lbtn;
     return dirty;
 }
@@ -428,7 +428,22 @@ void run_interactive_desktop_event_loop(void) {
     uint8_t mouse_pkt[3]; int mouse_cycle = 0;
     while (1) {
         ps2_poll_hardware_fifo();
-        if (g_ps2_head == g_ps2_tail) { if (g_cursor_busy_frames > 0) { cursor_erase(); g_cursor_busy_frames--; g_cursor_spin_tick++; cursor_draw(); for (volatile int d = 0; d < 4500000; d++) { __asm__ volatile ("pause"); } } else { __asm__ volatile ("pause" ::: "memory"); } continue; }
+        if (g_ps2_head == g_ps2_tail) {
+            if (g_cursor_busy_frames > 0) {
+                static uint64_t last_tsc = 0;
+                uint32_t lo, hi; __asm__ volatile ("rdtsc" : "=a"(lo), "=d"(hi));
+                uint64_t now = ((uint64_t)hi << 32) | lo;
+                if (now - last_tsc >= 180000000ULL) {
+                    last_tsc = now;
+                    cursor_erase();
+                    g_cursor_busy_frames--;
+                    g_cursor_spin_tick++;
+                    cursor_draw();
+                }
+            }
+            __asm__ volatile ("pause" ::: "memory");
+            continue;
+        }
         int32_t acc_dx = 0, acc_dy = 0; bool mouse_updated = false, latest_lbtn = g_prev_lbtn;
         while (g_ps2_head != g_ps2_tail) {
             uint8_t status = g_ps2_status_ring[g_ps2_tail], data = g_ps2_ring[g_ps2_tail];
