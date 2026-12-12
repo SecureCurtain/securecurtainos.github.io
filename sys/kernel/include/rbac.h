@@ -1,10 +1,12 @@
-﻿#pragma once
+#pragma once
 #include "stdint.h"
 #include "stdbool.h"
 
 #define RBAC_MAGIC_TAG       0x52424143 // "RBAC" binary tracking tag
 #define MAX_ROLES_REGISTERED 8
+#ifndef MAX_ACTIVE_SESSIONS
 #define MAX_ACTIVE_SESSIONS  16
+#endif
 
 // Operational Permission Bitmasks
 #define PERM_NONE            0x00000000

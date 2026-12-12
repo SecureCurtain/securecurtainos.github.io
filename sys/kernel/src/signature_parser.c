@@ -1,4 +1,4 @@
-﻿#include "signature_parser.h"
+#include "signature_parser.h"
 #include "security_panic.h"
 #include "security_audit.h"
 #include "kstring.h"
@@ -16,10 +16,10 @@ static bool match_yaml_key(const char* line, const char* key, char* out_value, u
             found++;
         }
         uint32_t idx = 0;
-        while (*found != '\\0' && *found != '\\n' && *found != '\\r' && *found != '"' && *found != '\n' && idx < max_val_len - 1) {
+        while (*found != '\0' && *found != '\n' && *found != '\r' && *found != '"' && *found != '\n' && idx < max_val_len - 1) {
             out_value[idx++] = *found++;
         }
-        out_value[idx] = '\\0';
+        out_value[idx] = '\0';
         return true;
     }
     return false;
@@ -50,8 +50,8 @@ bool sys_ingest_raw_yaml_stream(const char* raw_yaml_buffer, uint32_t buffer_len
 
     for (uint32_t i = 0; i < buffer_len; i++) {
         char c = raw_yaml_buffer[i];
-        if (c == '\\n' || c == '\\0' || line_idx >= MAX_SIGNATURE_RULE_LEN - 1) {
-            current_line[line_idx] = '\\0';
+        if (c == '\n' || c == '\0' || line_idx >= MAX_SIGNATURE_RULE_LEN - 1) {
+            current_line[line_idx] = '\0';
             
             // Parse individual signature properties out of the token line
             char scratch_val[64];
@@ -85,9 +85,9 @@ bool sys_ingest_raw_yaml_stream(const char* raw_yaml_buffer, uint32_t buffer_len
             }
 
             line_idx = 0;
-            if (c == '\\0') break;
+            if (c == '\0') break;
         } else {
-            if (c != '\\r') current_line[line_idx++] = c;
+            if (c != '\r') current_line[line_idx++] = c;
         }
     }
 
@@ -138,3 +138,5 @@ bool sys_evaluate_malware_signature(const uint8_t* binary_buffer, uint32_t len) 
     return true; // Code cleared
 }
 
+
+uint32_t sys_get_ingested_rule_count(void) { return g_signature_db.total_ingested_rules; }

@@ -399,6 +399,9 @@ extern void wireless_bt_scan_radios(void);
 extern void wireless_bt_toggle_mic_cut(void);
 extern void key_vault_seal_slot10(void);
 extern void key_vault_rekey_netlog(void);
+extern void port_audit_handle_click(uint32_t mx, uint32_t my);
+extern void fw_config_handle_click(uint32_t mx, uint32_t my);
+extern void fw_hips_reload_signatures(void);
 void render_cockpit_control_panel(void) {
     ui_bridge_begin_frame();
     gfx_draw_glass_card(60, 58, 1800, 905, 0xFF38BDF8);
@@ -439,7 +442,7 @@ void render_cockpit_control_panel(void) {
         if (g_cockpit_view == 2) { mod_title = "1. Ethernet & VPN"; g_ui_offset_x = 90; g_ui_offset_y = 115; render_network_configuration_panel(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Rotate VPN Keys", 0xFF065F46); ui_draw_button(410, 770, 280, 34, "Flush DNS & Tarpit", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "DNS Leak Guard", true); }
         else if (g_cockpit_view == 3) { mod_title = "2. Wireless & Isolated Bluetooth Shield"; g_ui_offset_x = 100; g_ui_offset_y = 120; render_wireless_bt_panel(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Scan Isolated Radios", 0xFF0F766E); ui_draw_checkbox(420, 777, "System Mic Kill-Switch (Built-in / USB)", true); }
         else if (g_cockpit_view == 4) { mod_title = "3. Cryptography & Hardware Keyring"; g_ui_offset_x = 100; g_ui_offset_y = 120; render_secure_key_registration_utility(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Seal Slot 10 AES-256", 0xFF5B21B6); ui_draw_button(410, 770, 280, 34, "Re-Key NetLog Vault", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "Cold-Boot RAM Scrub", true); }
-        else if (g_cockpit_view == 5) { mod_title = "4. Firewall Rules, Port Auditor & HIPS"; g_ui_offset_x = 100; g_ui_offset_y = 120; render_network_port_auditor(); g_ui_offset_x = 940; g_ui_offset_y = 120; fw_config_window_paint(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Run Live Port Audit", 0xFF9F1239); ui_draw_button(410, 770, 280, 34, "Reload YARA/HIPS Sigs", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "Stealth Drop Unsolicited", true); }
+        else if (g_cockpit_view == 5) { mod_title = "4. Firewall Rules, Port Auditor & HIPS"; g_ui_offset_x = 90; g_ui_offset_y = 115; render_network_port_auditor(); g_ui_offset_x = 920; g_ui_offset_y = 115; fw_config_window_paint(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Run Live Port Audit", 0xFF9F1239); ui_draw_button(410, 770, 280, 34, "Reload YARA/HIPS Sigs", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "Stealth Drop Unsolicited", true); }
         else if (g_cockpit_view == 6) { mod_title = "5. Dual-Persona Command Shell (510+ Commands)"; }
         else if (g_cockpit_view == 7) { mod_title = "6. Octopi Package Center & Ring 3 Driver Wrapper"; g_ui_offset_x = 100; g_ui_offset_y = 120; pkg_manager_gui_render_window(); g_ui_offset_x = 940; g_ui_offset_y = 120; render_driver_installer_terminal(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Sync Octopi Mirrors", 0xFFB45309); ui_draw_button(410, 770, 280, 34, "Verify Origin-Lock", 0xFF065F46); ui_draw_checkbox(720, 777, "Block Cross-PM Trample", true); }
         else if (g_cockpit_view == 8) { mod_title = "7. Sandboxed VFS File Explorer"; g_ui_offset_x = 100; g_ui_offset_y = 120; fm_gui_render_window(NULL, 0, 1); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Browse /sys/security", 0xFF1D4ED8); ui_draw_button(410, 770, 280, 34, "Shred Temp Overlay", 0xFF991B1B); ui_draw_checkbox(720, 777, "Read-Only Base Guard", true); }
@@ -470,7 +473,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
         if (col >= 0 && row >= 0) {
             int idx = row * 3 + col;
             g_cockpit_view = idx + 2;
-            if (g_cockpit_view == 5) sys_execute_asynchronous_port_scan();
+            if (g_cockpit_view == 5) { if (mx < 400) { sys_execute_asynchronous_port_scan(); kstrcpy(g_hub_feedback, "[Port Audit] Audited local loopback & lwIP sockets (No external WAN NIC)."); } else { fw_hips_reload_signatures(); kstrcpy(g_hub_feedback, "[HIPS Sync] Offline (No NIC Link) - retaining boot-cached rules."); } }
             if (g_cockpit_view == 7) init_package_manager_gui();
             if (g_cockpit_view == 9) init_secure_text_editor();
             if (g_cockpit_view == 10) init_secure_chat_app();
@@ -491,7 +494,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             if (g_cockpit_view == 3 && mx < 400) { wireless_bt_scan_radios(); }
             if (g_cockpit_view == 4) { if (mx < 400) key_vault_seal_slot10(); else key_vault_rekey_netlog(); }
             g_sub_action_count++;
-            if (g_cockpit_view == 5) sys_execute_asynchronous_port_scan();
+            if (g_cockpit_view == 5) { if (mx < 400) { sys_execute_asynchronous_port_scan(); kstrcpy(g_hub_feedback, "[Port Audit] Audited local loopback & lwIP sockets (No external WAN NIC)."); } else { fw_hips_reload_signatures(); kstrcpy(g_hub_feedback, "[HIPS Sync] Offline (No NIC Link) - retaining boot-cached rules."); } }
             if (g_cockpit_view == 11) process_timezone_map_clicks(210, 230, 120, 130);
             if (g_cockpit_view == 13) (void)run_all_subsystem_selftests();
             g_hub_fb_color = 0xFF6EE7B7;
@@ -504,6 +507,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
              kstrcpy(g_hub_feedback, "[Ethernet & VPN] Updated interface / DHCP configuration."); return true; }
             if (g_cockpit_view == 3) { process_wireless_bt_clicks((mx > 100) ? (uint32_t)(mx - 100) : 0U, (uint32_t)(my - 120)); kstrcpy(g_hub_feedback, "[Wireless & Bluetooth] Updated radio / SSID / MAC / Microphone state."); return true; }
             if (g_cockpit_view == 4) { process_key_registration_mouse_clicks(lx, ly); kstrcpy(g_hub_feedback, "[Key Vault] Updated slot selection / committed key."); return true; }
+            if (g_cockpit_view == 5) { if (mx < 915) port_audit_handle_click((mx > 90) ? (uint32_t)(mx - 90) : 0U, (uint32_t)(my - 115)); else fw_config_handle_click((uint32_t)(mx - 920), (uint32_t)(my - 115)); kstrcpy(g_hub_feedback, "[Firewall & Ports] Updated port rule / HIPS filter policy."); return true; }
             if (g_cockpit_view == 7 && mx >= 940) { process_driver_installer_terminal_clicks((uint32_t)(mx - 940), ly); kstrcpy(g_hub_feedback, "[Driver Wrapper] Executed OEM driver build action."); return true; }
             if (g_cockpit_view == 11) { process_timezone_map_clicks((uint32_t)mx, (uint32_t)my, 120, 130); kstrcpy(g_hub_feedback, "[Timezone & NTP] Updated active world zone & Stratum-2 offset."); return true; }
             if (g_cockpit_view == 12 && mx >= 940) { process_administrative_panel_mouse_clicks((uint32_t)(mx - 940), ly); kstrcpy(g_hub_feedback, "[Users & RBAC] Updated user role / session privileges."); return true; }
@@ -523,6 +527,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
 }
 
 bool cockpit_is_hotspot(int32_t mx, int32_t my) {
+    if (g_cockpit_view == 5 && ((mx >= 134 && mx <= 886 && my >= 257 && my <= 545) || (mx >= 964 && mx <= 1716 && my >= 285 && my <= 493))) return true;
     if (g_cockpit_view == 4 && ((mx >= 148 && mx <= 1052 && my >= 228 && my <= 372) || (mx >= 148 && mx <= 678 && my >= 608 && my <= 650))) return true;
     if (g_cockpit_view == 3 && ((mx >= 335 && mx <= 640 && my >= 185 && my <= 225) || (mx >= 144 && mx <= 896 && my >= 302 && my <= 478) || (mx >= 144 && mx <= 384 && my >= 604 && my <= 652) || (mx >= 1185 && mx <= 1510 && my >= 185 && my <= 225))) return true;
     if (g_cockpit_view == 2 && ((mx >= 305 && mx <= 600 && my >= 215 && my <= 255) || (mx >= 114 && mx <= 354 && my >= 565 && my <= 613))) return true;

@@ -1,4 +1,4 @@
-﻿#include "sig_sync.h"
+#include "sig_sync.h"
 #include "../../kernel/include/net_gate.h"
 #include "../../kernel/include/signature_parser.h"
 #include "../../kernel/include/security_audit.h"
@@ -138,7 +138,7 @@ bool execute_mbedtls_feed_fetch(uint32_t feed_idx) {
     }
 
     if (read_bytes > 0) {
-        data_chunk_ingestion_frame[read_bytes] = '\\0';
+        data_chunk_ingestion_frame[read_bytes] = '\0';
         
         // Locate the HTTP response header break delimiter ('\\r\\n\\r\\n') to strip out raw metadata headers
         const char* actual_signature_payload_start = strstr(data_chunk_ingestion_frame, "\\r\\n\\r\\n");

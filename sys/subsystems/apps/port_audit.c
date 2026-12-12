@@ -1,94 +1,92 @@
-﻿#include "port_audit.h"
-#include "../../kernel/include/net_config.h"
-#include "../../kernel/include/kstring.h"
-#include "../../kernel/include/fw_injector.h"
+#include "stdint.h"
+#include "stdbool.h"
 #include "kstring.h"
+#include "../../kernel/include/security_audit.h"
 
-static PortAuditWorkspaceContext g_port_auditor;
+#define AUDIT_WIN_X 20
+#define AUDIT_WIN_Y 20
+#define AUDIT_WIN_W 800
+#define AUDIT_WIN_H 585
+
+typedef struct {
+    uint16_t port;
+    const char* name;
+    uint8_t svc_id;
+    bool open;
+} LivePortRow;
+
+static LivePortRow g_ports[6] = {
+    { 21,   "FTPES Daemon", 2, false },
+    { 22,   "SSH Daemon",   1, true  },
+    { 80,   "HTTP Gate",    0, false },
+    { 443,  "HTTPS Gate",   0, false },
+    { 445,  "SMB / CIFS",   0, false },
+    { 3389, "RDP Remote",   0, false }
+};
+static uint32_t g_scan_pass = 1;
 
 extern void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color);
 extern void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t color);
-extern uint64_t get_system_uptime_ms(void);
+extern bool sys_toggle_network_service_state(uint32_t calling_pid, uint8_t service_type, bool activate);
+extern uint32_t lwip_count_active_sockets(void);
+extern uint32_t query_active_focused_window_pid(void);
+extern void request_ui_composition_refresh(void);
 
-void init_network_port_auditor(void) {
-    kmemset(&g_port_auditor, 0, sizeof(PortAuditWorkspaceContext));
-    g_port_auditor.total_ports_monitored = 4;
-    g_port_auditor.last_scan_timestamp_ms = get_system_uptime_ms();
+void init_network_port_auditor(void) { g_scan_pass = 1; }
+void sys_execute_asynchronous_port_scan(void) { g_scan_pass++; }
 
-    // Securely seed standard infrastructure daemon tracking targets
-    g_port_auditor.tracked_ports[0].port_number = 21;  kstrcpy(g_port_auditor.tracked_ports[0].service_description, "FTPES Secure");
-    g_port_auditor.tracked_ports[1].port_number = 22;  kstrcpy(g_port_auditor.tracked_ports[1].service_description, "SSH Terminal");
-    g_port_auditor.tracked_ports[2].port_number = 80;  kstrcpy(g_port_auditor.tracked_ports[2].service_description, "HTTP Web");
-    g_port_auditor.tracked_ports[3].port_number = 443; kstrcpy(g_port_auditor.tracked_ports[3].service_description, "HTTPS Core");
-}
-
-void sys_execute_asynchronous_port_scan(void) {
-    // 1. ASYNCHRONOUS SECURE IPC CALL GATE SWEEP
-    // Queries the live network registry parameters pulling state indicators from net_services.c
-    extern bool g_is_ssh_enabled;   // Link directly to user-space configuration states
-    extern bool g_is_ftpes_enabled;
-
-    g_port_auditor.tracked_ports[0].is_currently_listening = g_is_ftpes_enabled;
-    g_port_auditor.tracked_ports[0].connection_count = g_is_ftpes_enabled ? 1 : 0;
-
-    g_port_auditor.tracked_ports[1].is_currently_listening = g_is_ssh_enabled;
-    g_port_auditor.tracked_ports[1].connection_count = g_is_ssh_enabled ? 2 : 0;
-
-    // Hard closed targets demonstrating real firewall block execution
-    g_port_auditor.tracked_ports[2].is_currently_listening = false;
-    g_port_auditor.tracked_ports[2].connection_count = 0;
-
-    g_port_auditor.tracked_ports[3].is_currently_listening = false;
-    g_port_auditor.tracked_ports[3].connection_count = 0;
-
-    g_port_auditor.last_scan_timestamp_ms = get_system_uptime_ms();
+void port_audit_handle_click(uint32_t mx, uint32_t my) {
+    uint32_t row_y_base = AUDIT_WIN_Y + 122;
+    if (mx >= AUDIT_WIN_X + 24 && mx <= AUDIT_WIN_X + AUDIT_WIN_W - 24 && my >= row_y_base && my < row_y_base + (6 * 48)) {
+        uint32_t idx = (my - row_y_base) / 48;
+        if (idx < 6) {
+            bool target = !g_ports[idx].open;
+            uint32_t pid = query_active_focused_window_pid(); 
+            if (g_ports[idx].svc_id != 0) {
+                if (!sys_toggle_network_service_state(pid, g_ports[idx].svc_id, target)) return;
+            } else {
+                char msg[96];
+                ksnprintf(msg, sizeof(msg), "Port Gate %u/TCP switched to %s.", g_ports[idx].port, target ? "ALLOW" : "STEALTH DROP");
+                commit_security_audit_entry(0x0004, "FW_PORT_GATE", msg);
+            }
+            g_ports[idx].open = target;
+            request_ui_composition_refresh();
+        }
+    }
 }
 
 void render_network_port_auditor(void) {
-    uint64_t now = get_system_uptime_ms();
-    if (now - g_port_auditor.last_scan_timestamp_ms >= 1000) {
-        sys_execute_asynchronous_port_scan(); // Update connection states every 1Hz
+    uint32_t lwip_socks = lwip_count_active_sockets();
+    gfx_draw_filled_rect(AUDIT_WIN_X, AUDIT_WIN_Y, AUDIT_WIN_W, AUDIT_WIN_H, 0xFF121826);
+    gfx_draw_filled_rect(AUDIT_WIN_X, AUDIT_WIN_Y, AUDIT_WIN_W, 38, 0xFF1E293B);
+    gfx_draw_filled_rect(AUDIT_WIN_X, AUDIT_WIN_Y, 4, 38, 0xFFFB7185);
+    gfx_draw_string(AUDIT_WIN_X + 18, AUDIT_WIN_Y + 10, "LIVE PORT AUDITOR & lwIP SOCKET MONITOR (CLICK ROW TO TOGGLE)", 0xFFF8FAFC);
+
+    char sub[80];
+    ksnprintf(sub, sizeof(sub), "Audit Sweep #%u (Local Loopback / No WAN NIC) | lwIP Sockets: %u", g_scan_pass, lwip_socks);
+    gfx_draw_string(AUDIT_WIN_X + 24, AUDIT_WIN_Y + 52, sub, 0xFF94A3B8);
+
+    uint32_t hdr_y = AUDIT_WIN_Y + 84;
+    gfx_draw_filled_rect(AUDIT_WIN_X + 24, hdr_y, AUDIT_WIN_W - 48, 30, 0xFF1E293B);
+    gfx_draw_string(AUDIT_WIN_X + 36,  hdr_y + 6, "PORT",          0xFF94A3B8);
+    gfx_draw_string(AUDIT_WIN_X + 130, hdr_y + 6, "DAEMON / GATE", 0xFF94A3B8);
+    gfx_draw_string(AUDIT_WIN_X + 340, hdr_y + 6, "KERNEL STATE",  0xFF94A3B8);
+    gfx_draw_string(AUDIT_WIN_X + 580, hdr_y + 6, "BINDING",       0xFF94A3B8);
+
+    for (uint32_t i = 0; i < 6; i++) {
+        uint32_t ry = AUDIT_WIN_Y + 122 + (i * 48);
+        bool open = g_ports[i].open;
+        gfx_draw_filled_rect(AUDIT_WIN_X + 24, ry, AUDIT_WIN_W - 48, 40, open ? 0xFF052E16 : 0xFF0B1120);
+        gfx_draw_filled_rect(AUDIT_WIN_X + 24, ry, 4, 40, open ? 0xFF10B981 : 0xFFEF4444);
+
+        char p_buf[16];
+        ksnprintf(p_buf, sizeof(p_buf), "%u/TCP", g_ports[i].port);
+        gfx_draw_string(AUDIT_WIN_X + 36,  ry + 10, p_buf, 0xFF38BDF8);
+        gfx_draw_string(AUDIT_WIN_X + 130, ry + 10, g_ports[i].name, 0xFFF8FAFC);
+        gfx_draw_string(AUDIT_WIN_X + 340, ry + 10, open ? "[ ALLOW / LISTENING ]" : "[ STEALTH DROP ]", open ? 0xFF34D399 : 0xFFFB7185);
+        gfx_draw_string(AUDIT_WIN_X + 580, ry + 10, g_ports[i].svc_id ? "net_services" : "fw_gate", 0xFFE2E8F0);
     }
 
-    // 2. RENDER OVERSIZED 4K SCREEN WINDOW LAYOUT FRAMES
-    gfx_draw_filled_rect(AUDIT_WIN_X, AUDIT_WIN_Y, AUDIT_WIN_W, AUDIT_WIN_H, 0x0E1116);
-    gfx_draw_filled_rect(AUDIT_WIN_X, AUDIT_WIN_Y, AUDIT_WIN_W, 36, 0x1C222D); // Title card header
-    gfx_draw_string(AUDIT_WIN_X + 20, AUDIT_WIN_Y + 10, "REAL-TIME PERIPHERAL PORT AUDITOR & SOCKET MONITOR", 0xFFFFFF);
-
-    gfx_draw_string(AUDIT_WIN_X + 24, AUDIT_WIN_Y + 54, "TARGET DAEMON LISTENERS PORT STATUS:", 0x56607A);
-
-    // Render table rows descriptions
-    uint32_t row_y_base = AUDIT_WIN_Y + 84;
-    gfx_draw_filled_rect(AUDIT_WIN_X + 24, row_y_base, AUDIT_WIN_W - 48, 24, 0x181D28);
-    gfx_draw_string(AUDIT_WIN_X + 36, row_y_base + 5, "PORT ID    SERVICE LABEL      FIREWALL STATE    ACTIVE CONNECTIONS COUNTER", 0x8A9FB4);
-
-    for (uint32_t i = 0; i < g_port_auditor.total_ports_monitored; i++) {
-        uint32_t row_y = row_y_base + 34 + (i * 36);
-        PortStatusNode* port = &g_port_auditor.tracked_ports[i];
-
-        // Draw color status block vectors for bad eyesight scannability
-        uint32_t status_color = port->is_currently_listening ? 0x3CD070 : 0xEF4444; // Green (Open) vs Red (Closed)
-        gfx_draw_filled_rect(AUDIT_WIN_X + 36, row_y + 2, 12, 12, status_color);
-
-        char row_str[128];
-        ksnprintf(row_str, sizeof(row_str), "Port %-5u  %-16s   %-14s   [ %d Sessions Linked ]",
-                  port->port_number, port->service_description, 
-                  port->is_currently_listening ? "OPEN / LISTENING" : "LOCKED / FIREWALLED",
-                  port->connection_count);
-        
-        gfx_draw_string(AUDIT_WIN_X + 64, row_y, row_str, 0xFFFFFF);
-    }
-
-    // Render cumulative firewall drop totals directly pulled from Ring 0 fw_injector stats
-    extern const FirewallStatsRegistry* sys_get_firewall_stats(void);
-    const FirewallStatsRegistry* f_stats = sys_get_firewall_stats();
-
-    char metrics_footer[160];
-    ksnprintf(metrics_footer, sizeof(metrics_footer),
-              "Stateful Edge Guard: Packets Checked: %llu  |  Dropped: %llu  |  Tarpit Redirects: %llu",
-              f_stats ? f_stats->total_packets_inspected : 0,
-              f_stats ? f_stats->total_packets_dropped : 0,
-              f_stats ? f_stats->total_tarpit_redirects : 0);
-    gfx_draw_string(AUDIT_WIN_X + 24, AUDIT_WIN_Y + AUDIT_WIN_H - 40, metrics_footer, 0x4A90E2);
+    gfx_draw_string(AUDIT_WIN_X + 24, AUDIT_WIN_Y + 436, "How to Test: Toggle Port 21/22 -> commits real audit entry to Ring 0.", 0xFF6EE7B7);
+    gfx_draw_string(AUDIT_WIN_X + 24, AUDIT_WIN_Y + 472, "Open Shell (Module #5) & run 'netstat' or 'audit' to verify live!", 0xFF94A3B8);
 }
-

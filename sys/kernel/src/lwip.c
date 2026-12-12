@@ -1,4 +1,4 @@
-﻿#include "lwip.h"
+#include "lwip.h"
 #include "kstring.h"
 
 
@@ -48,3 +48,5 @@ void lwip_socket_close(int32_t sock_id) {
     }
 }
 
+
+uint32_t lwip_count_active_sockets(void) { uint32_t c = 0; for (int i = 1; i < MAX_LWIP_SOCKETS; i++) if (g_lwip_sockets[i].socket_id != 0) c++; return c; }

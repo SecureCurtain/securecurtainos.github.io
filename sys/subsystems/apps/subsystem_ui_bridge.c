@@ -8,7 +8,7 @@ extern void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t c
 extern void sys_wm_register_application_window(uint32_t pid, const char* title, uint32_t x, uint32_t y, uint32_t w, uint32_t h);
 extern uint32_t g_ui_offset_x, g_ui_offset_y;
 
-uint8_t g_net_services[1024];
+/* g_net_services provided by net_services.c */
 
 typedef struct {
     int32_t x1, y1, x2, y2;

@@ -1,11 +1,13 @@
-﻿#pragma once
+#pragma once
 #include "stdint.h"
 #include "stdbool.h"
 
 #define NET_SERVICES_MAGIC_TAG  0x4E535643 // "NSVC" binary tracking tag
 #define PORT_SSH                22
 #define PORT_FTPES              21
+#ifndef MAX_ACTIVE_SESSIONS
 #define MAX_ACTIVE_SESSIONS     8
+#endif
 
 typedef enum {
     SESSION_STATE_CLOSED = 0,
