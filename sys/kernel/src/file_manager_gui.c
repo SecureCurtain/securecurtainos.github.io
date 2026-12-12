@@ -299,7 +299,7 @@ static void dolphin_run_service_item(int cat, int item) {
         if (item <= 2) { g_admin_mode = true; ksnprintf(g_fm_banner, sizeof(g_fm_banner), "[%s] Elevated '%s' to Ring 0 SuperAdmin.", label, cur->name); }
         else if (item == 3) { cockpit_set_view(12); return; }
         else if (item <= 7) { kstrcpy(g_fm_banner, "[HW Info] 16-Core Ryzen 9 | 16GB PMM | NVMe Gen4 DMA | GOP LFB."); kstrcpy(g_hash_sha, "CPU: 16 Logical Cores Online"); kstrcpy(g_hash_md5, "IOMMU: Enforced (Ring 3)"); }
-        else { kstrcpy(g_fm_banner, "[Distro/Boot] SecureCurtain OS v0.3.0 | Microkernel v1.0 | Active Session."); }
+        else { kstrcpy(g_fm_banner, "[Distro/Boot] SecureCurtain OS v0.8.0 | Microkernel v1.0 | Active Session."); }
     } else if (cat == 1) { /* Editors & IDEs */
         if (item <= 6) { init_secure_text_editor(); cockpit_set_view(9); return; }
         ksnprintf(g_fm_banner, sizeof(g_fm_banner), "[%s] Validated '%s' syntax in Ring 3 sandbox.", label, cur->name);

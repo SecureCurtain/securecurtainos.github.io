@@ -122,7 +122,7 @@ bool dp_shell_execute(const char* raw_line, const char** out_persona, const char
         { "tracert",    "WIN32",  "Tracing route: 1 <1 ms 127.0.0.1 | External WAN NIC detached." },
         { "service",    "LINUX",  "Services: [+] sshd (Port 22)  [-] ftpesd (Port 21)  [+] hips-watchdog (<15ms)." },
         { "fdisk",      "LINUX",  "Disk /dev/nvme0n1: GPT Partition Table | AES-256-XTS Slot 10 Sealed." },
-        { "systeminfo", "WIN32",  "Host: SecureCurtain OS v0.3.0 | 16 Logical Cores | Microkernel Ring 0 Isolated." },
+        { "systeminfo", "WIN32",  "Host: SecureCurtain OS v0.8.0 | 16 Logical Cores | Microkernel Ring 0 Isolated." },
         { "tasklist",   "WIN32",  "PID 0: microkernel.elf | PID 1: cockpit_hub | PID 2: lwip_net | PID 3: hips_guard." },
         { "audit",      "KERNEL", "Ring 0 Security Audit Log: Vault Keys Sealed, HIPS Enforced, Air-Gap Active." }
     };

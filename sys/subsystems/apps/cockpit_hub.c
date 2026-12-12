@@ -503,6 +503,9 @@ extern void octopi_handle_key(uint32_t scancode, char ascii_char);
 extern void process_file_manager_clicks(uint32_t mx, uint32_t my);
 extern void fm_gui_select_security_dir(void);
 extern void fm_gui_shred_temp_overlay(void);
+extern void process_text_editor_clicks(uint32_t mx, uint32_t my);
+extern void sys_editor_atomic_save_and_sign(void);
+extern uint32_t sys_editor_run_full_lint(void);
 void render_cockpit_control_panel(void) {
     ui_bridge_begin_frame();
     gfx_draw_glass_card(60, 58, 1800, 905, 0xFF38BDF8);
@@ -629,6 +632,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             if (g_cockpit_view == 5) { if (mx < 400) { sys_execute_asynchronous_port_scan(); kstrcpy(g_hub_feedback, "[Port Audit] Audited local loopback & lwIP sockets (No external WAN NIC)."); } else { fw_hips_reload_signatures(); kstrcpy(g_hub_feedback, "[HIPS Sync] Offline (No NIC Link) - retaining boot-cached rules."); } }
             if (g_cockpit_view == 6) { if (mx < 400) { dp_shell_run_command("help linux"); dp_shell_run_command("help win32"); } else { dp_shell_run_command("clear"); } }
             if (g_cockpit_view == 7) { if (mx < 400) { octopi_sync_mirrors(); kstrcpy(g_hub_feedback, "[Octopi Sync] Checked NIC link - offline (No NIC attached)."); } else { octopi_verify_origin_locks(); kstrcpy(g_hub_feedback, "[Origin-Lock] Verified per-app database isolation."); } }
+            if (g_cockpit_view == 9) { if (mx < 400) { sys_editor_atomic_save_and_sign(); kstrcpy(g_hub_feedback, "[YAML Editor] Executed Atomic Save & Ed25519 Signature Seal."); } else { (void)sys_editor_run_full_lint(); kstrcpy(g_hub_feedback, "[YAML Lint] Completed inline schema compliance scan."); } }
             if (g_cockpit_view == 8) { if (mx < 400) { fm_gui_select_security_dir(); kstrcpy(g_hub_feedback, "[VFS Explorer] Switched to /sys/security (Read-Only Base Guard)."); } else { fm_gui_shred_temp_overlay(); kstrcpy(g_hub_feedback, "[VFS Shredder] Zero-wiped /vfs/tmp volatile overlay."); } }
             if (g_cockpit_view == 7) init_package_manager_gui();
             if (g_cockpit_view == 9) init_secure_text_editor();
@@ -653,6 +657,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             if (g_cockpit_view == 5) { if (mx < 400) { sys_execute_asynchronous_port_scan(); kstrcpy(g_hub_feedback, "[Port Audit] Audited local loopback & lwIP sockets (No external WAN NIC)."); } else { fw_hips_reload_signatures(); kstrcpy(g_hub_feedback, "[HIPS Sync] Offline (No NIC Link) - retaining boot-cached rules."); } }
             if (g_cockpit_view == 6) { if (mx < 400) { dp_shell_run_command("help linux"); dp_shell_run_command("help win32"); } else { dp_shell_run_command("clear"); } }
             if (g_cockpit_view == 7) { if (mx < 400) { octopi_sync_mirrors(); kstrcpy(g_hub_feedback, "[Octopi Sync] Checked NIC link - offline (No NIC attached)."); } else { octopi_verify_origin_locks(); kstrcpy(g_hub_feedback, "[Origin-Lock] Verified per-app database isolation."); } }
+            if (g_cockpit_view == 9) { if (mx < 400) { sys_editor_atomic_save_and_sign(); kstrcpy(g_hub_feedback, "[YAML Editor] Executed Atomic Save & Ed25519 Signature Seal."); } else { (void)sys_editor_run_full_lint(); kstrcpy(g_hub_feedback, "[YAML Lint] Completed inline schema compliance scan."); } }
             if (g_cockpit_view == 8) { if (mx < 400) { fm_gui_select_security_dir(); kstrcpy(g_hub_feedback, "[VFS Explorer] Switched to /sys/security (Read-Only Base Guard)."); } else { fm_gui_shred_temp_overlay(); kstrcpy(g_hub_feedback, "[VFS Shredder] Zero-wiped /vfs/tmp volatile overlay."); } }
             if (g_cockpit_view == 11) process_timezone_map_clicks(210, 230, 120, 130);
             if (g_cockpit_view == 13) (void)run_all_subsystem_selftests();
@@ -669,6 +674,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             if (g_cockpit_view == 5) { if (mx < 915) port_audit_handle_click((mx > 90) ? (uint32_t)(mx - 90) : 0U, (uint32_t)(my - 115)); else fw_config_handle_click((uint32_t)(mx - 920), (uint32_t)(my - 115)); kstrcpy(g_hub_feedback, "[Firewall & Ports] Updated port rule / HIPS filter policy."); return true; }
             if (g_cockpit_view == 6) { dp_shell_handle_click((uint32_t)mx, (uint32_t)my); kstrcpy(g_hub_feedback, "[Dual-Persona Shell] Executed command."); return true; }
             if (g_cockpit_view == 7) { if (mx < 1015) process_octopi_clicks((mx > 90) ? (uint32_t)(mx - 90) : 0U, (uint32_t)(my - 115)); else process_driver_installer_terminal_clicks((uint32_t)(mx - 1020), (uint32_t)(my - 115)); kstrcpy(g_hub_feedback, "[Octopi & Driver Wrapper] Enforced per-app Origin-Lock / Ring 3 wrap."); return true; }
+            if (g_cockpit_view == 9) { process_text_editor_clicks(lx, ly); kstrcpy(g_hub_feedback, "[YAML Editor] Selected file tab / cursor row."); return true; }
             if (g_cockpit_view == 8) { process_file_manager_clicks(lx, ly); kstrcpy(g_hub_feedback, "[VFS Explorer] Inspected / updated sandboxed VFS object."); return true; }
             if (g_cockpit_view == 11) { process_timezone_map_clicks((uint32_t)mx, (uint32_t)my, 120, 130); kstrcpy(g_hub_feedback, "[Timezone & NTP] Updated active world zone & Stratum-2 offset."); return true; }
             if (g_cockpit_view == 12 && mx >= 940) { process_administrative_panel_mouse_clicks((uint32_t)(mx - 940), ly); kstrcpy(g_hub_feedback, "[Users & RBAC] Updated user role / session privileges."); return true; }
@@ -688,6 +694,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
 }
 
 bool cockpit_is_hotspot(int32_t mx, int32_t my) {
+    if (g_cockpit_view == 9 && ((mx >= 136 && mx <= 1430 && my >= 166 && my <= 200) || (mx >= 1466 && mx <= 1788 && my >= 542 && my <= 580) || (mx >= 136 && mx <= 1436 && my >= 222 && my <= 580))) return true;
     if (g_cockpit_view == 8 && mx >= 130 && mx <= 1730 && my >= 214 && my <= 482) return true;
     if (g_cockpit_view == 7 && ((mx >= 134 && mx <= 986 && my >= 247 && my <= 639) || (mx >= 1064 && mx <= 1716 && my >= 215 && my <= 639))) return true;
     if (g_cockpit_view == 6 && my >= 161 && my <= 195 && mx >= 110 && mx <= 1764) return true;

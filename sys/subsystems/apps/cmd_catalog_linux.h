@@ -139,7 +139,7 @@ static const DualCommandEntry g_linux_cmds[] = {
     {"timeout", "LINUX", "timeout 10s <cmd> - Run a command with a time limit", "[Watchdog] Execution timer armed."},
     {"tsort", "LINUX", "tsort <file> - Perform topological sort", "[POSIX] Topological order resolved."},
     {"tty", "LINUX", "tty - Print the file name of the terminal connected", "/dev/pts/0 (Cockpit Dual-Persona Shell)"},
-    {"uname", "LINUX", "uname -srmo - Print system architecture details", "SecureCurtainOS 0.3.0 x86_64 Microkernel"},
+    {"uname", "LINUX", "uname -srmo - Print system architecture details", "SecureCurtainOS 0.8.0 x86_64 Microkernel"},
     {"users", "LINUX", "users - Print user names currently logged in", "operator"},
     {"vdir", "LINUX", "vdir - Verbosely list directory contents", "[VFS] Verbose directory listing complete."},
     {"watch", "LINUX", "watch -n 2 <cmd> - Execute a program periodically", "[Cockpit] Periodic monitor armed."},

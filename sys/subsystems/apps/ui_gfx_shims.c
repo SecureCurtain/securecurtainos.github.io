@@ -402,7 +402,7 @@ static void redraw_full_desktop(void) {
     gfx_draw_wallpaper_gradient();
     gfx_draw_filled_rect(28, 20, 3784, 76, 0xE00F172A);
     gfx_draw_filled_rect(56, 44, 24, 24, 0xFF38BDF8);
-    gfx_draw_string(96, 42, "SecureCurtain OS v0.3.0  |  RING 0 ISOLATED  |  ZERO-TELEMETRY", 0xFFF8FAFC);
+    gfx_draw_string(96, 42, "SecureCurtain OS v0.8.0  |  RING 0 ISOLATED  |  ZERO-TELEMETRY", 0xFFF8FAFC);
 
     int view = cockpit_get_view();
     if (view == 0) {
@@ -427,7 +427,7 @@ static bool handle_mouse_click(int32_t mx, int32_t my, bool lbtn) {
 
 void run_interactive_desktop_event_loop(void) {
     init_ps2_mouse(); g_term_count = 0; g_cmd_len = 0;
-    term_push_line("SecureCurtainOS 0.3.0 Dual-Persona Cockpit Ready (510 Commands).", 0xFFE2E8F0);
+    term_push_line("SecureCurtainOS 0.8.0 Dual-Persona Cockpit Ready (510 Commands).", 0xFFE2E8F0);
     term_push_line("[Linux POSIX] AMD64 Syscall Matrix & /proc /sys Active", 0xFF7DD3FC);
     term_push_line("[Win32 / NT ] Impostor DLL Shelf & PE32+ Loader Ready", 0xFFD8B4FE);
     redraw_full_desktop();

@@ -35,7 +35,7 @@ static IsolatedRepo g_repos[MAX_REPOS] = {
 };
 
 static OriginLockedApp g_apps[4] = {
-    { "microkernel-core",   "0.3.0",   "base-os",  0xFF10B981, true  },
+    { "microkernel-core",   "0.8.0",   "base-os",  0xFF10B981, true  },
     { "nmap-forensics",     "not-inst","pacman",   0xFF38BDF8, false },
     { "sleuthkit",          "not-inst","apt/dpkg", 0xFFF59E0B, false },
     { "sysinternals-shelf", "staged",  "Win32/PE", 0xFFC084FC, true  }

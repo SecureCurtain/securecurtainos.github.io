@@ -74,7 +74,7 @@ $elfBytes.CopyTo($img, (Clus-Offset $cElf))
 $irdBytes.CopyTo($img, (Clus-Offset $cIrd))
 [System.IO.File]::WriteAllBytes("$isoRoot\efiboot.img", $img)
 
-$outIso = "build\securecurtain-os-v0.3.0.iso"
+$outIso = "build\securecurtain-os-v0.8.0.iso"
 if (Test-Path $outIso) { Remove-Item -Force $outIso }
 cmd /c "xorriso -as mkisofs -R -J -V SECURECURTAIN -e efiboot.img -no-emul-boot -isohybrid-gpt-basdat -o $outIso $isoRoot 2>&1"
 if (Test-Path $outIso) {
