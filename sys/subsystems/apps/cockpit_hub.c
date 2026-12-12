@@ -556,3 +556,57 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
     }
     return false;
 }
+bool cockpit_is_hotspot(int32_t mx, int32_t my) {
+    if (g_cockpit_view == 0) return (mx >= 120 && mx <= 420 && my >= 140 && my <= 520);
+    if (mx >= 3630 && mx <= 3716 && my >= 118 && my <= 198) return true;
+    if (g_cockpit_view == 1) {
+        int col = (mx >= 168 && mx <= 1308) ? 0 : ((mx >= 1350 && mx <= 2490) ? 1 : ((mx >= 2532 && mx <= 3672) ? 2 : -1));
+        int row = (my >= 416 && my <= 706) ? 0 : ((my >= 732 && my <= 1022) ? 1 : ((my >= 1048 && my <= 1338) ? 2 : ((my >= 1364 && my <= 1654) ? 3 : -1)));
+        return (col >= 0 && row >= 0);
+    }
+    return (mx >= 136 && mx <= 380 && my >= 118 && my <= 198);
+}
+
+/* 32x Sub-Pixel Multicolor Rotating Iridescent Chrome Globe Busy Cursor (24x24 physical pixels) */
+void draw_rotating_chrome_globe_cursor(int32_t sx, int32_t sy, uint32_t frame_phase) {
+    if (!g_lfb) return;
+    int32_t sz = 24, rad = 11, rad32 = rad * 32;
+    int32_t spin = (int32_t)((frame_phase * 20U) % 360U);
+
+    for (int32_t py = 0; py < sz; py++) {
+        uint32_t dy = (uint32_t)(sy + py);
+        if (dy >= g_fb_h) continue;
+        int32_t dy32 = (py - rad) * 32;
+        for (int32_t px = 0; px < sz; px++) {
+            uint32_t dx = (uint32_t)(sx + px);
+            if (dx >= g_fb_w) continue;
+            int32_t dx32 = (px - rad) * 32;
+            int32_t r32 = isqrt32(dx32 * dx32 + dy32 * dy32);
+            if (r32 > rad32 + 24) continue;
+
+            uint32_t bg = g_lfb[dy * g_fb_w + dx];
+            /* Rotating iridescent rainbow chrome palette (Cyan -> Violet -> Magenta -> Emerald) */
+            int32_t hue_ang = ((px - py) * 10 + spin) % 360;
+            if (hue_ang < 0) hue_ang += 360;
+            uint32_t c_a = (hue_ang < 120) ? 0xFF22D3EE : ((hue_ang < 240) ? 0xFFC084FC : 0xFF34D399);
+            uint32_t c_b = (hue_ang < 120) ? 0xFFA855F7 : ((hue_ang < 240) ? 0xFFFB7185 : 0xFF38BDF8);
+            uint32_t chrome = blend_rgb(c_a, c_b, (uint32_t)((hue_ang % 120) * 255) / 120U);
+
+            /* Spherical 3D surface shading + rotating longitude/latitude chrome meridians */
+            uint32_t sphere = blend_rgb(chrome, 0xFF090D1A, (uint32_t)(r32 * 185) / (uint32_t)rad32);
+            int32_t lon = ((dx32 * 90) / rad32 + spin) % 90;
+            if (lon < 0) lon += 90;
+            int32_t lat = (dy32 * 90) / rad32;
+            if (lat < 0) lat = -lat;
+            if (lon <= 14 || (lat >= 34 && lat <= 48) || r32 >= rad32 - 36) {
+                sphere = blend_rgb(sphere, 0xFFFFFFFF, (r32 >= rad32 - 36) ? 165U : 125U);
+            }
+            /* Top-left specular studio highlight */
+            int32_t spec_d = isqrt32((dx32 + 120) * (dx32 + 120) + (dy32 + 120) * (dy32 + 120));
+            if (spec_d < 130) sphere = blend_rgb(sphere, 0xFFFFFFFF, (uint32_t)((130 - spec_d) * 210) / 130U);
+
+            uint32_t col = (r32 > rad32) ? blend_rgb(sphere, bg, (uint32_t)((r32 - rad32) * 10)) : sphere;
+            g_lfb[dy * g_fb_w + dx] = col;
+        }
+    }
+}
