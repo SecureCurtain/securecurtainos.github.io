@@ -1,4 +1,4 @@
-﻿#include "net_repo.h"
+#include "net_repo.h"
 #include "rbac.h"
 #include "registry.h"
 #include "sandbox.h"
@@ -23,7 +23,7 @@ void init_network_repository_subsystem(void) {
     sys_register_linux_mirror(0, REPO_TYPE_DEBIAN_APT, "https://debian.org", "bookworm");
 
     // 2. Pre-seed standard Arch Linux Pacman repository address mirror site
-    sys_register_linux_mirror(0, REPO_TYPE_ARCH_PACMAN, "https://pkgbuild.com", "core");
+    sys_register_linux_mirror(0, REPO_TYPE_ARCH_PACMAN, "https://archlinux.org/mirrorlist/", "core");
 }
 
 bool sys_register_linux_mirror(uint32_t calling_pid, LinuxRepoType type, const char* url, const char* codename) {

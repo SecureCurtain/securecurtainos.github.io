@@ -483,6 +483,7 @@ void run_interactive_desktop_event_loop(void) {
             int32_t sens = ((acc_dx > 6 || acc_dx < -6 || acc_dy > 6 || acc_dy < -6) ? 3 : 2); g_mouse_x += acc_dx * sens; g_mouse_y -= acc_dy * sens;
             if (g_mouse_x < 0) g_mouse_x = 0; if (g_mouse_y < 0) g_mouse_y = 0;
             if (g_mouse_x > 1900) g_mouse_x = 1900; if (g_mouse_y > 1060) g_mouse_y = 1060;
+            if (cockpit_get_view() == 0) { extern void cockpit_dropzone_mouse_move(int32_t mx, int32_t my, bool lbtn); cockpit_dropzone_mouse_move(g_mouse_x, g_mouse_y, latest_lbtn); if (latest_lbtn) redraw_full_desktop(); }
             if (handle_mouse_click(g_mouse_x, g_mouse_y, latest_lbtn)) redraw_full_desktop();
             else cursor_draw();
         }

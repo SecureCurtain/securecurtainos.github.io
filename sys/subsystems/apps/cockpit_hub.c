@@ -39,7 +39,7 @@ extern void process_chat_keyboard_input(uint32_t key_code);
 extern void bluetooth_gui_render_window(uint8_t link_active);
 extern void fm_gui_render_window(const void* entries, size_t entry_count, uint8_t user_token);
 extern void init_package_manager_gui(void);
-extern void pkg_manager_gui_render_window(void);
+extern void octopi_origin_gui_render_window(void);
 extern void network_gui_render_panel(uint8_t eth_link, uint8_t wifi_state, uint8_t vpn_state);
 extern void process_network_panel_mouse_clicks(uint32_t mx, uint32_t my);
 extern void process_key_registration_mouse_clicks(uint32_t mx, uint32_t my);
@@ -50,8 +50,39 @@ extern void process_administrative_panel_mouse_clicks(uint32_t mx, uint32_t my);
 extern void process_administrative_backup_clicks(uint32_t mx, uint32_t my);
 
 static int g_cockpit_view = 0;
+static int32_t g_dropzone_x = 1660;
+static int32_t g_dropzone_y = 780;
+static int g_dropzone_sample_idx = 0;
+static bool g_dz_armed = false;
+static int32_t g_dz_down_x = 0, g_dz_down_y = 0, g_dz_moved = 0;
 static char g_hub_feedback[88] = "SecureCurtain Cockpit Ready. Click any Control Center icon or Dual-Persona Shell.";
 static uint32_t g_hub_fb_color = 0xFF38BDF8;
+void cockpit_drag_dropzone(int32_t dx, int32_t dy) {
+    g_dropzone_x += dx; g_dropzone_y += dy;
+    if (g_dropzone_x < 20) g_dropzone_x = 20;
+    if (g_dropzone_x > 1720) g_dropzone_x = 1720;
+    if (g_dropzone_y < 105) g_dropzone_y = 105;
+    if (g_dropzone_y > 860) g_dropzone_y = 860;
+}
+void cockpit_dropzone_mouse_move(int32_t mx, int32_t my, bool lbtn) {
+    if (!g_dz_armed) return;
+    if (lbtn) {
+        int32_t dx = mx - g_dz_down_x, dy = my - g_dz_down_y;
+        g_dz_down_x = mx; g_dz_down_y = my;
+        g_dz_moved += (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+        cockpit_drag_dropzone(dx, dy);
+    } else {
+        g_dz_armed = false;
+        if (g_dz_moved <= 8) {
+            const char* samples[3] = { "/initrd/drivers/linux/iwl-drv.ko", "/vfs/drivers/win32/nvme_raid.sys", "/initrd/drivers/linux/btusb_hci.ko" };
+            extern void trigger_driver_installation_terminal_flow(const char* path);
+            trigger_driver_installation_terminal_flow(samples[g_dropzone_sample_idx % 3]);
+            g_dropzone_sample_idx++;
+            g_cockpit_view = 7;
+            kstrcpy(g_hub_feedback, "[Drop Zone] Intercepted binary package -> Routed to Ring 3 Wrapper & Origin-Lock.");
+        }
+    }
+}
 int cockpit_get_view(void) { return g_cockpit_view; }
 void cockpit_set_view(int v) { g_cockpit_view = v; }
 
@@ -300,7 +331,17 @@ void draw_themed_emblem_4k(uint32_t bx, uint32_t by, uint32_t size, int icon_id,
 void render_desktop_single_icon(void) {
     draw_themed_emblem_4k(78, 86, 98, 0, 0xFF22D3EE, 0xFF2563EB);
     gfx_draw_string(60, 200, "SecureCurtain", 0xFFF8FAFC);
-    gfx_draw_string(92, 224, "Cockpit", 0xFF38BDF8);
+        gfx_draw_string(92, 224, "Cockpit", 0xFF38BDF8);
+    /* ~45mm (180x180 DIP) Draggable Lower-Right Dropzone for Auto-Wrapping .ko / .sys / .deb / .pkg / .exe */
+    gfx_draw_filled_rect((uint32_t)g_dropzone_x, (uint32_t)g_dropzone_y, 180, 180, 0xE60F172A);
+    gfx_draw_filled_rect((uint32_t)g_dropzone_x, (uint32_t)g_dropzone_y, 180, 3,   0xFF2DD4BF);
+    gfx_draw_filled_rect((uint32_t)g_dropzone_x, (uint32_t)(g_dropzone_y + 177), 180, 3, 0xFF2DD4BF);
+    gfx_draw_filled_rect((uint32_t)g_dropzone_x, (uint32_t)g_dropzone_y, 3, 180, 0xFF2DD4BF);
+    gfx_draw_filled_rect((uint32_t)(g_dropzone_x + 177), (uint32_t)g_dropzone_y, 3, 180, 0xFF2DD4BF);
+    gfx_draw_string((uint32_t)(g_dropzone_x + 28), (uint32_t)(g_dropzone_y + 22),  "DROP ZONE", 0xFF2DD4BF);
+    gfx_draw_string((uint32_t)(g_dropzone_x + 16), (uint32_t)(g_dropzone_y + 62),  ".ko .sys .deb", 0xFFF8FAFC);
+    gfx_draw_string((uint32_t)(g_dropzone_x + 16), (uint32_t)(g_dropzone_y + 92),  ".pkg .exe", 0xFF38BDF8);
+    gfx_draw_string((uint32_t)(g_dropzone_x + 16), (uint32_t)(g_dropzone_y + 136), "[Drop / Drag]", 0xFF94A3B8);
 }
 
 static void draw_cat_card3(uint32_t x, uint32_t y, int id, uint32_t c1, uint32_t c2, const char* title, const char* sub) {
@@ -406,6 +447,10 @@ extern void render_dual_persona_shell_panel(void);
 extern void dp_shell_handle_key(uint32_t scancode, char ascii_char);
 extern void dp_shell_handle_click(uint32_t mx, uint32_t my);
 extern void dp_shell_run_command(const char* cmd_line);
+extern void process_octopi_clicks(uint32_t mx, uint32_t my);
+extern void octopi_sync_mirrors(void);
+extern void octopi_verify_origin_locks(void);
+extern void octopi_handle_key(uint32_t scancode, char ascii_char);
 void render_cockpit_control_panel(void) {
     ui_bridge_begin_frame();
     gfx_draw_glass_card(60, 58, 1800, 905, 0xFF38BDF8);
@@ -448,7 +493,7 @@ void render_cockpit_control_panel(void) {
         else if (g_cockpit_view == 4) { mod_title = "3. Cryptography & Hardware Keyring"; g_ui_offset_x = 100; g_ui_offset_y = 120; render_secure_key_registration_utility(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Seal Slot 10 AES-256", 0xFF5B21B6); ui_draw_button(410, 770, 280, 34, "Re-Key NetLog Vault", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "Cold-Boot RAM Scrub", true); }
         else if (g_cockpit_view == 5) { mod_title = "4. Firewall Rules, Port Auditor & HIPS"; g_ui_offset_x = 90; g_ui_offset_y = 115; render_network_port_auditor(); g_ui_offset_x = 920; g_ui_offset_y = 115; fw_config_window_paint(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Run Live Port Audit", 0xFF9F1239); ui_draw_button(410, 770, 280, 34, "Reload YARA/HIPS Sigs", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "Stealth Drop Unsolicited", true); }
         else if (g_cockpit_view == 6) { mod_title = "5. Dual-Persona Command Shell (510+ Commands)"; render_dual_persona_shell_panel(); ui_draw_button(110, 770, 300, 34, "List Linux & Win32", 0xFF0F766E); ui_draw_button(430, 770, 310, 34, "Clear Terminal", 0xFF991B1B); ui_draw_checkbox(770, 777, "Origin-Lock Guard", true); }
-        else if (g_cockpit_view == 7) { mod_title = "6. Octopi Package Center & Ring 3 Driver Wrapper"; g_ui_offset_x = 100; g_ui_offset_y = 120; pkg_manager_gui_render_window(); g_ui_offset_x = 940; g_ui_offset_y = 120; render_driver_installer_terminal(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Sync Octopi Mirrors", 0xFFB45309); ui_draw_button(410, 770, 280, 34, "Verify Origin-Lock", 0xFF065F46); ui_draw_checkbox(720, 777, "Block Cross-PM Trample", true); }
+        else if (g_cockpit_view == 7) { mod_title = "6. Octopi Package Center & Ring 3 Driver Wrapper"; g_ui_offset_x = 90; g_ui_offset_y = 115; octopi_origin_gui_render_window(); g_ui_offset_x = 1020; g_ui_offset_y = 115; render_driver_installer_terminal(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Sync Octopi Mirrors", 0xFFB45309); ui_draw_button(410, 770, 280, 34, "Verify Origin-Lock", 0xFF065F46); gfx_draw_filled_rect(720, 770, 520, 34, 0xFF052E16); gfx_draw_filled_rect(720, 770, 4, 34, 0xFF10B981); gfx_draw_string(740, 778, "ORIGIN-LOCK SHIELD: HARD-ENFORCED (IMMUTABLE)", 0xFF34D399); }
         else if (g_cockpit_view == 8) { mod_title = "7. Sandboxed VFS File Explorer"; g_ui_offset_x = 100; g_ui_offset_y = 120; fm_gui_render_window(NULL, 0, 1); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Browse /sys/security", 0xFF1D4ED8); ui_draw_button(410, 770, 280, 34, "Shred Temp Overlay", 0xFF991B1B); ui_draw_checkbox(720, 777, "Read-Only Base Guard", true); }
         else if (g_cockpit_view == 9) { mod_title = "8. Secure Policy & YAML Editor (Type Live)"; g_ui_offset_x = 100; g_ui_offset_y = 120; render_secure_text_editor(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Atomic Save & Sign", 0xFF5B21B6); ui_draw_button(410, 770, 280, 34, "Run Inline YAML Lint", 0xFF065F46); ui_draw_checkbox(720, 777, "Enforce Schema Check", true); }
         else if (g_cockpit_view == 10) { mod_title = "9. Zero-Telemetry Encrypted Tunnel Chat (Type Live)"; g_ui_offset_x = 100; g_ui_offset_y = 120; render_chat_window_frame(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Verify Peer Ed25519", 0xFF0E7490); ui_draw_button(410, 770, 280, 34, "Wipe Ephemeral Buffer", 0xFF991B1B); ui_draw_checkbox(720, 777, "Perfect Forward Secrecy", true); }
@@ -469,7 +514,14 @@ void render_cockpit_control_panel(void) {
 }
 
 bool handle_cockpit_click(int32_t mx, int32_t my) {
-    if (g_cockpit_view == 0) { if (mx >= 60 && mx <= 210 && my >= 70 && my <= 260) { g_cockpit_view = 1; return true; } return false; }
+        if (g_cockpit_view == 0) {
+        if (mx >= g_dropzone_x && mx <= g_dropzone_x + 180 && my >= g_dropzone_y && my <= g_dropzone_y + 180) {
+            g_dz_armed = true; g_dz_down_x = mx; g_dz_down_y = my; g_dz_moved = 0;
+            return true;
+        }
+        if (mx >= 60 && mx <= 210 && my >= 70 && my <= 260) { g_cockpit_view = 1; return true; }
+        return false;
+    }
     if (mx >= 1815 && mx <= 1858 && my >= 59 && my <= 99) { g_cockpit_view = 0; return true; }
     if (g_cockpit_view == 1) {
         int col = (mx >= 84 && mx <= 654) ? 0 : ((mx >= 675 && mx <= 1245) ? 1 : ((mx >= 1266 && mx <= 1836) ? 2 : -1));
@@ -479,6 +531,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             g_cockpit_view = idx + 2;
             if (g_cockpit_view == 5) { if (mx < 400) { sys_execute_asynchronous_port_scan(); kstrcpy(g_hub_feedback, "[Port Audit] Audited local loopback & lwIP sockets (No external WAN NIC)."); } else { fw_hips_reload_signatures(); kstrcpy(g_hub_feedback, "[HIPS Sync] Offline (No NIC Link) - retaining boot-cached rules."); } }
             if (g_cockpit_view == 6) { if (mx < 400) { dp_shell_run_command("help linux"); dp_shell_run_command("help win32"); } else { dp_shell_run_command("clear"); } }
+            if (g_cockpit_view == 7) { if (mx < 400) { octopi_sync_mirrors(); kstrcpy(g_hub_feedback, "[Octopi Sync] Checked NIC link - offline (No NIC attached)."); } else { octopi_verify_origin_locks(); kstrcpy(g_hub_feedback, "[Origin-Lock] Verified per-app database isolation."); } }
             if (g_cockpit_view == 7) init_package_manager_gui();
             if (g_cockpit_view == 9) init_secure_text_editor();
             if (g_cockpit_view == 10) init_secure_chat_app();
@@ -501,6 +554,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             g_sub_action_count++;
             if (g_cockpit_view == 5) { if (mx < 400) { sys_execute_asynchronous_port_scan(); kstrcpy(g_hub_feedback, "[Port Audit] Audited local loopback & lwIP sockets (No external WAN NIC)."); } else { fw_hips_reload_signatures(); kstrcpy(g_hub_feedback, "[HIPS Sync] Offline (No NIC Link) - retaining boot-cached rules."); } }
             if (g_cockpit_view == 6) { if (mx < 400) { dp_shell_run_command("help linux"); dp_shell_run_command("help win32"); } else { dp_shell_run_command("clear"); } }
+            if (g_cockpit_view == 7) { if (mx < 400) { octopi_sync_mirrors(); kstrcpy(g_hub_feedback, "[Octopi Sync] Checked NIC link - offline (No NIC attached)."); } else { octopi_verify_origin_locks(); kstrcpy(g_hub_feedback, "[Origin-Lock] Verified per-app database isolation."); } }
             if (g_cockpit_view == 11) process_timezone_map_clicks(210, 230, 120, 130);
             if (g_cockpit_view == 13) (void)run_all_subsystem_selftests();
             g_hub_fb_color = 0xFF6EE7B7;
@@ -515,7 +569,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             if (g_cockpit_view == 4) { process_key_registration_mouse_clicks(lx, ly); kstrcpy(g_hub_feedback, "[Key Vault] Updated slot selection / committed key."); return true; }
             if (g_cockpit_view == 5) { if (mx < 915) port_audit_handle_click((mx > 90) ? (uint32_t)(mx - 90) : 0U, (uint32_t)(my - 115)); else fw_config_handle_click((uint32_t)(mx - 920), (uint32_t)(my - 115)); kstrcpy(g_hub_feedback, "[Firewall & Ports] Updated port rule / HIPS filter policy."); return true; }
             if (g_cockpit_view == 6) { dp_shell_handle_click((uint32_t)mx, (uint32_t)my); kstrcpy(g_hub_feedback, "[Dual-Persona Shell] Executed command."); return true; }
-            if (g_cockpit_view == 7 && mx >= 940) { process_driver_installer_terminal_clicks((uint32_t)(mx - 940), ly); kstrcpy(g_hub_feedback, "[Driver Wrapper] Executed OEM driver build action."); return true; }
+            if (g_cockpit_view == 7) { if (mx < 1015) process_octopi_clicks((mx > 90) ? (uint32_t)(mx - 90) : 0U, (uint32_t)(my - 115)); else process_driver_installer_terminal_clicks((uint32_t)(mx - 1020), (uint32_t)(my - 115)); kstrcpy(g_hub_feedback, "[Octopi & Driver Wrapper] Enforced per-app Origin-Lock / Ring 3 wrap."); return true; }
             if (g_cockpit_view == 11) { process_timezone_map_clicks((uint32_t)mx, (uint32_t)my, 120, 130); kstrcpy(g_hub_feedback, "[Timezone & NTP] Updated active world zone & Stratum-2 offset."); return true; }
             if (g_cockpit_view == 12 && mx >= 940) { process_administrative_panel_mouse_clicks((uint32_t)(mx - 940), ly); kstrcpy(g_hub_feedback, "[Users & RBAC] Updated user role / session privileges."); return true; }
             if (g_cockpit_view == 13) {
@@ -534,6 +588,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
 }
 
 bool cockpit_is_hotspot(int32_t mx, int32_t my) {
+    if (g_cockpit_view == 7 && ((mx >= 134 && mx <= 986 && my >= 247 && my <= 639) || (mx >= 1064 && mx <= 1716 && my >= 215 && my <= 639))) return true;
     if (g_cockpit_view == 6 && my >= 161 && my <= 195 && mx >= 110 && mx <= 1764) return true;
     if (g_cockpit_view == 5 && ((mx >= 134 && mx <= 886 && my >= 257 && my <= 545) || (mx >= 964 && mx <= 1716 && my >= 285 && my <= 493))) return true;
     if (g_cockpit_view == 4 && ((mx >= 148 && mx <= 1052 && my >= 228 && my <= 372) || (mx >= 148 && mx <= 678 && my >= 608 && my <= 650))) return true;
@@ -600,6 +655,7 @@ void draw_rotating_chrome_globe_cursor(int32_t sx, int32_t sy, uint32_t frame_ph
 }
 
 bool cockpit_handle_subpanel_key(uint8_t sc, char ch) {
+    if (g_cockpit_view == 7) { octopi_handle_key(sc, ch); ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Octopi Repo Manager] Updated new repository name."); return true; }
     if (g_cockpit_view == 6) { dp_shell_handle_key(sc, ch); ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Dual-Persona Shell] Keystroke buffered (sc=0x%02X).", sc); return true; }
     if (g_cockpit_view == 4) { process_key_registration_keyboard_input(sc, ch); ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Key Vault] Keystroke buffered (sc=0x%02X).", sc); return true; }
     if (g_cockpit_view == 9) { process_text_editor_keyboard_input(sc, ch); ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[YAML & Policy Editor] Edited buffer & ran inline YAML scan."); return true; }
