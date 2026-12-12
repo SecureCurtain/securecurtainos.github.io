@@ -366,6 +366,7 @@ static int g_drag_win = -1;
 static int32_t g_drag_off_x = 0, g_drag_off_y = 0;
 static bool g_prev_lbtn = false;
 static bool g_prev_rbtn = false;
+static bool g_cur_rbtn = false;
 
 static void bring_window_to_front(int win_idx) {
     int pos = -1;
@@ -416,7 +417,7 @@ static void redraw_full_desktop(void) {
 
 static bool handle_mouse_click(int32_t mx, int32_t my, bool lbtn) {
     bool dirty = false;
-    bool rbtn = false;
+    bool rbtn = g_cur_rbtn;
     if (rbtn && !g_prev_rbtn) { extern bool handle_cockpit_right_click(int32_t mx, int32_t my); dirty = handle_cockpit_right_click(mx, my); }
     g_prev_rbtn = rbtn;
     if (lbtn && !g_prev_lbtn) dirty = handle_cockpit_click(mx, my); if (dirty) { g_cursor_busy_frames = 16; g_cursor_spin_tick = 0; }
@@ -452,7 +453,7 @@ void run_interactive_desktop_event_loop(void) {
             __asm__ volatile ("pause" ::: "memory");
             continue;
         }
-        int32_t acc_dx = 0, acc_dy = 0; bool mouse_updated = false, latest_lbtn = g_prev_lbtn;
+        int32_t acc_dx = 0, acc_dy = 0; bool mouse_updated = false, latest_lbtn = g_prev_lbtn, latest_rbtn = g_prev_rbtn;
         while (g_ps2_head != g_ps2_tail) {
             uint8_t status = g_ps2_status_ring[g_ps2_tail], data = g_ps2_ring[g_ps2_tail];
             g_ps2_tail = (uint8_t)(g_ps2_tail + 1); ps2_poll_hardware_fifo();
@@ -462,8 +463,8 @@ void run_interactive_desktop_event_loop(void) {
                 if (mouse_cycle == 3) {
                     mouse_cycle = 0;
                     if (!(mouse_pkt[0] & 0xC0)) { acc_dx += (int32_t)(int8_t)mouse_pkt[1]; acc_dy += (int32_t)(int8_t)mouse_pkt[2]; }
-                    latest_lbtn = (mouse_pkt[0] & 0x01) != 0; mouse_updated = true;
-                    if (latest_lbtn != g_prev_lbtn) break;
+                    latest_lbtn = (mouse_pkt[0] & 0x01) != 0; latest_rbtn = (mouse_pkt[0] & 0x02) != 0; g_cur_rbtn = latest_rbtn; mouse_updated = true;
+                    if (latest_lbtn != g_prev_lbtn || latest_rbtn != g_prev_rbtn) break;
                 }
             } else if (cockpit_get_view() >= 2) {
                 extern bool cockpit_handle_subpanel_key(uint8_t sc, char ch);
