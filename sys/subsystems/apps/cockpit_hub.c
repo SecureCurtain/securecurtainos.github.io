@@ -506,6 +506,8 @@ extern void fm_gui_shred_temp_overlay(void);
 extern void process_text_editor_clicks(uint32_t mx, uint32_t my);
 extern void sys_editor_atomic_save_and_sign(void);
 extern uint32_t sys_editor_run_full_lint(void);
+extern void tz_sync_ntp_stratum1(void);
+extern void tz_apply_zone_to_rtc(int32_t z_idx);
 void render_cockpit_control_panel(void) {
     ui_bridge_begin_frame();
     gfx_draw_glass_card(60, 58, 1800, 905, 0xFF38BDF8);
@@ -632,6 +634,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             if (g_cockpit_view == 5) { if (mx < 400) { sys_execute_asynchronous_port_scan(); kstrcpy(g_hub_feedback, "[Port Audit] Audited local loopback & lwIP sockets (No external WAN NIC)."); } else { fw_hips_reload_signatures(); kstrcpy(g_hub_feedback, "[HIPS Sync] Offline (No NIC Link) - retaining boot-cached rules."); } }
             if (g_cockpit_view == 6) { if (mx < 400) { dp_shell_run_command("help linux"); dp_shell_run_command("help win32"); } else { dp_shell_run_command("clear"); } }
             if (g_cockpit_view == 7) { if (mx < 400) { octopi_sync_mirrors(); kstrcpy(g_hub_feedback, "[Octopi Sync] Checked NIC link - offline (No NIC attached)."); } else { octopi_verify_origin_locks(); kstrcpy(g_hub_feedback, "[Origin-Lock] Verified per-app database isolation."); } }
+            if (g_cockpit_view == 11) { if (mx < 400) { tz_sync_ntp_stratum1(); kstrcpy(g_hub_feedback, "[NTP Clock] Queried Stratum-1 NTP server pool."); } else { tz_apply_zone_to_rtc(5); kstrcpy(g_hub_feedback, "[RTC Shield] Applied Mountain Standard Time (Riverside, UT)."); } }
             if (g_cockpit_view == 9) { if (mx < 400) { sys_editor_atomic_save_and_sign(); kstrcpy(g_hub_feedback, "[YAML Editor] Executed Atomic Save & Ed25519 Signature Seal."); } else { (void)sys_editor_run_full_lint(); kstrcpy(g_hub_feedback, "[YAML Lint] Completed inline schema compliance scan."); } }
             if (g_cockpit_view == 8) { if (mx < 400) { fm_gui_select_security_dir(); kstrcpy(g_hub_feedback, "[VFS Explorer] Switched to /sys/security (Read-Only Base Guard)."); } else { fm_gui_shred_temp_overlay(); kstrcpy(g_hub_feedback, "[VFS Shredder] Zero-wiped /vfs/tmp volatile overlay."); } }
             if (g_cockpit_view == 7) init_package_manager_gui();
@@ -657,6 +660,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             if (g_cockpit_view == 5) { if (mx < 400) { sys_execute_asynchronous_port_scan(); kstrcpy(g_hub_feedback, "[Port Audit] Audited local loopback & lwIP sockets (No external WAN NIC)."); } else { fw_hips_reload_signatures(); kstrcpy(g_hub_feedback, "[HIPS Sync] Offline (No NIC Link) - retaining boot-cached rules."); } }
             if (g_cockpit_view == 6) { if (mx < 400) { dp_shell_run_command("help linux"); dp_shell_run_command("help win32"); } else { dp_shell_run_command("clear"); } }
             if (g_cockpit_view == 7) { if (mx < 400) { octopi_sync_mirrors(); kstrcpy(g_hub_feedback, "[Octopi Sync] Checked NIC link - offline (No NIC attached)."); } else { octopi_verify_origin_locks(); kstrcpy(g_hub_feedback, "[Origin-Lock] Verified per-app database isolation."); } }
+            if (g_cockpit_view == 11) { if (mx < 400) { tz_sync_ntp_stratum1(); kstrcpy(g_hub_feedback, "[NTP Clock] Queried Stratum-1 NTP server pool."); } else { tz_apply_zone_to_rtc(5); kstrcpy(g_hub_feedback, "[RTC Shield] Applied Mountain Standard Time (Riverside, UT)."); } }
             if (g_cockpit_view == 9) { if (mx < 400) { sys_editor_atomic_save_and_sign(); kstrcpy(g_hub_feedback, "[YAML Editor] Executed Atomic Save & Ed25519 Signature Seal."); } else { (void)sys_editor_run_full_lint(); kstrcpy(g_hub_feedback, "[YAML Lint] Completed inline schema compliance scan."); } }
             if (g_cockpit_view == 8) { if (mx < 400) { fm_gui_select_security_dir(); kstrcpy(g_hub_feedback, "[VFS Explorer] Switched to /sys/security (Read-Only Base Guard)."); } else { fm_gui_shred_temp_overlay(); kstrcpy(g_hub_feedback, "[VFS Shredder] Zero-wiped /vfs/tmp volatile overlay."); } }
             if (g_cockpit_view == 11) process_timezone_map_clicks(210, 230, 120, 130);
@@ -694,6 +698,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
 }
 
 bool cockpit_is_hotspot(int32_t mx, int32_t my) {
+    if (g_cockpit_view == 11 && ((mx >= 116 && mx <= 1236 && my >= 172 && my <= 622) || (mx >= 1268 && mx <= 1766 && my >= 386 && my <= 564))) return true;
     if (g_cockpit_view == 9 && ((mx >= 136 && mx <= 1430 && my >= 166 && my <= 200) || (mx >= 1466 && mx <= 1788 && my >= 542 && my <= 580) || (mx >= 136 && mx <= 1436 && my >= 222 && my <= 580))) return true;
     if (g_cockpit_view == 8 && mx >= 130 && mx <= 1730 && my >= 214 && my <= 482) return true;
     if (g_cockpit_view == 7 && ((mx >= 134 && mx <= 986 && my >= 247 && my <= 639) || (mx >= 1064 && mx <= 1716 && my >= 215 && my <= 639))) return true;

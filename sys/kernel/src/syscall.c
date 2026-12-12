@@ -1,4 +1,4 @@
-﻿#include "syscall.h"
+#include "syscall.h"
 #include "security_audit.h"
 #include "stdbool.h"
 
@@ -52,6 +52,8 @@ int32_t sys_arch_prctl(uint32_t code, uint64_t addr) {
     }
     return -22; // -EINVAL
 }
+
+__attribute__((naked)) void syscall_entry_asm(void) { __asm__ volatile ("sysretq"); }
 
 void init_syscall_router(void) {
     wrmsr(MSR_LSTAR, (uint64_t)syscall_entry_asm);
