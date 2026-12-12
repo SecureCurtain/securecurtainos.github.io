@@ -76,7 +76,7 @@ $irdBytes.CopyTo($img, (Clus-Offset $cIrd))
 
 $outIso = "build\securecurtain-os-v0.3.0.iso"
 if (Test-Path $outIso) { Remove-Item -Force $outIso }
-& xorriso -as mkisofs -R -J -V "SECURECURTAIN" -e efiboot.img -no-emul-boot -isohybrid-gpt-basdat -o $outIso $isoRoot 2>&1
+cmd /c "xorriso -as mkisofs -R -J -V SECURECURTAIN -e efiboot.img -no-emul-boot -isohybrid-gpt-basdat -o $outIso $isoRoot 2>&1"
 if (Test-Path $outIso) {
     $mb = [Math]::Round((Get-Item $outIso).Length / 1MB, 2)
     Write-Host "[SUCCESS] Self-Contained UEFI Bootable ISO Built: $outIso ($mb MB)" -ForegroundColor Green
