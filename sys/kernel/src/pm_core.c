@@ -1,4 +1,4 @@
-﻿#include "pm_core.h"
+#include "pm_core.h"
 #include "pm_trig.h"
 #include "security_audit.h"
 #include "stdint.h"
@@ -38,7 +38,7 @@ SwapCryptoContext g_hibernation_crypto;
 static uint8_t query_hardware_entropy(void) {
     uint32_t random_val = 0;
     // Safely emit raw hardware entropy processing call
-    asm volatile("rdrand %0" : "=r"(random_val));
+    uint32_t c_ecx = 0; __asm__ volatile("cpuid" : "=c"(c_ecx) : "a"(1) : "ebx", "edx"); uint64_t val = 0; if (c_ecx & (1U << 30)) { __asm__ volatile("rdrand %0" : "=r"(val)); } else { uint32_t lo, hi; __asm__ volatile("rdtsc" : "=a"(lo), "=d"(hi)); val = (((uint64_t)hi << 32) | lo) ^ 0x9E3779B97F4A7C15ULL; }
     return (uint8_t)(random_val & 0xFF);
 }
 

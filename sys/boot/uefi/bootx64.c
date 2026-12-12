@@ -149,7 +149,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
     bs->HandleProtocol(lip->DeviceHandle, &sfs_guid, (void**)&sfs);
     sfs->OpenVolume(sfs, &root);
 
-    CHAR16 kpath[] = u"\\boot\\securecurtain.elf";
+    CHAR16 kpath[] = u"\\boot\\SECURE~1.ELF";
     CHAR16 ipath[] = u"\\boot\\initrd.img";
     UINTN ksize = 0, isize = 0;
     uint8_t *kbuf = read_efi_file(bs, root, kpath, &ksize);
@@ -192,7 +192,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
     uint32_t *t_end = (uint32_t*)(mb2 + 64);
     t_end[0] = 0; t_end[1] = 8;
 
-    /* 5. Exit UEFI Boot Services & Jump to Kernel Entry with Multiboot2 Magic in EAX, Info in EBX */
+    /* 5. Exit UEFI Boot Services */
     UINTN mmap_sz = 0, map_key = 0, desc_sz = 0; uint32_t desc_ver = 0;
     bs->GetMemoryMap(&mmap_sz, NULL, &map_key, &desc_sz, &desc_ver);
     mmap_sz += 4096;
@@ -201,35 +201,47 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
     bs->GetMemoryMap(&mmap_sz, mmap_buf, &map_key, &desc_sz, &desc_ver);
     bs->ExitBootServices(ImageHandle, map_key);
 
-    /* Build 64-bit identity + higher-half (0xFFFFFFFF80000000) 2MB page tables at 0x80000 */
-    uint64_t *pml4 = (uint64_t*)0x80000ULL, *pdpt_lo = (uint64_t*)0x81000ULL, *pdpt_hi = (uint64_t*)0x82000ULL, *pd = (uint64_t*)0x83000ULL;
-    uefi_memset(pml4, 0, 0x4000);
-    pml4[0] = 0x81003ULL; pml4[511] = 0x82003ULL;
-    pdpt_lo[0] = 0x83003ULL; pdpt_hi[510] = 0x83003ULL;
-    for (uint64_t i = 0; i < 512; i++) pd[i] = (i * 0x200000ULL) | 0x83ULL;
+    /* 6. Place a 32-bit Protected-Mode Trampoline at 0x00007000 (identity-mapped low RAM)
+          so UEFI 64-bit mode transitions cleanly into our exact Multiboot2 _start entry! */
+    uint8_t *tramp = (uint8_t*)0x00007000ULL;
+    /* GDT at 0x7080: Null (0x00), 32-bit Code (0x08), 32-bit Data (0x10) */
+    uint64_t *gdt = (uint64_t*)0x00007080ULL;
+    gdt[0] = 0x0000000000000000ULL;
+    gdt[1] = 0x00CF9A000000FFFFULL;
+    gdt[2] = 0x00CF92000000FFFFULL;
+    struct __attribute__((packed)) { uint16_t lim; uint32_t base; } *gdtr = (void*)0x000070A0ULL;
+    gdtr->lim = 23; gdtr->base = 0x00007080U;
 
-    typedef void (*KMain64)(uint32_t magic, uint32_t mb2_addr);
-    extern void kernel_main(uint32_t magic, uint32_t mb2_addr);
-    /* Resolve kernel_main virtual address via ELF symbol table or fixed higher-half base */
-    uint64_t kmain_vaddr = 0xFFFFFFFF80100000ULL;
-    Elf64_Shdr *sh = (Elf64_Shdr*)(kbuf + eh->e_shoff);
-    for (uint16_t s = 0; s < eh->e_shnum; s++) {
-        if (sh[s].sh_type == 2U) { /* SHT_SYMTAB */
-            const char *strtab = (const char*)(kbuf + sh[sh[s].sh_link].sh_offset);
-            uint64_t *sym = (uint64_t*)(kbuf + sh[s].sh_offset);
-            UINTN count = (UINTN)(sh[s].sh_size / 24U);
-            for (UINTN idx = 0; idx < count; idx++) {
-                uint32_t st_name = *(uint32_t*)((uint8_t*)sym + idx * 24U);
-                const char *nm = strtab + st_name;
-                if (nm[0]=='k'&&nm[1]=='e'&&nm[2]=='r'&&nm[3]=='n'&&nm[4]=='e'&&nm[5]=='l'&&nm[6]=='_'&&nm[7]=='m'&&nm[8]=='a'&&nm[9]=='i'&&nm[10]=='n'&&nm[11]==0) {
-                    kmain_vaddr = *(uint64_t*)((uint8_t*)sym + idx * 24U + 8U);
-                }
-            }
-        }
-    }
+    /* 32-bit machine code at 0x7020: disable paging (CR0.PG=0, EFER.LME=0), load EAX=0x36d76289, EBX=0x90000, jmp entry_phys */
+    uint8_t code32[] = {
+        0x66, 0xB8, 0x10, 0x00,             /* mov ax, 0x10 */
+        0x8E, 0xD8, 0x8E, 0xC0, 0x8E, 0xE0, 0x8E, 0xE8, 0x8E, 0xD0, /* mov ds/es/fs/gs/ss, ax */
+        0xBC, 0x00, 0xF0, 0x07, 0x00,       /* mov esp, 0x7F000 */
+        0x0F, 0x20, 0xC0,                   /* mov eax, cr0 */
+        0x25, 0xFF, 0xFF, 0xFF, 0x7F,       /* and eax, 0x7FFFFFFF (clear PG) */
+        0x0F, 0x22, 0xC0,                   /* mov cr0, eax */
+        0xB9, 0x80, 0x00, 0x00, 0xC0,       /* mov ecx, 0xC0000080 (EFER) */
+        0x0F, 0x32,                         /* rdmsr */
+        0x25, 0xFF, 0xFE, 0xFF, 0xFF,       /* and eax, ~0x100 (clear LME) */
+        0x0F, 0x30,                         /* wrmsr */
+        0xB8, 0x89, 0x62, 0xD7, 0x36,       /* mov eax, 0x36d76289 */
+        0xBB, 0x00, 0x00, 0x09, 0x00,       /* mov ebx, 0x00090000 */
+        0xB9, 0, 0, 0, 0,                   /* mov ecx, entry_phys (patched below) */
+        0xFF, 0xE1                          /* jmp ecx */
+    };
+    *(uint32_t*)(code32 + 55) = (uint32_t)entry_phys;
+    uefi_memcpy(tramp + 0x20, code32, sizeof(code32));
 
-    __asm__ volatile ("cli\n\tmov %0, %%cr3\n\t" : : "r"(0x80000ULL) : "memory");
-    ((KMain64)kmain_vaddr)(0x36d76289U, 0x00090000U);
+    /* Far pointer at 0x70B0 -> 0x0008:0x00007020 */
+    *(uint32_t*)(tramp + 0xB0) = 0x00007020U;
+    *(uint16_t*)(tramp + 0xB4) = 0x0008U;
+
+    __asm__ volatile (
+        "cli\n\t"
+        "lgdt (%0)\n\t"
+        "ljmpl *(%1)\n\t"
+        : : "r"(0x000070A0ULL), "r"(0x000070B0ULL) : "memory"
+    );
     while (1) __asm__ volatile ("hlt");
     return EFI_SUCCESS;
 }
