@@ -397,6 +397,8 @@ extern void render_wireless_bt_panel(void);
 extern void process_wireless_bt_clicks(uint32_t mx, uint32_t my);
 extern void wireless_bt_scan_radios(void);
 extern void wireless_bt_toggle_mic_cut(void);
+extern void key_vault_seal_slot10(void);
+extern void key_vault_rekey_netlog(void);
 void render_cockpit_control_panel(void) {
     ui_bridge_begin_frame();
     gfx_draw_glass_card(60, 58, 1800, 905, 0xFF38BDF8);
@@ -487,6 +489,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
         if (ui_bridge_handle_click(mx, my, g_hub_feedback, sizeof(g_hub_feedback))) {
             if (g_cockpit_view == 2) { if (mx < 400) net_panel_rotate_tunnel_keys(); else net_panel_flush_tarpit(); }
             if (g_cockpit_view == 3 && mx < 400) { wireless_bt_scan_radios(); }
+            if (g_cockpit_view == 4) { if (mx < 400) key_vault_seal_slot10(); else key_vault_rekey_netlog(); }
             g_sub_action_count++;
             if (g_cockpit_view == 5) sys_execute_asynchronous_port_scan();
             if (g_cockpit_view == 11) process_timezone_map_clicks(210, 230, 120, 130);
@@ -520,6 +523,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
 }
 
 bool cockpit_is_hotspot(int32_t mx, int32_t my) {
+    if (g_cockpit_view == 4 && ((mx >= 148 && mx <= 1052 && my >= 228 && my <= 372) || (mx >= 148 && mx <= 678 && my >= 608 && my <= 650))) return true;
     if (g_cockpit_view == 3 && ((mx >= 335 && mx <= 640 && my >= 185 && my <= 225) || (mx >= 144 && mx <= 896 && my >= 302 && my <= 478) || (mx >= 144 && mx <= 384 && my >= 604 && my <= 652) || (mx >= 1185 && mx <= 1510 && my >= 185 && my <= 225))) return true;
     if (g_cockpit_view == 2 && ((mx >= 305 && mx <= 600 && my >= 215 && my <= 255) || (mx >= 114 && mx <= 354 && my >= 565 && my <= 613))) return true;
     if (g_cockpit_view == 0) return (mx >= 60 && mx <= 210 && my >= 70 && my <= 260);
