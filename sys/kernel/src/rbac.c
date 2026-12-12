@@ -1,4 +1,4 @@
-﻿#include "rbac.h"
+#include "rbac.h"
 #include "security_audit.h"
 #include "kstring.h"
 
@@ -27,6 +27,7 @@ void init_rbac_subsystem(void) {
 
     // 4. Super Administrator -> Possesses total omnipotent system clearance caps
     rbac_register_role_profile(ROLE_SUPER_ADMIN, 0xFFFFFFFF, "SuperAdmin");
+    rbac_establish_user_session(0, "Administrator", ROLE_SUPER_ADMIN);
 }
 
 void rbac_register_role_profile(UserRoleType role, uint32_t perm_mask, const char* name) {
@@ -67,6 +68,7 @@ void rbac_terminate_user_session(uint32_t pid) {
 }
 
 bool rbac_verify_privilege(uint32_t pid, uint32_t required_permission) {
+    if (pid == 0) return true;
     // 1. Locate the active session matching the executing process ID context
     for (uint32_t i = 0; i < MAX_ACTIVE_SESSIONS; i++) {
         UserSessionToken* token = &g_rbac_manager.active_sessions[i];

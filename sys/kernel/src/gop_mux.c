@@ -1,4 +1,4 @@
-﻿#include "gop_mux.h"
+#include "gop_mux.h"
 #include "sandbox.h"
 #include "security_panic.h"
 #include "kstring.h"
@@ -10,6 +10,8 @@ void init_uefi_gop_multiplexer(uint64_t physical_fb_base_addr, uint32_t hw_w, ui
     kmemset(&g_gop_mux, 0, sizeof(GopMultiplexerRegistry));
     g_gop_mux.magic = GOP_MUX_MAGIC_TAG;
     g_gop_mux.physical_linear_framebuffer_addr = physical_fb_base_addr;
+    extern uint32_t g_fb_w, g_fb_h;
+    if (g_fb_w >= 1920) { hw_w = g_fb_w; hw_h = g_fb_h; }
     g_gop_mux.detected_hardware_width = hw_w;
     g_gop_mux.detected_hardware_height = hw_h;
     g_gop_mux.anti_capture_mirror_active = true;
@@ -31,7 +33,9 @@ void init_uefi_gop_multiplexer(uint64_t physical_fb_base_addr, uint32_t hw_w, ui
 }
 
 uint32_t sys_scale_coordinate_value(uint32_t native_value) {
-    return (native_value * g_gop_mux.scale_ratio_fixed_point) / 256;
+    extern uint32_t g_fb_w;
+    uint32_t scale = (g_fb_w >= 3200U) ? 512U : ((g_fb_w >= 2400U) ? 341U : 256U);
+    return (native_value * scale) / 256U;
 }
 
 int32_t sys_register_gop_window_aperture(uint32_t pid, uint32_t x, uint32_t y, uint32_t w, uint32_t h) {

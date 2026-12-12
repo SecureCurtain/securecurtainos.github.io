@@ -1,4 +1,4 @@
-unsigned int g_ui_offset_x = 0, g_ui_offset_y = 0;
+unsigned int g_ui_offset_x = 0, g_ui_offset_y = 0, g_ui_scale2x = 0;
 #include "stdint.h"
 #include "stdint.h"
 extern void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color);
@@ -32,6 +32,8 @@ uint32_t detect_vga_lfb_phys(void) {
 
 uint32_t init_bochs_vbe_lfb(uint32_t w, uint32_t h) {
     g_fb_w = w; g_fb_h = h;
+    extern void init_uefi_gop_multiplexer(uint64_t physical_fb_base_addr, uint32_t hw_w, uint32_t hw_h);
+    init_uefi_gop_multiplexer(0, w, h);
     vbe_write(4, 0x00);
     vbe_write(1, (uint16_t)w);
     vbe_write(2, (uint16_t)h);
@@ -70,7 +72,7 @@ static inline uint32_t blend_argb(uint32_t bg, uint32_t fg, uint8_t alpha) {
     return 0xFF000000U | (r << 16) | (g << 8) | b;
 }
 
-void fast_lfb_fill_rect_4k(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color) {
+void fast_lfb_fill_rect_4k(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color) { if (g_ui_offset_x || g_ui_offset_y) { x += g_ui_offset_x; y += g_ui_offset_y; if (x < 84U || x >= 1825U || y < 112U || y >= 845U) return; }
     if (!g_lfb) return;
     uint32_t sx = sys_scale_coordinate_value(x);
     uint32_t sy = sys_scale_coordinate_value(y);
@@ -266,7 +268,7 @@ static void init_ps2_mouse(void) {
 }
 
 static uint32_t g_cursor_under[48][48];
-static int32_t g_prev_cx = -1, g_prev_cy = -1, g_mouse_x = 1920, g_mouse_y = 1080;
+static int32_t g_prev_cx = -1, g_prev_cy = -1, g_mouse_x = 960, g_mouse_y = 540;
 static uint32_t g_cursor_busy_frames = 0;
 static uint32_t g_cursor_spin_tick = 0;
 
@@ -313,8 +315,8 @@ static void cursor_draw(void) {
     extern bool cockpit_is_hotspot(int32_t mx, int32_t my);
     extern void draw_rotating_chrome_globe_cursor(int32_t sx, int32_t sy, uint32_t frame_phase);
 
-    int32_t sx = (int32_t)sys_scale_coordinate_value((uint32_t)g_mouse_x);
-    int32_t sy = (int32_t)sys_scale_coordinate_value((uint32_t)g_mouse_y);
+    int32_t sx = (g_mouse_x * (int32_t)g_fb_w) / 1920;
+    int32_t sy = (g_mouse_y * (int32_t)g_fb_h) / 1080;
     g_prev_cx = sx; g_prev_cy = sy;
 
     for (int r = 0; r < 48; r++) for (int c = 0; c < 48; c++) {
@@ -405,7 +407,7 @@ static void redraw_full_desktop(void) {
         render_desktop_single_icon();
     } else {
         render_cockpit_control_panel();
-        if (view == 6) term_redraw_at(1000, 480);
+        if (view == 6) term_redraw_at(500, 240);
     }
     cursor_draw();
     present_backbuffer();
@@ -428,6 +430,8 @@ void run_interactive_desktop_event_loop(void) {
     uint8_t mouse_pkt[3]; int mouse_cycle = 0;
     while (1) {
         ps2_poll_hardware_fifo();
+        static uint32_t live_spin = 0;
+        if (cockpit_get_view() == 13 && (++live_spin >= 180000U)) { live_spin = 0; redraw_full_desktop(); }
         if (g_ps2_head == g_ps2_tail) {
             if (g_cursor_busy_frames > 0) {
                 static uint64_t last_tsc = 0;
@@ -457,23 +461,28 @@ void run_interactive_desktop_event_loop(void) {
                     latest_lbtn = (mouse_pkt[0] & 0x01) != 0; mouse_updated = true;
                     if (latest_lbtn != g_prev_lbtn) break;
                 }
-            } else if (cockpit_get_view() == 6) {
+            } else if (cockpit_get_view() >= 2) {
+                extern bool cockpit_handle_subpanel_key(uint8_t sc, char ch);
                 uint8_t sc = data;
                 if (sc == 0x2A || sc == 0x36) { g_shift_held = true; continue; }
                 if (sc == 0xAA || sc == 0xB6) { g_shift_held = false; continue; }
                 if (sc & 0x80) continue;
                 char ch = g_shift_held ? scancode_shift_map[sc] : scancode_map[sc];
-                if (ch == '\t') { g_cmd_buf[g_cmd_len] = '\0'; const char* ac = NULL; dp_shell_get_live_hint(g_cmd_buf, &ac); if (ac) { kstrcpy(g_cmd_buf, ac); g_cmd_len = (int)kstrlen(g_cmd_buf); cursor_erase(); term_redraw_at(1000, 480); cursor_draw(); present_backbuffer(); } }
-                else if (ch == '\b') { if (g_cmd_len > 0) { g_cmd_len--; cursor_erase(); term_redraw_at(1000, 480); cursor_draw(); present_backbuffer(); } }
-                else if (ch == '\n') { cursor_erase(); term_exec_command(); term_redraw_at(1000, 480); cursor_draw(); present_backbuffer(); }
-                else if (ch >= 32 && ch <= 126 && g_cmd_len < 42) { g_cmd_buf[g_cmd_len++] = ch; cursor_erase(); term_redraw_at(1000, 480); cursor_draw(); present_backbuffer(); }
+                if (cockpit_get_view() != 6) {
+                    if (cockpit_handle_subpanel_key(sc, ch)) { redraw_full_desktop(); }
+                    continue;
+                }
+                if (ch == '\t') { g_cmd_buf[g_cmd_len] = '\0'; const char* ac = NULL; dp_shell_get_live_hint(g_cmd_buf, &ac); if (ac) { kstrcpy(g_cmd_buf, ac); g_cmd_len = (int)kstrlen(g_cmd_buf); cursor_erase(); term_redraw_at(500, 240); cursor_draw(); present_backbuffer(); } }
+                else if (ch == '\b') { if (g_cmd_len > 0) { g_cmd_len--; cursor_erase(); term_redraw_at(500, 240); cursor_draw(); present_backbuffer(); } }
+                else if (ch == '\n') { cursor_erase(); term_exec_command(); term_redraw_at(500, 240); cursor_draw(); present_backbuffer(); }
+                else if (ch >= 32 && ch <= 126 && g_cmd_len < 42) { g_cmd_buf[g_cmd_len++] = ch; cursor_erase(); term_redraw_at(500, 240); cursor_draw(); present_backbuffer(); }
             }
         }
         if (mouse_updated) {
             cursor_erase();
-            g_mouse_x += acc_dx * 2; g_mouse_y -= acc_dy * 2;
+            int32_t sens = ((acc_dx > 6 || acc_dx < -6 || acc_dy > 6 || acc_dy < -6) ? 3 : 2); g_mouse_x += acc_dx * sens; g_mouse_y -= acc_dy * sens;
             if (g_mouse_x < 0) g_mouse_x = 0; if (g_mouse_y < 0) g_mouse_y = 0;
-            if (g_mouse_x > 3820) g_mouse_x = 3820; if (g_mouse_y > 2140) g_mouse_y = 2140;
+            if (g_mouse_x > 1900) g_mouse_x = 1900; if (g_mouse_y > 1060) g_mouse_y = 1060;
             if (handle_mouse_click(g_mouse_x, g_mouse_y, latest_lbtn)) redraw_full_desktop();
             else cursor_draw();
         }

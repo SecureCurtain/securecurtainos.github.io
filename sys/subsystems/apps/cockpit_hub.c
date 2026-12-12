@@ -10,6 +10,7 @@ extern void fast_lfb_fill_rect_4k(uint32_t x, uint32_t y, uint32_t w, uint32_t h
 extern uint32_t run_all_subsystem_selftests(void);
 extern void sys_execute_asynchronous_port_scan(void);
 
+extern void init_whole_system_telemetry_monitor(void);
 extern void render_whole_system_telemetry_monitor(void);
 extern void render_config_panel_gui_frame(void);
 extern void render_network_configuration_panel(void);
@@ -19,6 +20,11 @@ extern void main_draw_hips_window(void);
 extern void render_network_port_auditor(void);
 extern void render_driver_installer_terminal(void);
 extern void render_administrative_backup_gui(void);
+extern void ui_bridge_begin_frame(void);
+extern bool ui_bridge_is_hotspot(int32_t mx, int32_t my);
+extern bool ui_bridge_handle_click(int32_t mx, int32_t my, char* out_msg, size_t max_len);
+extern void ui_draw_button(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const char* label, uint32_t color);
+extern void ui_draw_checkbox(uint32_t x, uint32_t y, const char* label, bool checked);
 extern void render_global_timezone_map_app(uint32_t wx, uint32_t wy);
 extern void process_timezone_map_clicks(uint32_t mx, uint32_t my, uint32_t wx, uint32_t wy);
 extern void render_crash_recovery_panel(void);
@@ -290,240 +296,168 @@ void draw_themed_emblem_4k(uint32_t bx, uint32_t by, uint32_t size, int icon_id,
         }
     }
 }
+
 void render_desktop_single_icon(void) {
-    draw_themed_emblem_4k(130, 150, 280, 0, 0xFF22D3EE, 0xFF2563EB);
-    gfx_draw_string(134, 452, "SecureCurtain", 0xFFF8FAFC);
-    gfx_draw_string(182, 494, "Cockpit", 0xFF38BDF8);
+    draw_themed_emblem_4k(78, 86, 98, 0, 0xFF22D3EE, 0xFF2563EB);
+    gfx_draw_string(60, 200, "SecureCurtain", 0xFFF8FAFC);
+    gfx_draw_string(92, 224, "Cockpit", 0xFF38BDF8);
 }
 
-static uint32_t shade_hud_gauge_subpixel(int32_t dx32, int32_t dy32, int32_t r_out32, int32_t r_tin32, int32_t r_tout32, int32_t r_in32, uint32_t pct, uint32_t c_start, uint32_t c_end, uint32_t bg) {
-    int32_t r32 = isqrt32(dx32 * dx32 + dy32 * dy32);
-    if (r32 > r_out32 + 24) return bg;
-
-    uint32_t col = bg;
-    if (r32 >= r_out32 - 32 && r32 <= r_out32) col = blend_rgb(0xFF1E293B, c_start, 85);
-    else if (r32 >= r_in32 - 16 && r32 <= r_in32 + 16) col = 0xFF182236;
-    else if (r32 < r_in32 - 16) col = 0xFF090C15;
-
-    if (r32 >= r_tin32 && r32 <= r_tout32) {
-        int32_t adx = dx32 < 0 ? -dx32 : dx32, ady = dy32 < 0 ? -dy32 : dy32;
-        int32_t ang = 0;
-        if (adx == 0 && ady == 0) ang = 0;
-        else if (adx >= ady) ang = (ady * 45) / adx;
-        else ang = 90 - (adx * 45) / ady;
-        if (dx32 < 0 && dy32 >= 0) ang = 180 - ang;
-        else if (dx32 < 0 && dy32 < 0) ang = 180 + ang;
-        else if (dx32 >= 0 && dy32 < 0) ang = 360 - ang;
-
-        int32_t sweep = (ang - 135 + 360) % 360;
-        if (sweep <= 270) {
-            int32_t mod6 = sweep % 6;
-            if (mod6 <= 2) {
-                uint32_t tick_pct = (uint32_t)(sweep * 100) / 270U;
-                if (tick_pct <= pct) {
-                    uint32_t neon = blend_rgb(c_start, c_end, (uint32_t)(sweep * 255) / 270U);
-                    uint32_t rad_t = (uint32_t)((r32 - r_tin32) * 80) / (uint32_t)(r_tout32 - r_tin32 + 1);
-                    col = blend_rgb(neon, 0xFFFFFFFF, rad_t);
-                } else {
-                    col = 0xFF182032;
-                }
-            }
-        }
-    }
-    if (r32 > r_out32) col = blend_rgb(col, bg, (uint32_t)((r32 - r_out32) * 10));
-    return col;
+static void draw_cat_card3(uint32_t x, uint32_t y, int id, uint32_t c1, uint32_t c2, const char* title, const char* sub) {
+    gfx_draw_filled_rect(x, y, 570, 145, 0xD40F172A);
+    gfx_draw_filled_rect(x, y, 3, 145, c1);
+    gfx_draw_filled_rect(x, y + 144, 570, 1, 0xFF1E293B);
+    draw_themed_emblem_4k(x + 11, y + 32, 80, id, c1, c2);
+    gfx_draw_string(x + 102, y + 36, title, 0xFFF8FAFC);
+    gfx_draw_string(x + 102, y + 74, sub,  0xFF94A3B8);
 }
 
-static void draw_hud_dial_and_graph(uint32_t x, uint32_t y, uint32_t w, uint32_t pct, const char* title, const char* sub, uint32_t c_start, uint32_t c_end, const uint8_t* trend) {
-    if (!g_lfb) return;
+static int32_t fast_atan2_deg(int32_t x, int32_t y) {
+    if (x == 0 && y == 0) return 0;
+    int32_t ax = (x < 0) ? -x : x, ay = (y < 0) ? -y : y;
+    int32_t ang = (ax >= ay) ? ((45 * ay) / ax) : (90 - (45 * ax) / ay);
+    if (x >= 0 && y >= 0) return ang;
+    if (x <  0 && y >= 0) return 180 - ang;
+    if (x <  0 && y <  0) return 180 + ang;
+    return 360 - ang;
+}
+
+static void draw_hud_dial_and_graph(uint32_t x, uint32_t y, uint32_t w, uint32_t pct, const char* title, const char* sub, uint32_t c_start, uint32_t c_end, const uint8_t* hist) {
     int32_t sx0 = (int32_t)sys_scale_coordinate_value(x);
     int32_t sy0 = (int32_t)sys_scale_coordinate_value(y);
     int32_t sw  = (int32_t)sys_scale_coordinate_value(w);
-    int32_t sh  = (int32_t)sys_scale_coordinate_value(180);
+    int32_t sh  = (int32_t)sys_scale_coordinate_value(90);
 
-    gfx_draw_filled_rect(x, y, w, 180, 0xFF07090F);
-    gfx_draw_filled_rect(x, y, w, 2, 0xFF1E293B);
-    gfx_draw_filled_rect(x, y + 178, w, 2, 0xFF1E293B);
-    gfx_draw_filled_rect(x, y, 4, 180, c_start);
+    gfx_draw_filled_rect(x, y, w, 90, 0xFF07090F);
+    gfx_draw_filled_rect(x, y, w, 1, 0xFF1E293B);
+    gfx_draw_filled_rect(x, y + 89, w, 1, 0xFF1E293B);
+    gfx_draw_filled_rect(x, y, 2, 90, c_start);
 
-    /* 32x Sub-Pixel + 2x2 Supersampled 270-Degree Radial Tick-Mark Gauge */
-    int32_t cx = sx0 + (sh / 2) + 4;
-    int32_t cy = sy0 + (sh / 2) + 2;
+    /* 32x Sub-Pixel 270-Degree Radial Tick-Mark Gauge */
+    int32_t cx = sx0 + (sh / 2) + 2;
+    int32_t cy = sy0 + (sh / 2) + 1;
     int32_t r_outer = (sh * 41) / 100;
     int32_t r_out32 = r_outer * 32;
-    int32_t r_tout32 = (r_outer - 4) * 32;
-    int32_t r_tin32  = (r_outer - 13) * 32;
-    int32_t r_in32   = (r_outer - 16) * 32;
+    int32_t r_in32  = (r_outer * 68) / 100 * 32;
+    int32_t active_deg = (int32_t)((pct * 270U) / 100U);
 
-    for (int32_t py = cy - r_outer - 2; py <= cy + r_outer + 2; py++) {
-        if (py < 0 || py >= (int32_t)g_fb_h) continue;
-        int32_t dy32 = (py - cy) * 32;
-        for (int32_t px = cx - r_outer - 2; px <= cx + r_outer + 2; px++) {
-            if (px < 0 || px >= (int32_t)g_fb_w) continue;
-            int32_t dx32 = (px - cx) * 32;
-            uint32_t bg = g_lfb[(uint32_t)py * g_fb_w + (uint32_t)px];
-            uint32_t s0 = shade_hud_gauge_subpixel(dx32 - 8, dy32 - 8, r_out32, r_tin32, r_tout32, r_in32, pct, c_start, c_end, bg);
-            uint32_t s1 = shade_hud_gauge_subpixel(dx32 + 8, dy32 - 8, r_out32, r_tin32, r_tout32, r_in32, pct, c_start, c_end, bg);
-            uint32_t s2 = shade_hud_gauge_subpixel(dx32 - 8, dy32 + 8, r_out32, r_tin32, r_tout32, r_in32, pct, c_start, c_end, bg);
-            uint32_t s3 = shade_hud_gauge_subpixel(dx32 + 8, dy32 + 8, r_out32, r_tin32, r_tout32, r_in32, pct, c_start, c_end, bg);
-            g_lfb[(uint32_t)py * g_fb_w + (uint32_t)px] = blend_rgb(blend_rgb(s0, s1, 128), blend_rgb(s2, s3, 128), 128);
+    for (int32_t dy = -r_outer - 2; dy <= r_outer + 2; dy++) {
+        uint32_t py = (uint32_t)(cy + dy);
+        if (py >= g_fb_h) continue;
+        for (int32_t dx = -r_outer - 2; dx <= r_outer + 2; dx++) {
+            uint32_t px = (uint32_t)(cx + dx);
+            if (px >= g_fb_w) continue;
+            int32_t r32 = isqrt32((dx * 32) * (dx * 32) + (dy * 32) * (dy * 32));
+            if (r32 < r_in32 - 16 || r32 > r_out32 + 16) continue;
+            int32_t deg = fast_atan2_deg(dx, dy) - 135;
+            if (deg < 0) deg += 360;
+            if (deg > 270) continue;
+            int32_t seg = deg % 10;
+            if (seg >= 7) continue;
+            uint32_t col = (deg <= active_deg) ? blend_rgb(c_start, c_end, (uint32_t)(deg * 255) / 270U) : 0xFF1E293B;
+            g_lfb[py * g_fb_w + px] = col;
         }
     }
 
-    char pct_buf[12];
+    char pct_buf[8];
     ksnprintf(pct_buf, sizeof(pct_buf), "%u%%", pct);
-    gfx_draw_string(x + (pct >= 100 ? 54U : 64U), y + 76, pct_buf, 0xFFF8FAFC);
-    gfx_draw_string(x + 186, y + 18, title, 0xFFF8FAFC);
-    gfx_draw_string(x + 186, y + 54, sub,   0xFF94A3B8);
+    gfx_draw_string(x + (pct >= 100 ? 27U : 32U), y + 38, pct_buf, 0xFFF8FAFC);
+    gfx_draw_string(x + 93, y + 9, title, 0xFFF8FAFC);
+    gfx_draw_string(x + 93, y + 27, sub, 0xFF94A3B8);
 
-    /* 32x Sub-Pixel Smooth Cubic-Eased Spline Waveform + Anti-Aliased Neon Core */
-    int32_t gx0 = sx0 + (int32_t)sys_scale_coordinate_value(186);
-    int32_t gy0 = sy0 + (int32_t)sys_scale_coordinate_value(98);
-    int32_t gw  = sw  - (int32_t)sys_scale_coordinate_value(210);
-    int32_t gh  = (int32_t)sys_scale_coordinate_value(64);
-    if (gw > 32 && gh > 12) {
-        int32_t gh32 = gh * 32;
-        for (int32_t px = 0; px < gw; px++) {
-            uint32_t dx = (uint32_t)(gx0 + px);
-            if (dx >= g_fb_w) break;
-
-            int32_t pos15 = (px * 15 * 256) / (gw - 1);
-            int32_t idx = pos15 >> 8;
-            int32_t f = pos15 & 255;
-            if (idx >= 15) { idx = 14; f = 256; }
-            /* Smoothstep cubic ease: f^2 * (3 - 2f) */
-            int32_t ease = (f * f * (768 - 2 * f)) >> 16;
-            int32_t v0 = (int32_t)trend[idx], v1 = (int32_t)trend[idx + 1];
-            int32_t val256 = (v0 * 256) + ((v1 - v0) * ease);
-            int32_t line_y32 = (gy0 * 32) + gh32 - 96 - ((val256 * (gh - 8)) >> 3);
-
-            uint32_t wave_col = blend_rgb(c_start, c_end, (uint32_t)(px * 255) / (uint32_t)gw);
-            uint32_t core_hi  = blend_rgb(wave_col, 0xFFFFFFFF, 105);
-
-            for (int32_t py = gy0; py < gy0 + gh; py++) {
-                if (py < 0 || py >= (int32_t)g_fb_h) continue;
-                uint32_t dst_idx = (uint32_t)py * g_fb_w + dx;
-                uint32_t base = (py == gy0 + gh / 2) ? 0xFF111827 : 0xFF07090F;
-                int32_t dist32 = (py * 32) - line_y32;
-                int32_t adist32 = dist32 < 0 ? -dist32 : dist32;
-
-                if (adist32 <= 44) {
-                    /* Sub-pixel anti-aliased glowing spline stroke */
-                    uint32_t stroke_col = (adist32 <= 18) ? core_hi : wave_col;
-                    uint32_t alpha = (adist32 <= 22) ? 255U : (uint32_t)((44 - adist32) * 255) / 22U;
-                    uint32_t under = (dist32 > 0) ? blend_rgb(base, wave_col, (uint32_t)((gy0 + gh - py) * 95) / (uint32_t)gh) : base;
-                    g_lfb[dst_idx] = blend_rgb(under, stroke_col, alpha);
-                } else if (dist32 > 44) {
-                    uint32_t fade = (uint32_t)((gy0 + gh - py) * 95) / (uint32_t)gh;
-                    g_lfb[dst_idx] = blend_rgb(base, wave_col, fade);
-                } else {
-                    g_lfb[dst_idx] = base;
-                }
+    /* Real-Time History Area Graph */
+    int32_t gx0 = sx0 + (int32_t)sys_scale_coordinate_value(93);
+    int32_t gy0 = sy0 + (int32_t)sys_scale_coordinate_value(49);
+    int32_t gw  = sw  - (int32_t)sys_scale_coordinate_value(105);
+    int32_t gh  = (int32_t)sys_scale_coordinate_value(32);
+    if (gw > 15 && gh > 8 && hist) {
+        for (int32_t col = 0; col < gw; col++) {
+            uint32_t px = (uint32_t)(gx0 + col);
+            if (px >= g_fb_w) break;
+            int32_t pos = (col * 15 * 256) / gw;
+            int32_t idx = pos >> 8;
+            int32_t frac = pos & 255;
+            int32_t v0 = hist[idx], v1 = hist[idx < 15 ? idx + 1 : 15];
+            int32_t val = v0 + (((v1 - v0) * frac) >> 8);
+            int32_t top_y = gy0 + gh - ((val * gh) / 100);
+            for (int32_t row = top_y; row <= gy0 + gh; row++) {
+                uint32_t py = (uint32_t)row;
+                if (py >= g_fb_h) continue;
+                g_lfb[py * g_fb_w + px] = (row <= top_y + 1) ? c_start : blend_rgb(0xFF07090F, c_start, 55U);
             }
         }
     }
 }
-static void draw_cat_card3(uint32_t x, uint32_t y, int id, uint32_t c1, uint32_t c2, const char* title, const char* sub) {
-    gfx_draw_filled_rect(x, y, 1140, 290, 0xD40F172A);
-    gfx_draw_filled_rect(x, y, 6, 290, c1);
-    gfx_draw_filled_rect(x, y + 288, 1140, 2, 0xFF1E293B);
-    draw_themed_emblem_4k(x + 22, y + 65, 160, id, c1, c2);
-    gfx_draw_string(x + 204, y + 72, title, 0xFFF8FAFC);
-    gfx_draw_string(x + 204, y + 148, sub,  0xFF94A3B8);
-}
+static uint32_t g_sub_action_count = 0;
 
 void render_cockpit_control_panel(void) {
-    gfx_draw_glass_card(120, 116, 3600, 1810, 0xFF38BDF8);
-    draw_themed_emblem_4k(3640, 124, 68, 9, 0xFFFB7185, 0xFFBE123C);
+    ui_bridge_begin_frame();
+    gfx_draw_glass_card(60, 58, 1800, 905, 0xFF38BDF8);
 
     if (g_cockpit_view == 1) {
-        draw_themed_emblem_4k(140, 126, 62, 0, 0xFF22D3EE, 0xFF2563EB);
-        gfx_draw_string(220, 140, "SecureCurtain Cockpit  |  Unified System HUD & 12-Module Control Center", 0xFFF8FAFC);
+        draw_themed_emblem_4k(70, 63, 31, 0, 0xFF22D3EE, 0xFF2563EB);
+        gfx_draw_string(110, 70, "SecureCurtain Cockpit  |  Unified System HUD & 12-Module Control Center", 0xFFF8FAFC);
 
         static const uint8_t t_cpu[16] = {12, 8, 6, 5, 9, 4, 4, 7, 5, 4, 3, 6, 4, 5, 4, 4};
         static const uint8_t t_mem[16] = {10, 12, 14, 15, 16, 17, 17, 18, 18, 18, 18, 18, 18, 18, 18, 18};
         static const uint8_t t_net[16] = {5, 18, 24, 14, 10, 8, 12, 22, 16, 11, 9, 14, 12, 10, 12, 12};
         static const uint8_t t_sec[16] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
 
-        draw_hud_dial_and_graph(168,  204, 840, 4,   "CPU & APIC (16 Cores)", "Balanced  |  0.04 Load",    0xFF22D3EE, 0xFFA855F7, t_cpu);
-        draw_hud_dial_and_graph(1044, 204, 840, 18,  "MEMORY & AES SWAP",     "412 / 8192 MB Verified",    0xFF38BDF8, 0xFFEC4899, t_mem);
-        draw_hud_dial_and_graph(1920, 204, 840, 12,  "TUNNEL & TCP TARPIT",   "tun0 10.0.0.1 | 128 Slots", 0xFF10B981, 0xFF38BDF8, t_net);
-        draw_hud_dial_and_graph(2796, 204, 876, 100, "RING 0 INTEGRITY",      "176 Mods | 5/5 Tests PASS", 0xFFF59E0B, 0xFFEF4444, t_sec);
+        draw_hud_dial_and_graph(84,   102, 420, 4,   "CPU & APIC (16 Cores)", "Balanced  |  0.04 Load",    0xFF22D3EE, 0xFFA855F7, t_cpu);
+        draw_hud_dial_and_graph(522,  102, 420, 18,  "MEMORY & AES SWAP",     "412 / 8192 MB Verified",    0xFF38BDF8, 0xFFEC4899, t_mem);
+        draw_hud_dial_and_graph(960,  102, 420, 12,  "TUNNEL & TCP TARPIT",   "tun0 10.0.0.1 | 128 Slots", 0xFF10B981, 0xFF38BDF8, t_net);
+        draw_hud_dial_and_graph(1398, 102, 438, 100, "RING 0 INTEGRITY",      "176 Mods | 5/5 Tests PASS", 0xFFF59E0B, 0xFFEF4444, t_sec);
 
-        /* 3-Column x 4-Row (12-Icon) 3D Chrome Control Center Grid */
-        draw_cat_card3(168,  416, 1,  0xFF38BDF8, 0xFF4F46E5, "1. Ethernet & Tunnel",   "NICs, tun0 10.0.0.1 & DNS");
-        draw_cat_card3(1350, 416, 2,  0xFF2DD4BF, 0xFF0284C7, "2. Wireless & Bluetooth", "Wi-Fi & Sandboxed BT HID");
-        draw_cat_card3(2532, 416, 3,  0xFFC084FC, 0xFF7C3AED, "3. Crypto & Key Vault",   "Slots 10/11 & AES-256 XTS");
+        draw_cat_card3(84,   208, 1,  0xFF38BDF8, 0xFF4F46E5, "1. Ethernet & Tunnel",   "NICs, tun0 10.0.0.1 & DNS");
+        draw_cat_card3(675,  208, 2,  0xFF2DD4BF, 0xFF0284C7, "2. Wireless & Bluetooth", "Wi-Fi & Sandboxed BT HID");
+        draw_cat_card3(1266, 208, 3,  0xFFC084FC, 0xFF7C3AED, "3. Crypto & Key Vault",   "Slots 10/11 & AES-256 XTS");
 
-        draw_cat_card3(168,  732, 4,  0xFFFB7185, 0xFFE11D48, "4. Firewall, Ports & HIPS","Rules, Port Audit & Sigs");
-        draw_cat_card3(1350, 732, 5,  0xFF34D399, 0xFF059669, "5. Dual-Persona Shell",   "510+ Linux & Win32 Cmds");
-        draw_cat_card3(2532, 732, 6,  0xFFFBBF24, 0xFFD97706, "6. Octopi & Driver Wrap", "Debian/Arch & .ko/.sys");
+        draw_cat_card3(84,   366, 4,  0xFFFB7185, 0xFFE11D48, "4. Firewall, Ports & HIPS","Rules, Port Audit & Sigs");
+        draw_cat_card3(675,  366, 5,  0xFF34D399, 0xFF059669, "5. Dual-Persona Shell",   "510+ Linux & Win32 Cmds");
+        draw_cat_card3(1266, 366, 6,  0xFFFBBF24, 0xFFD97706, "6. Octopi & Driver Wrap", "Debian/Arch & .ko/.sys");
 
-        draw_cat_card3(168,  1048, 11, 0xFF60A5FA, 0xFF1D4ED8, "7. VFS File Explorer",   "Sandboxed Multi-Tier VFS");
-        draw_cat_card3(1350, 1048, 12, 0xFFA78BFA, 0xFF6D28D9, "8. YAML & Policy Editor", "Atomic Config & YAML Scan");
-        draw_cat_card3(2532, 1048, 13, 0xFF22D3EE, 0xFF0891B2, "9. Secure Tunnel Chat",   "Zero-Telemetry E2E Chat");
+        draw_cat_card3(84,   524, 11, 0xFF60A5FA, 0xFF1D4ED8, "7. VFS File Explorer",   "Sandboxed Multi-Tier VFS");
+        draw_cat_card3(675,  524, 12, 0xFFA78BFA, 0xFF6D28D9, "8. YAML & Policy Editor", "Atomic Config & YAML Scan");
+        draw_cat_card3(1266, 524, 13, 0xFF22D3EE, 0xFF0891B2, "9. Secure Tunnel Chat",   "Zero-Telemetry E2E Chat");
 
-        draw_cat_card3(168,  1364, 14, 0xFF2DD4BF, 0xFF0F766E, "10. Timezone & NTP Map",  "Stratum-2 Clock & Zones");
-        draw_cat_card3(1350, 1364, 7,  0xFFFACC15, 0xFFEA580C, "11. Users & Lockdown",    "UID 5000/5001 & Timers");
-        draw_cat_card3(2532, 1364, 8,  0xFF818CF8, 0xFF2563EB, "12. Telemetry & Recovery","Dials, Backup & Crash Log");
+        draw_cat_card3(84,   682, 14, 0xFF2DD4BF, 0xFF0F766E, "10. Timezone & NTP Map",  "Stratum-2 Clock & Zones");
+        draw_cat_card3(675,  682, 7,  0xFFFACC15, 0xFFEA580C, "11. Users & Lockdown",    "UID 5000/5001 & Timers");
+        draw_cat_card3(1266, 682, 8,  0xFF818CF8, 0xFF2563EB, "12. Telemetry & Recovery","Dials, Backup & Crash Log");
     } else {
-        draw_themed_emblem_4k(142, 122, 72, 10, 0xFF38BDF8, 0xFF2563EB);
-        gfx_draw_string(230, 142, "Back", 0xFF38BDF8);
         extern uint32_t g_ui_offset_x, g_ui_offset_y;
-        gfx_draw_filled_rect(168, 224, 3504, 1480, 0xFF090D16);
+        gfx_draw_filled_rect(84, 112, 1752, 740, 0xFF090D16);
+        const char* mod_title = "Module";
+        if (g_cockpit_view == 2) { mod_title = "1. Ethernet & Cryptographic Tunnel"; g_ui_offset_x = 100; g_ui_offset_y = 120; network_gui_render_panel(1, 1, 1); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Rotate Tunnel Keys", 0xFF065F46); ui_draw_button(410, 770, 280, 34, "Flush DNS & Tarpit", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "DNS Leak Guard", true); }
+        else if (g_cockpit_view == 3) { mod_title = "2. Wireless & Isolated Bluetooth Shield"; g_ui_offset_x = 100; g_ui_offset_y = 120; bluetooth_gui_render_window(1); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Scan Isolated Radios", 0xFF0F766E); ui_draw_button(410, 770, 280, 34, "Arm Hardware Mic Cut", 0xFF991B1B); ui_draw_checkbox(720, 777, "Sandbox BT HID/Audio", true); }
+        else if (g_cockpit_view == 4) { mod_title = "3. Cryptography & Hardware Keyring"; g_ui_offset_x = 100; g_ui_offset_y = 120; render_secure_key_registration_utility(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Seal Slot 10 AES-256", 0xFF5B21B6); ui_draw_button(410, 770, 280, 34, "Re-Key NetLog Vault", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "Cold-Boot RAM Scrub", true); }
+        else if (g_cockpit_view == 5) { mod_title = "4. Firewall Rules, Port Auditor & HIPS"; g_ui_offset_x = 100; g_ui_offset_y = 120; render_network_port_auditor(); g_ui_offset_x = 940; g_ui_offset_y = 120; fw_config_window_paint(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Run Live Port Audit", 0xFF9F1239); ui_draw_button(410, 770, 280, 34, "Reload YARA/HIPS Sigs", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "Stealth Drop Unsolicited", true); }
+        else if (g_cockpit_view == 6) { mod_title = "5. Dual-Persona Command Shell (510+ Commands)"; }
+        else if (g_cockpit_view == 7) { mod_title = "6. Octopi Package Center & Ring 3 Driver Wrapper"; g_ui_offset_x = 100; g_ui_offset_y = 120; pkg_manager_gui_render_window(); g_ui_offset_x = 940; g_ui_offset_y = 120; render_driver_installer_terminal(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Sync Octopi Mirrors", 0xFFB45309); ui_draw_button(410, 770, 280, 34, "Verify Origin-Lock", 0xFF065F46); ui_draw_checkbox(720, 777, "Block Cross-PM Trample", true); }
+        else if (g_cockpit_view == 8) { mod_title = "7. Sandboxed VFS File Explorer"; g_ui_offset_x = 100; g_ui_offset_y = 120; fm_gui_render_window(NULL, 0, 1); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Browse /sys/security", 0xFF1D4ED8); ui_draw_button(410, 770, 280, 34, "Shred Temp Overlay", 0xFF991B1B); ui_draw_checkbox(720, 777, "Read-Only Base Guard", true); }
+        else if (g_cockpit_view == 9) { mod_title = "8. Secure Policy & YAML Editor (Type Live)"; g_ui_offset_x = 100; g_ui_offset_y = 120; render_secure_text_editor(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Atomic Save & Sign", 0xFF5B21B6); ui_draw_button(410, 770, 280, 34, "Run Inline YAML Lint", 0xFF065F46); ui_draw_checkbox(720, 777, "Enforce Schema Check", true); }
+        else if (g_cockpit_view == 10) { mod_title = "9. Zero-Telemetry Encrypted Tunnel Chat (Type Live)"; g_ui_offset_x = 100; g_ui_offset_y = 120; render_chat_window_frame(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Verify Peer Ed25519", 0xFF0E7490); ui_draw_button(410, 770, 280, 34, "Wipe Ephemeral Buffer", 0xFF991B1B); ui_draw_checkbox(720, 777, "Perfect Forward Secrecy", true); }
+        else if (g_cockpit_view == 11) { mod_title = "10. Global Timezone & NTP Stratum-2 World Map"; render_global_timezone_map_app(120, 130); ui_draw_button(110, 770, 280, 34, "Sync Stratum-2 NTP", 0xFF0F766E); ui_draw_button(410, 770, 280, 34, "Cycle Timezone Group", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "30-Min Polite Rate Guard", true); }
+        else if (g_cockpit_view == 12) { mod_title = "11. Users, RBAC & Lockdown Policy Station"; g_ui_offset_x = 100; g_ui_offset_y = 120; render_config_panel_gui_frame(); g_ui_offset_x = 940; g_ui_offset_y = 120; render_administrative_user_management_panel(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Enforce Admin RBAC", 0xFFB45309); ui_draw_button(410, 770, 280, 34, "Arm 15-Min Lock Timer", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "Require Secondary PIN", true); }
+        else if (g_cockpit_view == 13) { mod_title = "12. Telemetry Dials, SSD Shadow Backup & Crash Recovery"; g_ui_offset_x = 80; g_ui_offset_y = 105; render_whole_system_telemetry_monitor(); g_ui_offset_x = 1010; g_ui_offset_y = 105; render_administrative_backup_gui(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Trigger 2h SSD Shadow", 0xFF065F46); ui_draw_button(410, 770, 280, 34, "Run 176-Mod Self-Test", 0xFF1D4ED8); ui_draw_checkbox(720, 777, "Auto-Heal <15ms Watchdog", true); }
 
-        if (g_cockpit_view == 2) {
-            gfx_draw_string(420, 142, "|   Ethernet & Cryptographic Tunnel", 0xFFF8FAFC);
-            g_ui_offset_x = 180; g_ui_offset_y = 220; render_network_configuration_panel();
-            g_ui_offset_x = 1900; g_ui_offset_y = 220; network_gui_render_panel(1, 1, 1); g_ui_offset_x = 0; g_ui_offset_y = 0;
-        } else if (g_cockpit_view == 3) {
-            gfx_draw_string(420, 142, "|   Wireless & Isolated Bluetooth Shield", 0xFFF8FAFC);
-            g_ui_offset_x = 180; g_ui_offset_y = 220; bluetooth_gui_render_window(1); g_ui_offset_x = 0; g_ui_offset_y = 0;
-        } else if (g_cockpit_view == 4) {
-            gfx_draw_string(420, 142, "|   Cryptography & Hardware Keyring", 0xFFF8FAFC);
-            g_ui_offset_x = 180; g_ui_offset_y = 220; render_secure_key_registration_utility(); g_ui_offset_x = 0; g_ui_offset_y = 0;
-        } else if (g_cockpit_view == 5) {
-            gfx_draw_string(420, 142, "|   Firewall Rules, Port Auditor & HIPS", 0xFFF8FAFC);
-            g_ui_offset_x = 160;  g_ui_offset_y = 220; fw_config_window_paint();
-            g_ui_offset_x = 1320; g_ui_offset_y = 220; render_network_port_auditor();
-            g_ui_offset_x = 2480; g_ui_offset_y = 220; main_draw_hips_window(); g_ui_offset_x = 0; g_ui_offset_y = 0;
-        } else if (g_cockpit_view == 6) {
-            gfx_draw_string(420, 142, "|   Dual-Persona Command Shell (510+ Commands)", 0xFFF8FAFC);
-        } else if (g_cockpit_view == 7) {
-            gfx_draw_string(420, 142, "|   Octopi Package Center & Ring 3 Driver Wrapper", 0xFFF8FAFC);
-            g_ui_offset_x = 160;  g_ui_offset_y = 220; pkg_manager_gui_render_window();
-            g_ui_offset_x = 1920; g_ui_offset_y = 220; render_driver_installer_terminal(); g_ui_offset_x = 0; g_ui_offset_y = 0;
-        } else if (g_cockpit_view == 8) {
-            gfx_draw_string(420, 142, "|   Sandboxed VFS File Explorer", 0xFFF8FAFC);
-            g_ui_offset_x = 180; g_ui_offset_y = 220; fm_gui_render_window(NULL, 0, 1); g_ui_offset_x = 0; g_ui_offset_y = 0;
-        } else if (g_cockpit_view == 9) {
-            gfx_draw_string(420, 142, "|   Secure Policy & YAML Editor", 0xFFF8FAFC);
-            g_ui_offset_x = 180; g_ui_offset_y = 220; render_secure_text_editor(); g_ui_offset_x = 0; g_ui_offset_y = 0;
-        } else if (g_cockpit_view == 10) {
-            gfx_draw_string(420, 142, "|   Zero-Telemetry Encrypted Tunnel Chat", 0xFFF8FAFC);
-            g_ui_offset_x = 180; g_ui_offset_y = 220; render_chat_window_frame(); g_ui_offset_x = 0; g_ui_offset_y = 0;
-        } else if (g_cockpit_view == 11) {
-            gfx_draw_string(420, 142, "|   Global Timezone & NTP Stratum-2 World Map", 0xFFF8FAFC);
-            render_global_timezone_map_app(240, 260);
-        } else if (g_cockpit_view == 12) {
-            gfx_draw_string(420, 142, "|   Users, RBAC & Lockdown Policy Station", 0xFFF8FAFC);
-            g_ui_offset_x = 140;  g_ui_offset_y = 220; render_config_panel_gui_frame();
-            g_ui_offset_x = 1880; g_ui_offset_y = 220; render_administrative_user_management_panel(); g_ui_offset_x = 0; g_ui_offset_y = 0;
-        } else if (g_cockpit_view == 13) {
-            gfx_draw_string(420, 142, "|   Telemetry Dials, SSD Shadow Backup & Crash Recovery", 0xFFF8FAFC);
-            g_ui_offset_x = 140;  g_ui_offset_y = 220; render_whole_system_telemetry_monitor();
-            g_ui_offset_x = 1920; g_ui_offset_y = 220; render_administrative_backup_gui();
-            g_ui_offset_x = 1920; g_ui_offset_y = 920; render_crash_recovery_panel(); g_ui_offset_x = 0; g_ui_offset_y = 0;
-        }
+        gfx_draw_filled_rect(64, 60, 1792, 48, 0xFF0B1120);
+        draw_themed_emblem_4k(71, 62, 36, 10, 0xFF38BDF8, 0xFF2563EB);
+        gfx_draw_string(115, 72, "Back", 0xFF38BDF8);
+        gfx_draw_string(190, 72, "|", 0xFF475569);
+        gfx_draw_string(210, 72, mod_title, 0xFFF8FAFC);
     }
-    gfx_draw_filled_rect(168, 1744, 3504, 110, 0xFF0F172A); gfx_draw_string(200, 1784, g_hub_feedback, g_hub_fb_color);
+
+    draw_themed_emblem_4k(1820, 62, 34, 9, 0xFFFB7185, 0xFFBE123C);
+    gfx_draw_filled_rect(84, 872, 1752, 55, 0xFF0F172A);
+    gfx_draw_string(100, 892, g_hub_feedback, g_hub_fb_color);
 }
+
 bool handle_cockpit_click(int32_t mx, int32_t my) {
-    if (g_cockpit_view == 0) { if (mx >= 120 && mx <= 420 && my >= 140 && my <= 520) { g_cockpit_view = 1; return true; } return false; }
-    if (mx >= 3630 && mx <= 3716 && my >= 118 && my <= 198) { g_cockpit_view = 0; return true; }
+    if (g_cockpit_view == 0) { if (mx >= 60 && mx <= 210 && my >= 70 && my <= 260) { g_cockpit_view = 1; return true; } return false; }
+    if (mx >= 1815 && mx <= 1858 && my >= 59 && my <= 99) { g_cockpit_view = 0; return true; }
     if (g_cockpit_view == 1) {
-        int col = (mx >= 168 && mx <= 1308) ? 0 : ((mx >= 1350 && mx <= 2490) ? 1 : ((mx >= 2532 && mx <= 3672) ? 2 : -1));
-        int row = (my >= 416 && my <= 706) ? 0 : ((my >= 732 && my <= 1022) ? 1 : ((my >= 1048 && my <= 1338) ? 2 : ((my >= 1364 && my <= 1654) ? 3 : -1)));
+        int col = (mx >= 84 && mx <= 654) ? 0 : ((mx >= 675 && mx <= 1245) ? 1 : ((mx >= 1266 && mx <= 1836) ? 2 : -1));
+        int row = (my >= 208 && my <= 353) ? 0 : ((my >= 366 && my <= 511) ? 1 : ((my >= 524 && my <= 669) ? 2 : ((my >= 682 && my <= 827) ? 3 : -1)));
         if (col >= 0 && row >= 0) {
             int idx = row * 3 + col;
             g_cockpit_view = idx + 2;
@@ -531,43 +465,65 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             if (g_cockpit_view == 7) init_package_manager_gui();
             if (g_cockpit_view == 9) init_secure_text_editor();
             if (g_cockpit_view == 10) init_secure_chat_app();
-            if (g_cockpit_view == 13) (void)run_all_subsystem_selftests();
-            ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Cockpit] Opened Module #%d. Click Back (<-) to close cleanly.", idx + 1);
+            if (g_cockpit_view == 13) { init_whole_system_telemetry_monitor(); (void)run_all_subsystem_selftests(); }
+            ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Cockpit] Opened Module #%d. Use controls below or click Back (<-).", idx + 1);
+            g_hub_fb_color = 0xFF38BDF8;
             return true;
         }
     } else {
-        if (mx >= 136 && mx <= 380 && my >= 118 && my <= 198) {
+        if (mx >= 68 && mx <= 190 && my >= 59 && my <= 99) {
             g_cockpit_view = 1;
             kstrcpy(g_hub_feedback, "Sub-panel closed cleanly. Returned to 12-Module Cockpit.");
+            g_hub_fb_color = 0xFF38BDF8;
             return true;
         }
-        /* Forward clicks inside the active sub-panel */
-        if (g_cockpit_view == 2) { process_network_panel_mouse_clicks((uint32_t)(mx - 180), (uint32_t)(my - 220)); return true; }
-        if (g_cockpit_view == 4) { process_key_registration_mouse_clicks((uint32_t)(mx - 180), (uint32_t)(my - 220)); return true; }
-        if (g_cockpit_view == 5 && mx < 1300) { on_click_apply_rule_button(); return true; }
-        if (g_cockpit_view == 7 && mx >= 1920) { process_driver_installer_terminal_clicks((uint32_t)(mx - 1920), (uint32_t)(my - 220)); return true; }
-        if (g_cockpit_view == 11) { process_timezone_map_clicks((uint32_t)mx, (uint32_t)my, 240, 260); return true; }
-        if (g_cockpit_view == 12 && mx >= 1880) { process_administrative_panel_mouse_clicks((uint32_t)(mx - 1880), (uint32_t)(my - 220)); return true; }
-        if (g_cockpit_view == 13) {
-            if (mx < 1900) process_telemetry_monitor_mouse_clicks((uint32_t)(mx - 140), (uint32_t)(my - 220));
-            else process_administrative_backup_clicks((uint32_t)(mx - 1920), (uint32_t)(my - 220));
+        if (ui_bridge_handle_click(mx, my, g_hub_feedback, sizeof(g_hub_feedback))) {
+            g_sub_action_count++;
+            if (g_cockpit_view == 5) sys_execute_asynchronous_port_scan();
+            if (g_cockpit_view == 11) process_timezone_map_clicks(210, 230, 120, 130);
+            if (g_cockpit_view == 13) (void)run_all_subsystem_selftests();
+            g_hub_fb_color = 0xFF6EE7B7;
             return true;
+        }
+        if (my >= 105 && my <= 760) {
+            uint32_t lx = (mx > 100) ? (uint32_t)(mx - 100) : 0U;
+            uint32_t ly = (uint32_t)(my - 120);
+            if (g_cockpit_view == 2) { process_network_panel_mouse_clicks(lx, ly); kstrcpy(g_hub_feedback, "[Ethernet & Tunnel] Updated interface / DHCP configuration."); return true; }
+            if (g_cockpit_view == 4) { process_key_registration_mouse_clicks(lx, ly); kstrcpy(g_hub_feedback, "[Key Vault] Updated slot selection / committed key."); return true; }
+            if (g_cockpit_view == 7 && mx >= 940) { process_driver_installer_terminal_clicks((uint32_t)(mx - 940), ly); kstrcpy(g_hub_feedback, "[Driver Wrapper] Executed OEM driver build action."); return true; }
+            if (g_cockpit_view == 11) { process_timezone_map_clicks((uint32_t)mx, (uint32_t)my, 120, 130); kstrcpy(g_hub_feedback, "[Timezone & NTP] Updated active world zone & Stratum-2 offset."); return true; }
+            if (g_cockpit_view == 12 && mx >= 940) { process_administrative_panel_mouse_clicks((uint32_t)(mx - 940), ly); kstrcpy(g_hub_feedback, "[Users & RBAC] Updated user role / session privileges."); return true; }
+            if (g_cockpit_view == 13) {
+                if (mx < 1055) {
+                    process_telemetry_monitor_mouse_clicks((mx > 80) ? (uint32_t)(mx - 80) : 0U, (uint32_t)(my - 105));
+                    kstrcpy(g_hub_feedback, "[Telemetry Monitor] Updated tab / process action.");
+                } else {
+                    process_administrative_backup_clicks((uint32_t)(mx - 1010), (uint32_t)(my - 105));
+                    kstrcpy(g_hub_feedback, "[SSD Backup] Executed encrypted partition backup action.");
+                }
+                return true;
+            }
         }
     }
     return false;
 }
+
 bool cockpit_is_hotspot(int32_t mx, int32_t my) {
-    if (g_cockpit_view == 0) return (mx >= 120 && mx <= 420 && my >= 140 && my <= 520);
-    if (mx >= 3630 && mx <= 3716 && my >= 118 && my <= 198) return true;
+    if (g_cockpit_view == 0) return (mx >= 60 && mx <= 210 && my >= 70 && my <= 260);
+    if (mx >= 1815 && mx <= 1858 && my >= 59 && my <= 99) return true;
     if (g_cockpit_view == 1) {
-        int col = (mx >= 168 && mx <= 1308) ? 0 : ((mx >= 1350 && mx <= 2490) ? 1 : ((mx >= 2532 && mx <= 3672) ? 2 : -1));
-        int row = (my >= 416 && my <= 706) ? 0 : ((my >= 732 && my <= 1022) ? 1 : ((my >= 1048 && my <= 1338) ? 2 : ((my >= 1364 && my <= 1654) ? 3 : -1)));
+        int col = (mx >= 84 && mx <= 654) ? 0 : ((mx >= 675 && mx <= 1245) ? 1 : ((mx >= 1266 && mx <= 1836) ? 2 : -1));
+        int row = (my >= 208 && my <= 353) ? 0 : ((my >= 366 && my <= 511) ? 1 : ((my >= 524 && my <= 669) ? 2 : ((my >= 682 && my <= 827) ? 3 : -1)));
         return (col >= 0 && row >= 0);
     }
-    return (mx >= 136 && mx <= 380 && my >= 118 && my <= 198);
+        if (g_cockpit_view == 13) {
+        if (mx >= 100 && mx <= 280 && my >= 160 && my <= 430) return true;   /* Telemetry sidebar tabs */
+        if (mx >= 296 && mx <= 556 && my >= 680 && my <= 730) return true;   /* [ KILL PROCESS ] */
+        if (mx >= 1100 && mx <= 1420 && my >= 505 && my <= 560) return true; /* [ INITIATE SECURE BACKUP ] */
+    }
+    return (mx >= 68 && mx <= 190 && my >= 59 && my <= 99) || ui_bridge_is_hotspot(mx, my);
 }
 
-/* Pre-baked 12-frame 36x36 32x-subpixel Iridescent Chrome Globe (0x00000000 = transparent) */
 static uint32_t g_globe_cache[12][36 * 36];
 static bool g_globe_baked = false;
 
@@ -581,21 +537,15 @@ static void bake_chrome_globe_frames(void) {
                 int32_t dx32 = (px - rad) * 32;
                 int32_t r32 = isqrt32(dx32 * dx32 + dy32 * dy32);
                 if (r32 > rad32) { g_globe_cache[f][py * sz + px] = 0U; continue; }
-
                 int32_t hue_ang = ((px - py) * 12 + spin) % 360;
                 if (hue_ang < 0) hue_ang += 360;
                 uint32_t c_a = (hue_ang < 120) ? 0xFF22D3EE : ((hue_ang < 240) ? 0xFFC084FC : 0xFF34D399);
                 uint32_t c_b = (hue_ang < 120) ? 0xFFA855F7 : ((hue_ang < 240) ? 0xFFFB7185 : 0xFF38BDF8);
                 uint32_t chrome = blend_rgb(c_a, c_b, (uint32_t)((hue_ang % 120) * 255) / 120U);
-
                 uint32_t sphere = blend_rgb(chrome, 0xFF090D1A, (uint32_t)(r32 * 175) / (uint32_t)rad32);
-                int32_t lon = ((dx32 * 90) / rad32 + spin) % 90;
-                if (lon < 0) lon += 90;
-                int32_t lat = (dy32 * 90) / rad32;
-                if (lat < 0) lat = -lat;
-                if (lon <= 14 || (lat >= 34 && lat <= 48) || r32 >= rad32 - 36) {
-                    sphere = blend_rgb(sphere, 0xFFFFFFFF, (r32 >= rad32 - 36) ? 175U : 130U);
-                }
+                int32_t lon = ((dx32 * 90) / rad32 + spin) % 90; if (lon < 0) lon += 90;
+                int32_t lat = (dy32 * 90) / rad32; if (lat < 0) lat = -lat;
+                if (lon <= 14 || (lat >= 34 && lat <= 48) || r32 >= rad32 - 36) sphere = blend_rgb(sphere, 0xFFFFFFFF, (r32 >= rad32 - 36) ? 175U : 130U);
                 int32_t spec_d = isqrt32((dx32 + 180) * (dx32 + 180) + (dy32 + 180) * (dy32 + 180));
                 if (spec_d < 190) sphere = blend_rgb(sphere, 0xFFFFFFFF, (uint32_t)((190 - spec_d) * 220) / 190U);
                 g_globe_cache[f][py * sz + px] = sphere | 0xFF000000U;
@@ -610,13 +560,18 @@ void draw_rotating_chrome_globe_cursor(int32_t sx, int32_t sy, uint32_t frame_ph
     if (!g_globe_baked) bake_chrome_globe_frames();
     const uint32_t* sprite = g_globe_cache[frame_phase % 12U];
     for (int32_t py = 0; py < 36; py++) {
-        uint32_t dy = (uint32_t)(sy + py);
-        if (dy >= g_fb_h) break;
+        uint32_t dy = (uint32_t)(sy + py); if (dy >= g_fb_h) break;
         for (int32_t px = 0; px < 36; px++) {
-            uint32_t dx = (uint32_t)(sx + px);
-            if (dx >= g_fb_w) break;
+            uint32_t dx = (uint32_t)(sx + px); if (dx >= g_fb_w) break;
             uint32_t c = sprite[py * 36 + px];
             if (c) g_lfb[dy * g_fb_w + dx] = c;
         }
     }
+}
+
+bool cockpit_handle_subpanel_key(uint8_t sc, char ch) {
+    if (g_cockpit_view == 4) { process_key_registration_keyboard_input(sc, ch); ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Key Vault] Keystroke buffered (sc=0x%02X).", sc); return true; }
+    if (g_cockpit_view == 9) { process_text_editor_keyboard_input(sc, ch); ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[YAML & Policy Editor] Edited buffer & ran inline YAML scan."); return true; }
+    if (g_cockpit_view == 10) { process_chat_keyboard_input(ch ? (uint32_t)ch : (uint32_t)sc); ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Encrypted Tunnel Chat] Message buffer updated."); return true; }
+    return false;
 }

@@ -110,27 +110,39 @@ void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32
 
 void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t color) {
     if (!text) return;
-    const uint32_t scale = 2; /* 24x48 in 4K virtual space -> crisp 12x24 physical pixels at 1080p */
+    extern unsigned int g_ui_offset_x, g_ui_offset_y, g_ui_scale2x;
+    extern uint32_t sys_scale_coordinate_value(uint32_t val);
+    extern uint32_t* g_lfb;
+    extern uint32_t g_fb_w, g_fb_h;
+    (void)g_ui_scale2x;
+    if (g_ui_offset_x || g_ui_offset_y) {
+        x += g_ui_offset_x; y += g_ui_offset_y;
+        if (x < 84U || x >= 1825U || y < 112U || y >= 845U) return;
+    }
     uint32_t cursor_x = x;
-
     while (*text) {
         uint8_t ascii_idx = (uint8_t)*text;
         if (ascii_idx >= 128) ascii_idx = '?';
-
         for (uint32_t row = 0; row < 16; row++) {
             uint8_t bits = g_kfont_bitmap[ascii_idx][row];
             if (!bits) continue;
+            uint32_t py0 = sys_scale_coordinate_value(y + ((row * 5U) / 4U));
+            uint32_t py1 = sys_scale_coordinate_value(y + (((row + 1U) * 5U) / 4U));
+            if (py1 <= py0) py1 = py0 + 1U;
             for (uint32_t col = 0; col < 8; col++) {
-                if (bits & (0x80 >> col)) {
-                    for (uint32_t dy = 0; dy < scale; dy++) {
-                        for (uint32_t dx = 0; dx < scale; dx++) {
-                            sys_gop_blit_pixel_stream(600, 100, cursor_x + col * scale + dx, y + row * scale + dy, color);
+                if (bits & (0x80U >> col)) {
+                    uint32_t px0 = sys_scale_coordinate_value(cursor_x + ((col * 5U) / 4U));
+                    uint32_t px1 = sys_scale_coordinate_value(cursor_x + (((col + 1U) * 5U) / 4U));
+                    if (px1 <= px0) px1 = px0 + 1U;
+                    for (uint32_t py = py0; py < py1 && py < g_fb_h; py++) {
+                        for (uint32_t px = px0; px < px1 && px < g_fb_w; px++) {
+                            g_lfb[py * g_fb_w + px] = color;
                         }
                     }
                 }
             }
         }
-        cursor_x += (8 * scale) + 3;
+        cursor_x += 10U; /* 12 DIPs per char -> crisp 12x24 physical pixels at 1080p, 24x48 at 4K */
         text++;
     }
 }

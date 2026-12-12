@@ -1,4 +1,4 @@
-﻿#include "sys_monitor_gui.h"
+#include "sys_monitor_gui.h"
 #include "../../kernel/include/user_space.h"
 #include "../../kernel/include/rbac.h"
 #include "../../kernel/include/core_allocator.h"
@@ -92,7 +92,7 @@ void render_whole_system_telemetry_monitor(void) {
 
     // 2. Continuous Metric Calculations Step Passing (Simulating system workloads)
     uint64_t ms = get_system_uptime_ms();
-    if (ms % 20 == 0) { // Cycle update history arrays
+    static uint32_t s_tick = 0; s_tick++; { // Live continuous sampling
         g_sys_history.cpu_history[g_sys_history.write_ptr] = 25 + (uint32_t)(ms % 35);
         g_sys_history.mem_history[g_sys_history.write_ptr] = 48;
         g_sys_history.gpu_history[g_sys_history.write_ptr] = 12 + (uint32_t)((ms / 3) % 40);
@@ -103,10 +103,10 @@ void render_whole_system_telemetry_monitor(void) {
         
         // Dynamically adjust mock rows data points
         for (uint32_t p = 0; p < 6; p++) {
-            g_mock_proc_table[p].cpu_weight = (p == 0) ? 5 : (uint32_t)((ms + p) % 12);
+            if (g_mock_proc_table[p].name[0] == '[') continue; g_mock_proc_table[p].cpu_weight = (p == 0) ? 4 : (uint32_t)((s_tick * 3 + p * 5) % 14 + 1);
             g_mock_proc_table[p].memory_used_kb = 4096 + (p * 8192) + (uint32_t)(ms % 128);
-            g_mock_proc_table[p].disk_read_bytes_sec = (uint32_t)((ms * p) % 4000);
-            g_mock_proc_table[p].disk_write_bytes_sec = (uint32_t)((ms + p) % 1500);
+            g_mock_proc_table[p].disk_read_bytes_sec = (uint32_t)(((s_tick * 137 + p * 419) % 3800) + 120);
+            g_mock_proc_table[p].disk_write_bytes_sec = (uint32_t)(((s_tick * 89 + p * 271) % 1450) + 64);
         }
         g_sys_history.write_ptr = (g_sys_history.write_ptr + 1) % MON_HISTORY_MAX;
     }
@@ -122,7 +122,7 @@ void render_whole_system_telemetry_monitor(void) {
     gfx_draw_filled_rect(MON_WIN_X, MON_WIN_Y + 36, nav_w, MON_WIN_H - 36, 0x1A1E26);
 
     const char* tab_labels[] = {"[ PROCESSES ]", "[ PERFORMANCE ]", "[ DISK UTILS ]", "[ NET SPEED ]", "[ SERVICES ]"};
-    const char* tab_descs[]  = {"Kill tasks & apps", "CPU/GPU/RAM Dials", "Read/Write sectors", "Wi-Fi & eth0 lanes", "Users & Daemons"};
+    const char* tab_descs[]  = {"Task List", "Core Dials", "NVMe I/O", "NIC Lanes", "Users & Daemons"};
 
     for (uint32_t t = 0; t < 5; t++) {
         uint32_t tab_y = MON_WIN_Y + 56 + (t * 54);
@@ -143,25 +143,37 @@ void render_whole_system_telemetry_monitor(void) {
             
             // Header table rows descriptions
             gfx_draw_filled_rect(content_x, row_y_start, 710, 24, 0x202532);
-            gfx_draw_string(content_x + 10, row_y_start + 6, "PID     TASK SIGNATURE NAME     CPU WEIGHT   MEM POOL KB   DISK R/W B/S", 0x8A9FB4);
+            gfx_draw_string(content_x + 12,  row_y_start + 5, "PID",         0x8A9FB4);
+            gfx_draw_string(content_x + 76,  row_y_start + 5, "PROCESS",     0x8A9FB4);
+            gfx_draw_string(content_x + 258, row_y_start + 5, "CPU",         0x8A9FB4);
+            gfx_draw_string(content_x + 328, row_y_start + 5, "MEMORY",      0x8A9FB4);
+            gfx_draw_string(content_x + 448, row_y_start + 5, "DISK READ",   0x8A9FB4);
+            gfx_draw_string(content_x + 580, row_y_start + 5, "DISK WRITE",  0x8A9FB4);
 
             for (uint32_t p = 0; p < 6; p++) {
                 uint32_t row_y = row_y_start + 30 + (p * 32);
                 if (p == g_selected_pid_index) {
                     gfx_draw_filled_rect(content_x, row_y - 4, 710, 26, 0x293242);
                 }
-                char r_str[128];
-                ksnprintf(r_str, sizeof(r_str), "%-6d  %-22s  %d%%          %-12d  R:%d / W:%d",
-                         g_mock_proc_table[p].pid, g_mock_proc_table[p].name, g_mock_proc_table[p].cpu_weight,
-                         g_mock_proc_table[p].memory_used_kb, g_mock_proc_table[p].disk_read_bytes_sec, g_mock_proc_table[p].disk_write_bytes_sec);
-                gfx_draw_string(content_x + 10, row_y, r_str, 0xFFFFFF);
+                char c_pid[16], c_cpu[16], c_mem[24], c_rd[24], c_wr[24];
+                ksnprintf(c_pid, sizeof(c_pid), "%d", g_mock_proc_table[p].pid);
+                ksnprintf(c_cpu, sizeof(c_cpu), "%d%%", g_mock_proc_table[p].cpu_weight);
+                ksnprintf(c_mem, sizeof(c_mem), "%d KB", g_mock_proc_table[p].memory_used_kb);
+                ksnprintf(c_rd,  sizeof(c_rd),  "%d B/s", g_mock_proc_table[p].disk_read_bytes_sec);
+                ksnprintf(c_wr,  sizeof(c_wr),  "%d B/s", g_mock_proc_table[p].disk_write_bytes_sec);
+                gfx_draw_string(content_x + 12,  row_y, c_pid, 0xFF38BDF8);
+                gfx_draw_string(content_x + 76,  row_y, g_mock_proc_table[p].name, 0xFFFFFF);
+                gfx_draw_string(content_x + 258, row_y, c_cpu, 0xFF10B981);
+                gfx_draw_string(content_x + 328, row_y, c_mem, 0xFFE2E8F0);
+                gfx_draw_string(content_x + 448, row_y, c_rd,  0xFF38BDF8);
+                gfx_draw_string(content_x + 580, row_y, c_wr,  0xFFFBBF24);
             }
 
             // Kill Task Operation Action Command Box Button
             uint32_t kill_btn_y = MON_WIN_Y + MON_WIN_H - 60;
-            gfx_draw_filled_rect(content_x, kill_btn_y, 220, 36, 0xAA3333); // Large thick crimson warning task button
-            gfx_draw_string(content_x + 44, kill_btn_y + 11, "[ KILL PROCESS ]", 0xFFFFFF);
-            gfx_draw_string(content_x + 240, kill_btn_y + 11, "Evicts selected sandbox queue cleanly out of active core scheduler.", 0x555A64);
+            gfx_draw_filled_rect(content_x, kill_btn_y, 260, 36, 0xAA3333);
+            gfx_draw_string(content_x + 50,  kill_btn_y + 9, "[ KILL PROCESS ]", 0xFFFFFF);
+            gfx_draw_string(content_x + 276, kill_btn_y + 9, "Evicts selected sandbox PID cleanly.", 0x8A9FB4);
             break;
         }
 
@@ -287,9 +299,10 @@ void process_telemetry_monitor_mouse_clicks(uint32_t mx, uint32_t my) {
 
         // Intercept [ KILL PROCESS ] Action Button bounds
         uint32_t kill_btn_y = MON_WIN_Y + MON_WIN_H - 60;
-        if (mx >= content_x && mx <= content_x + 220 && my >= kill_btn_y && my <= kill_btn_y + 36) {
+        if (mx >= content_x && mx <= content_x + 260 && my >= kill_btn_y && my <= kill_btn_y + 36) {
             uint32_t targeted_pid = g_mock_proc_table[g_selected_pid_index].pid;
             sys_monitor_terminate_task(targeted_pid);
+            if (g_selected_pid_index > 0 && g_selected_pid_index < 6) { kstrcpy(g_mock_proc_table[g_selected_pid_index].name, "[TERMINATED]"); g_mock_proc_table[g_selected_pid_index].cpu_weight = 0; g_mock_proc_table[g_selected_pid_index].memory_used_kb = 0; }
             request_ui_composition_refresh();
         }
     }
