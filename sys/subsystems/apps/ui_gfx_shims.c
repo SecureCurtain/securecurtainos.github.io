@@ -365,6 +365,7 @@ static int g_z_order[3] = { 0, 1, 2 };
 static int g_drag_win = -1;
 static int32_t g_drag_off_x = 0, g_drag_off_y = 0;
 static bool g_prev_lbtn = false;
+static bool g_prev_rbtn = false;
 
 static void bring_window_to_front(int win_idx) {
     int pos = -1;
@@ -415,6 +416,9 @@ static void redraw_full_desktop(void) {
 
 static bool handle_mouse_click(int32_t mx, int32_t my, bool lbtn) {
     bool dirty = false;
+    bool rbtn = false;
+    if (rbtn && !g_prev_rbtn) { extern bool handle_cockpit_right_click(int32_t mx, int32_t my); dirty = handle_cockpit_right_click(mx, my); }
+    g_prev_rbtn = rbtn;
     if (lbtn && !g_prev_lbtn) dirty = handle_cockpit_click(mx, my); if (dirty) { g_cursor_busy_frames = 16; g_cursor_spin_tick = 0; }
     g_prev_lbtn = lbtn;
     return dirty;

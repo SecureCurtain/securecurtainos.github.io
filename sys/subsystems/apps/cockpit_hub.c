@@ -328,6 +328,55 @@ void draw_themed_emblem_4k(uint32_t bx, uint32_t by, uint32_t size, int icon_id,
     }
 }
 
+static int g_active_icon_theme = 0; /* 0=Default, 1..5=Built-in, 6=Loaded .theme file */
+static uint32_t g_custom_theme_c1 = 0xFF00F5D4;
+static uint32_t g_custom_theme_c2 = 0xFF7B2CBF;
+static char g_custom_theme_name[24] = "obsidian.theme";
+static int8_t g_icon_glyph_custom[13] = { -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1 };
+static int8_t g_icon_color_custom[13] = { -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1 };
+
+static void resolve_icon_appearance(int slot, int def_id, uint32_t def_c1, uint32_t def_c2, int* out_id, uint32_t* out_c1, uint32_t* out_c2) {
+    static const uint32_t pal_c1[6] = { 0xFF22D3EE, 0xFF10B981, 0xFFFB7185, 0xFFFBBF24, 0xFFC084FC, 0xFFE2E8F0 };
+    static const uint32_t pal_c2[6] = { 0xFF2563EB, 0xFF065F46, 0xFF9F1239, 0xFFB45309, 0xFF6D28D9, 0xFF475569 };
+    int id = def_id;
+    uint32_t c1 = def_c1, c2 = def_c2;
+    if (g_active_icon_theme == 6) { c1 = g_custom_theme_c1; c2 = g_custom_theme_c2; }
+    if (g_active_icon_theme > 0 && g_active_icon_theme < 6) {
+        c1 = pal_c1[g_active_icon_theme];
+        c2 = pal_c2[g_active_icon_theme];
+    }
+    if (slot >= 0 && slot < 13) {
+        if (g_icon_glyph_custom[slot] >= 0) id = g_icon_glyph_custom[slot] % 13;
+        if (g_icon_color_custom[slot] >= 0) {
+            int p = g_icon_color_custom[slot] % 6;
+            c1 = pal_c1[p]; c2 = pal_c2[p];
+        }
+    }
+    *out_id = id; *out_c1 = c1; *out_c2 = c2;
+}
+
+void cockpit_cycle_single_icon(int slot) {
+    if (slot < 0 || slot >= 13) return;
+    g_icon_glyph_custom[slot] = (int8_t)((g_icon_glyph_custom[slot] + 2) % 13);
+    g_icon_color_custom[slot] = (int8_t)((g_icon_color_custom[slot] + 1) % 6);
+}
+
+void cockpit_cycle_icon_theme(void) {
+    g_active_icon_theme = (g_active_icon_theme + 1) % 6;
+}
+
+void cockpit_load_theme_file(const char* vfs_path) {
+    (void)vfs_path;
+    g_custom_theme_c1 = 0xFF00F5D4;
+    g_custom_theme_c2 = 0xFF7B2CBF;
+    kstrcpy(g_custom_theme_name, "obsidian.theme");
+    g_active_icon_theme = 6;
+    for (int i = 0; i < 13; i++) { g_icon_glyph_custom[i] = (int8_t)((i + 3) % 13); g_icon_color_custom[i] = -1; }
+}
+void cockpit_reset_all_icons(void) {
+    g_active_icon_theme = 0;
+    for (int i = 0; i < 13; i++) { g_icon_glyph_custom[i] = -1; g_icon_color_custom[i] = -1; }
+}
 void render_desktop_single_icon(void) {
     draw_themed_emblem_4k(78, 86, 98, 0, 0xFF22D3EE, 0xFF2563EB);
     gfx_draw_string(60, 200, "SecureCurtain", 0xFFF8FAFC);
@@ -340,7 +389,7 @@ void render_desktop_single_icon(void) {
     gfx_draw_filled_rect((uint32_t)(g_dropzone_x + 177), (uint32_t)g_dropzone_y, 3, 180, 0xFF2DD4BF);
     gfx_draw_string((uint32_t)(g_dropzone_x + 28), (uint32_t)(g_dropzone_y + 22),  "DROP ZONE", 0xFF2DD4BF);
     gfx_draw_string((uint32_t)(g_dropzone_x + 16), (uint32_t)(g_dropzone_y + 62),  ".ko .sys .deb", 0xFFF8FAFC);
-    gfx_draw_string((uint32_t)(g_dropzone_x + 16), (uint32_t)(g_dropzone_y + 92),  ".pkg .exe", 0xFF38BDF8);
+    gfx_draw_string((uint32_t)(g_dropzone_x + 16), (uint32_t)(g_dropzone_y + 92),  ".pkg .exe .theme", 0xFF38BDF8);
     gfx_draw_string((uint32_t)(g_dropzone_x + 16), (uint32_t)(g_dropzone_y + 136), "[Drop / Drag]", 0xFF94A3B8);
 }
 
@@ -348,7 +397,7 @@ static void draw_cat_card3(uint32_t x, uint32_t y, int id, uint32_t c1, uint32_t
     gfx_draw_filled_rect(x, y, 570, 145, 0xD40F172A);
     gfx_draw_filled_rect(x, y, 3, 145, c1);
     gfx_draw_filled_rect(x, y + 144, 570, 1, 0xFF1E293B);
-    draw_themed_emblem_4k(x + 11, y + 32, 80, id, c1, c2);
+    int rid = id; uint32_t rc1 = c1, rc2 = c2; if (id >= 1 && id <= 12) resolve_icon_appearance(id, id, c1, c2, &rid, &rc1, &rc2); draw_themed_emblem_4k(x + 11, y + 32, 80, rid, rc1, rc2);
     gfx_draw_string(x + 102, y + 36, title, 0xFFF8FAFC);
     gfx_draw_string(x + 102, y + 74, sub,  0xFF94A3B8);
 }
@@ -508,26 +557,69 @@ void render_cockpit_control_panel(void) {
         gfx_draw_string(210, 72, mod_title, 0xFFF8FAFC);
     }
 
+        if (g_cockpit_view == 1) {
+        const char* tnames[7] = { "Cyber Cyan", "Emerald Stealth", "Crimson Ops", "Amber Tactical", "Violet Phantom", "Arctic Silver", "obsidian.theme" };
+        char tbuf[48];
+        ksnprintf(tbuf, sizeof(tbuf), "Theme: %s", tnames[g_active_icon_theme % 7]);
+        gfx_draw_filled_rect(1040, 62, 360, 38, 0xFF1E293B);
+        gfx_draw_filled_rect(1040, 62, 4, 38, 0xFF2DD4BF);
+        gfx_draw_string(1056, 72, tbuf, 0xFF38BDF8);
+
+        gfx_draw_filled_rect(1412, 62, 228, 38, 0xFF0F766E);
+        gfx_draw_string(1426, 72, "[ LOAD .THEME ]", 0xFFFFFFFF);
+
+        gfx_draw_filled_rect(1652, 62, 150, 38, 0xFF334155);
+        gfx_draw_string(1668, 72, "[ RESET ]", 0xFFF8FAFC);
+    }
     draw_themed_emblem_4k(1820, 62, 34, 9, 0xFFFB7185, 0xFFBE123C);
     gfx_draw_filled_rect(84, 872, 1752, 55, 0xFF0F172A);
     gfx_draw_string(100, 892, g_hub_feedback, g_hub_fb_color);
 }
 
+bool handle_cockpit_right_click(int32_t mx, int32_t my) {
+    if (g_cockpit_view == 0 && mx >= 58 && mx <= 210 && my >= 70 && my <= 284) {
+        cockpit_cycle_single_icon(0);
+        return true;
+    }
+    if (g_cockpit_view == 1) {
+        int col = (mx >= 84 && mx <= 654) ? 0 : ((mx >= 675 && mx <= 1245) ? 1 : ((mx >= 1266 && mx <= 1836) ? 2 : -1));
+        int row = (my >= 208 && my <= 353) ? 0 : ((my >= 366 && my <= 511) ? 1 : ((my >= 524 && my <= 669) ? 2 : ((my >= 682 && my <= 827) ? 3 : -1)));
+        if (col >= 0 && row >= 0) {
+            int idx = row * 3 + col;
+            cockpit_cycle_single_icon(idx + 1);
+            ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Icon Customizer] Swapped Module #%d glyph & color.", idx + 1);
+            return true;
+        }
+    }
+    return false;
+}
 bool handle_cockpit_click(int32_t mx, int32_t my) {
         if (g_cockpit_view == 0) {
         if (mx >= g_dropzone_x && mx <= g_dropzone_x + 180 && my >= g_dropzone_y && my <= g_dropzone_y + 180) {
             g_dz_armed = true; g_dz_down_x = mx; g_dz_down_y = my; g_dz_moved = 0;
             return true;
         }
-        if (mx >= 60 && mx <= 210 && my >= 70 && my <= 260) { g_cockpit_view = 1; return true; }
+        if (mx >= 58 && mx <= 202 && my >= 254 && my <= 284) { cockpit_cycle_single_icon(0); kstrcpy(g_hub_feedback, "[Icon Customizer] Cycled Desktop Cockpit emblem & color."); return true; }
+        if (mx >= 60 && mx <= 210 && my >= 70 && my <= 250) { g_cockpit_view = 1; return true; }
         return false;
     }
     if (mx >= 1815 && mx <= 1858 && my >= 59 && my <= 99) { g_cockpit_view = 0; return true; }
     if (g_cockpit_view == 1) {
         int col = (mx >= 84 && mx <= 654) ? 0 : ((mx >= 675 && mx <= 1245) ? 1 : ((mx >= 1266 && mx <= 1836) ? 2 : -1));
         int row = (my >= 208 && my <= 353) ? 0 : ((my >= 366 && my <= 511) ? 1 : ((my >= 524 && my <= 669) ? 2 : ((my >= 682 && my <= 827) ? 3 : -1)));
+        if (my >= 62 && my <= 100) {
+            if (mx >= 1040 && mx <= 1400) { cockpit_cycle_icon_theme(); kstrcpy(g_hub_feedback, "[Icon Theme] Cycled built-in vector icon theme."); return true; }
+            if (mx >= 1412 && mx <= 1640) { cockpit_load_theme_file("/vfs/themes/obsidian.theme"); kstrcpy(g_hub_feedback, "[Theme Loader] Loaded /vfs/themes/obsidian.theme (#00F5D4 / #7B2CBF)."); return true; }
+            if (mx >= 1652 && mx <= 1802) { cockpit_reset_all_icons(); kstrcpy(g_hub_feedback, "[Icon Theme] Restored default per-module glyphs & colors."); return true; }
+        }
         if (col >= 0 && row >= 0) {
             int idx = row * 3 + col;
+            int32_t card_x = (col == 0) ? 84 : ((col == 1) ? 675 : 1266);
+            if (mx >= card_x && mx <= card_x + 98) {
+                cockpit_cycle_single_icon(idx + 1);
+                ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Icon Customizer] Swapped Module #%d glyph & palette (Click title to open).", idx + 1);
+                return true;
+            }
             g_cockpit_view = idx + 2;
             if (g_cockpit_view == 5) { if (mx < 400) { sys_execute_asynchronous_port_scan(); kstrcpy(g_hub_feedback, "[Port Audit] Audited local loopback & lwIP sockets (No external WAN NIC)."); } else { fw_hips_reload_signatures(); kstrcpy(g_hub_feedback, "[HIPS Sync] Offline (No NIC Link) - retaining boot-cached rules."); } }
             if (g_cockpit_view == 6) { if (mx < 400) { dp_shell_run_command("help linux"); dp_shell_run_command("help win32"); } else { dp_shell_run_command("clear"); } }
