@@ -570,7 +570,7 @@ bool cockpit_is_hotspot(int32_t mx, int32_t my) {
 /* 32x Sub-Pixel Multicolor Rotating Iridescent Chrome Globe Busy Cursor (24x24 physical pixels) */
 void draw_rotating_chrome_globe_cursor(int32_t sx, int32_t sy, uint32_t frame_phase) {
     if (!g_lfb) return;
-    int32_t sz = 24, rad = 11, rad32 = rad * 32;
+    int32_t sz = 44, rad = 21, rad32 = rad * 32;
     int32_t spin = (int32_t)((frame_phase * 20U) % 360U);
 
     for (int32_t py = 0; py < sz; py++) {
