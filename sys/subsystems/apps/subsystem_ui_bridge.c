@@ -85,7 +85,7 @@ void ui_draw_checkbox(uint32_t x, uint32_t y, const char* label, bool checked) {
     if (!clip_to_stage(x, y)) return;
     uint32_t slot = g_widget_count & 31U;
     bool live_checked = checked ^ (((g_checkbox_toggles >> slot) & 1U) == 0);
-    gfx_draw_filled_rect(x, y, 44, 22, live_checked ? 0xFF059669 : 0xFF334155);
+    gfx_draw_filled_rect(x, y, 44, 22, live_checked ? 0xFF059669 : 0xFFDC2626);
     gfx_draw_filled_rect(x, y, 44, 2, 0xFF38BDF8);
     gfx_draw_filled_rect(x, y + 20, 44, 2, 0xFF38BDF8);
     gfx_draw_filled_rect(live_checked ? (x + 24) : (x + 3), y + 3, 16, 16, 0xFFF8FAFC);

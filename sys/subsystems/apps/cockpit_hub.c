@@ -390,6 +390,13 @@ static void draw_hud_dial_and_graph(uint32_t x, uint32_t y, uint32_t w, uint32_t
 }
 static uint32_t g_sub_action_count = 0;
 
+extern void render_network_configuration_panel(void);
+extern void net_panel_rotate_tunnel_keys(void);
+extern void net_panel_flush_tarpit(void);
+extern void render_wireless_bt_panel(void);
+extern void process_wireless_bt_clicks(uint32_t mx, uint32_t my);
+extern void wireless_bt_scan_radios(void);
+extern void wireless_bt_toggle_mic_cut(void);
 void render_cockpit_control_panel(void) {
     ui_bridge_begin_frame();
     gfx_draw_glass_card(60, 58, 1800, 905, 0xFF38BDF8);
@@ -408,7 +415,7 @@ void render_cockpit_control_panel(void) {
         draw_hud_dial_and_graph(960,  102, 420, 12,  "TUNNEL & TCP TARPIT",   "tun0 10.0.0.1 | 128 Slots", 0xFF10B981, 0xFF38BDF8, t_net);
         draw_hud_dial_and_graph(1398, 102, 438, 100, "RING 0 INTEGRITY",      "176 Mods | 5/5 Tests PASS", 0xFFF59E0B, 0xFFEF4444, t_sec);
 
-        draw_cat_card3(84,   208, 1,  0xFF38BDF8, 0xFF4F46E5, "1. Ethernet & Tunnel",   "NICs, tun0 10.0.0.1 & DNS");
+        draw_cat_card3(84,   208, 1,  0xFF38BDF8, 0xFF4F46E5, "1. Ethernet & VPN",   "NICs, tun0 10.0.0.1 & DNS");
         draw_cat_card3(675,  208, 2,  0xFF2DD4BF, 0xFF0284C7, "2. Wireless & Bluetooth", "Wi-Fi & Sandboxed BT HID");
         draw_cat_card3(1266, 208, 3,  0xFFC084FC, 0xFF7C3AED, "3. Crypto & Key Vault",   "Slots 10/11 & AES-256 XTS");
 
@@ -427,8 +434,8 @@ void render_cockpit_control_panel(void) {
         extern uint32_t g_ui_offset_x, g_ui_offset_y;
         gfx_draw_filled_rect(84, 112, 1752, 740, 0xFF090D16);
         const char* mod_title = "Module";
-        if (g_cockpit_view == 2) { mod_title = "1. Ethernet & Cryptographic Tunnel"; g_ui_offset_x = 100; g_ui_offset_y = 120; network_gui_render_panel(1, 1, 1); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Rotate Tunnel Keys", 0xFF065F46); ui_draw_button(410, 770, 280, 34, "Flush DNS & Tarpit", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "DNS Leak Guard", true); }
-        else if (g_cockpit_view == 3) { mod_title = "2. Wireless & Isolated Bluetooth Shield"; g_ui_offset_x = 100; g_ui_offset_y = 120; bluetooth_gui_render_window(1); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Scan Isolated Radios", 0xFF0F766E); ui_draw_button(410, 770, 280, 34, "Arm Hardware Mic Cut", 0xFF991B1B); ui_draw_checkbox(720, 777, "Sandbox BT HID/Audio", true); }
+        if (g_cockpit_view == 2) { mod_title = "1. Ethernet & VPN"; g_ui_offset_x = 90; g_ui_offset_y = 115; render_network_configuration_panel(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Rotate VPN Keys", 0xFF065F46); ui_draw_button(410, 770, 280, 34, "Flush DNS & Tarpit", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "DNS Leak Guard", true); }
+        else if (g_cockpit_view == 3) { mod_title = "2. Wireless & Isolated Bluetooth Shield"; g_ui_offset_x = 100; g_ui_offset_y = 120; render_wireless_bt_panel(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Scan Isolated Radios", 0xFF0F766E); ui_draw_checkbox(420, 777, "System Mic Kill-Switch (Built-in / USB)", true); }
         else if (g_cockpit_view == 4) { mod_title = "3. Cryptography & Hardware Keyring"; g_ui_offset_x = 100; g_ui_offset_y = 120; render_secure_key_registration_utility(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Seal Slot 10 AES-256", 0xFF5B21B6); ui_draw_button(410, 770, 280, 34, "Re-Key NetLog Vault", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "Cold-Boot RAM Scrub", true); }
         else if (g_cockpit_view == 5) { mod_title = "4. Firewall Rules, Port Auditor & HIPS"; g_ui_offset_x = 100; g_ui_offset_y = 120; render_network_port_auditor(); g_ui_offset_x = 940; g_ui_offset_y = 120; fw_config_window_paint(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Run Live Port Audit", 0xFF9F1239); ui_draw_button(410, 770, 280, 34, "Reload YARA/HIPS Sigs", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "Stealth Drop Unsolicited", true); }
         else if (g_cockpit_view == 6) { mod_title = "5. Dual-Persona Command Shell (510+ Commands)"; }
@@ -478,6 +485,8 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             return true;
         }
         if (ui_bridge_handle_click(mx, my, g_hub_feedback, sizeof(g_hub_feedback))) {
+            if (g_cockpit_view == 2) { if (mx < 400) net_panel_rotate_tunnel_keys(); else net_panel_flush_tarpit(); }
+            if (g_cockpit_view == 3 && mx < 400) { wireless_bt_scan_radios(); }
             g_sub_action_count++;
             if (g_cockpit_view == 5) sys_execute_asynchronous_port_scan();
             if (g_cockpit_view == 11) process_timezone_map_clicks(210, 230, 120, 130);
@@ -488,7 +497,9 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
         if (my >= 105 && my <= 760) {
             uint32_t lx = (mx > 100) ? (uint32_t)(mx - 100) : 0U;
             uint32_t ly = (uint32_t)(my - 120);
-            if (g_cockpit_view == 2) { process_network_panel_mouse_clicks(lx, ly); kstrcpy(g_hub_feedback, "[Ethernet & Tunnel] Updated interface / DHCP configuration."); return true; }
+            if (g_cockpit_view == 2) { process_network_panel_mouse_clicks((mx > 90) ? (uint32_t)(mx - 90) : 0U, (uint32_t)(my - 115));
+             kstrcpy(g_hub_feedback, "[Ethernet & VPN] Updated interface / DHCP configuration."); return true; }
+            if (g_cockpit_view == 3) { process_wireless_bt_clicks((mx > 100) ? (uint32_t)(mx - 100) : 0U, (uint32_t)(my - 120)); kstrcpy(g_hub_feedback, "[Wireless & Bluetooth] Updated radio / SSID / MAC / Microphone state."); return true; }
             if (g_cockpit_view == 4) { process_key_registration_mouse_clicks(lx, ly); kstrcpy(g_hub_feedback, "[Key Vault] Updated slot selection / committed key."); return true; }
             if (g_cockpit_view == 7 && mx >= 940) { process_driver_installer_terminal_clicks((uint32_t)(mx - 940), ly); kstrcpy(g_hub_feedback, "[Driver Wrapper] Executed OEM driver build action."); return true; }
             if (g_cockpit_view == 11) { process_timezone_map_clicks((uint32_t)mx, (uint32_t)my, 120, 130); kstrcpy(g_hub_feedback, "[Timezone & NTP] Updated active world zone & Stratum-2 offset."); return true; }
@@ -509,6 +520,8 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
 }
 
 bool cockpit_is_hotspot(int32_t mx, int32_t my) {
+    if (g_cockpit_view == 3 && ((mx >= 335 && mx <= 640 && my >= 185 && my <= 225) || (mx >= 144 && mx <= 896 && my >= 302 && my <= 478) || (mx >= 144 && mx <= 384 && my >= 604 && my <= 652) || (mx >= 1185 && mx <= 1510 && my >= 185 && my <= 225))) return true;
+    if (g_cockpit_view == 2 && ((mx >= 305 && mx <= 600 && my >= 215 && my <= 255) || (mx >= 114 && mx <= 354 && my >= 565 && my <= 613))) return true;
     if (g_cockpit_view == 0) return (mx >= 60 && mx <= 210 && my >= 70 && my <= 260);
     if (mx >= 1815 && mx <= 1858 && my >= 59 && my <= 99) return true;
     if (g_cockpit_view == 1) {
