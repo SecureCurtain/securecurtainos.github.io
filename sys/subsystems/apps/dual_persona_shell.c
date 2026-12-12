@@ -110,6 +110,29 @@ bool dp_shell_execute(const char* raw_line, const char** out_persona, const char
         if (out_reply) *out_reply = "Ring 0 Security Audit Log: Vault Keys Sealed, HIPS Enforced, Zero-Telemetry Air-Gap Active.";
         return true;
     }
+        /* Cross-platform & legacy net-tools / Win32 triage aliases */
+    static const struct { const char* cmd; const char* per; const char* out; } g_compat_cmds[] = {
+        { "netstat",    "WIN32",  "TCP 0.0.0.0:22 LISTENING (SSH) | 127.0.0.1 lwIP Loopback | All others STEALTH DROP." },
+        { "ifconfig",   "LINUX",  "lo: 127.0.0.1/8 UP | eth0: NO CARRIER (Air-Gapped) | tun0: WireGuard ChaCha20 Ready." },
+        { "route",      "LINUX",  "Kernel IP routing table: 127.0.0.0/8 dev lo | Default WAN: Isolated (Zero-Telemetry)." },
+        { "arp",        "LINUX",  "ARP Cache: 0 external neighbors (Air-Gapped Loopback / Static ARP Guard Armed)." },
+        { "nslookup",   "WIN32",  "DNS Resolver: DoH/DoT Encrypted Stub (127.0.0.53) - Plaintext UDP/53 Blocked." },
+        { "dig",        "LINUX",  "DNS Query Engine: Encrypted TLS 1.3 Upstream Ready (Offline in Air-Gapped VM)." },
+        { "traceroute", "LINUX",  "Hop 1: 127.0.0.1 (0.04 ms) | External hops unreachable (Air-Gapped Mode)." },
+        { "tracert",    "WIN32",  "Tracing route: 1 <1 ms 127.0.0.1 | External WAN NIC detached." },
+        { "service",    "LINUX",  "Services: [+] sshd (Port 22)  [-] ftpesd (Port 21)  [+] hips-watchdog (<15ms)." },
+        { "fdisk",      "LINUX",  "Disk /dev/nvme0n1: GPT Partition Table | AES-256-XTS Slot 10 Sealed." },
+        { "systeminfo", "WIN32",  "Host: SecureCurtain OS v0.3.0 | 16 Logical Cores | Microkernel Ring 0 Isolated." },
+        { "tasklist",   "WIN32",  "PID 0: microkernel.elf | PID 1: cockpit_hub | PID 2: lwip_net | PID 3: hips_guard." },
+        { "audit",      "KERNEL", "Ring 0 Security Audit Log: Vault Keys Sealed, HIPS Enforced, Air-Gap Active." }
+    };
+    for (size_t k = 0; k < sizeof(g_compat_cmds) / sizeof(g_compat_cmds[0]); k++) {
+        if (kstrcmp(token, g_compat_cmds[k].cmd) == 0) {
+            if (out_persona) *out_persona = g_compat_cmds[k].per;
+            if (out_reply)   *out_reply   = g_compat_cmds[k].out;
+            return true;
+        }
+    }
     const DualCommandEntry* exact = find_exact_match(token, (size_t)i);
     if (exact) {
         if (out_persona) *out_persona = exact->persona;
