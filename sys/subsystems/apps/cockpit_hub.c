@@ -19,6 +19,29 @@ extern void main_draw_hips_window(void);
 extern void render_network_port_auditor(void);
 extern void render_driver_installer_terminal(void);
 extern void render_administrative_backup_gui(void);
+extern void render_global_timezone_map_app(uint32_t wx, uint32_t wy);
+extern void process_timezone_map_clicks(uint32_t mx, uint32_t my, uint32_t wx, uint32_t wy);
+extern void render_crash_recovery_panel(void);
+extern void fw_config_window_paint(void);
+extern void on_click_apply_rule_button(void);
+extern void init_secure_text_editor(void);
+extern void render_secure_text_editor(void);
+extern void process_text_editor_keyboard_input(uint32_t scancode, char ascii_char);
+extern void init_secure_chat_app(void);
+extern void render_chat_window_frame(void);
+extern void process_chat_keyboard_input(uint32_t key_code);
+extern void bluetooth_gui_render_window(uint8_t link_active);
+extern void fm_gui_render_window(const void* entries, size_t entry_count, uint8_t user_token);
+extern void init_package_manager_gui(void);
+extern void pkg_manager_gui_render_window(void);
+extern void network_gui_render_panel(uint8_t eth_link, uint8_t wifi_state, uint8_t vpn_state);
+extern void process_network_panel_mouse_clicks(uint32_t mx, uint32_t my);
+extern void process_key_registration_mouse_clicks(uint32_t mx, uint32_t my);
+extern void process_key_registration_keyboard_input(uint32_t scancode, char ascii_char);
+extern void process_driver_installer_terminal_clicks(uint32_t mx, uint32_t my);
+extern void process_telemetry_monitor_mouse_clicks(uint32_t mx, uint32_t my);
+extern void process_administrative_panel_mouse_clicks(uint32_t mx, uint32_t my);
+extern void process_administrative_backup_clicks(uint32_t mx, uint32_t my);
 
 static int g_cockpit_view = 0;
 static char g_hub_feedback[88] = "SecureCurtain Cockpit Ready. Click any Control Center icon or Dual-Persona Shell.";
@@ -148,11 +171,30 @@ static int32_t eval_icon_sdf32(int icon_id, int32_t nx, int32_t ny) {
         int32_t d1 = smax(sabs(nx - ny) - 240, smax(sabs(nx) - 1350, sabs(ny) - 1350));
         int32_t d2 = smax(sabs(nx + ny) - 240, smax(sabs(nx) - 1350, sabs(ny) - 1350));
         return smin(d1, d2);
-    } else { /* 3D Chrome Left Arrow (<-) Emblem */
+    } else if (icon_id == 10) { /* 3D Chrome Left Arrow (<-) Emblem */
         int32_t shaft = sd_box(nx - 220, ny, 1180, 230, 110);
         int32_t head = sabs((nx + 1320) - sabs(ny)) - 230;
         head = smax(head, smax(-1550 - nx, nx + 120));
         return smin(shaft, head);
+    } else if (icon_id == 11) { /* 3D Chrome VFS Folder */
+        int32_t tab = sd_box(nx + 640, ny + 820, 680, 260, 110);
+        int32_t body = sd_box(nx, ny - 160, 1420, 920, 180);
+        return smin(tab, body);
+    } else if (icon_id == 12) { /* 3D Chrome Policy/YAML Document */
+        int32_t page = smax(sd_box(nx, ny, 1180, 1460, 160), -sd_box(nx, ny, 860, 1140, 80));
+        int32_t l1 = sd_box(nx, ny + 480, 560, 110, 50);
+        int32_t l2 = sd_box(nx, ny, 560, 110, 50);
+        int32_t l3 = sd_box(nx + 160, ny - 480, 400, 110, 50);
+        return smin(page, smin(l1, smin(l2, l3)));
+    } else if (icon_id == 13) { /* 3D Chrome Encrypted Chat Bubble */
+        int32_t bub = sd_box(nx, ny + 180, 1420, 1020, 320);
+        int32_t tail = smax(sabs((nx + 760) + (ny - 920)) - 220, smax(ny - 1380, 760 - ny));
+        return smin(bub, tail);
+    } else { /* 3D Chrome Global Timezone & NTP Globe */
+        int32_t ring = sabs(sd_circle(nx, ny, 1340)) - 170;
+        int32_t eq   = sd_box(nx, ny, 1320, 130, 60);
+        int32_t mer  = sd_box(nx, ny, 130, 1320, 60);
+        return smin(ring, smin(eq, mer));
     }
 }
 
@@ -381,13 +423,13 @@ static void draw_hud_dial_and_graph(uint32_t x, uint32_t y, uint32_t w, uint32_t
         }
     }
 }
-static void draw_cat_card(uint32_t x, uint32_t y, int id, uint32_t c1, uint32_t c2, const char* title, const char* sub) {
-    gfx_draw_filled_rect(x, y, 1710, 226, 0xD00F172A);
-    gfx_draw_filled_rect(x, y, 6, 226, c1);
-    gfx_draw_filled_rect(x, y + 224, 1710, 2, 0xFF1E293B);
-    draw_themed_emblem_4k(x + 22, y + 15, 196, id, c1, c2);
-    gfx_draw_string(x + 244, y + 48, title, 0xFFF8FAFC);
-    gfx_draw_string(x + 244, y + 116, sub,  0xFF94A3B8);
+static void draw_cat_card3(uint32_t x, uint32_t y, int id, uint32_t c1, uint32_t c2, const char* title, const char* sub) {
+    gfx_draw_filled_rect(x, y, 1140, 290, 0xD40F172A);
+    gfx_draw_filled_rect(x, y, 6, 290, c1);
+    gfx_draw_filled_rect(x, y + 288, 1140, 2, 0xFF1E293B);
+    draw_themed_emblem_4k(x + 22, y + 65, 160, id, c1, c2);
+    gfx_draw_string(x + 204, y + 72, title, 0xFFF8FAFC);
+    gfx_draw_string(x + 204, y + 148, sub,  0xFF94A3B8);
 }
 
 void render_cockpit_control_panel(void) {
@@ -396,7 +438,7 @@ void render_cockpit_control_panel(void) {
 
     if (g_cockpit_view == 1) {
         draw_themed_emblem_4k(140, 126, 62, 0, 0xFF22D3EE, 0xFF2563EB);
-        gfx_draw_string(220, 140, "SecureCurtain Cockpit  |  Unified System HUD & Control Center", 0xFFF8FAFC);
+        gfx_draw_string(220, 140, "SecureCurtain Cockpit  |  Unified System HUD & 12-Module Control Center", 0xFFF8FAFC);
 
         static const uint8_t t_cpu[16] = {12, 8, 6, 5, 9, 4, 4, 7, 5, 4, 3, 6, 4, 5, 4, 4};
         static const uint8_t t_mem[16] = {10, 12, 14, 15, 16, 17, 17, 18, 18, 18, 18, 18, 18, 18, 18, 18};
@@ -408,27 +450,71 @@ void render_cockpit_control_panel(void) {
         draw_hud_dial_and_graph(1920, 204, 840, 12,  "TUNNEL & TCP TARPIT",   "tun0 10.0.0.1 | 128 Slots", 0xFF10B981, 0xFF38BDF8, t_net);
         draw_hud_dial_and_graph(2796, 204, 876, 100, "RING 0 INTEGRITY",      "176 Mods | 5/5 Tests PASS", 0xFFF59E0B, 0xFFEF4444, t_sec);
 
-        draw_cat_card(168,  416, 1, 0xFF38BDF8, 0xFF4F46E5, "Ethernet & Cryptographic Tunnel", "NICs, V-IP 10.0.0.1, DNS Leak Guard & Tarpit");
-        draw_cat_card(1962, 416, 2, 0xFF2DD4BF, 0xFF0284C7, "Wireless & Isolated Bluetooth",   "nl80211 Wi-Fi Shield & Sandboxed HID/Audio");
-        draw_cat_card(168,  664, 3, 0xFFC084FC, 0xFF7C3AED, "Cryptography & Hardware Keyring", "Key Slots 10/11, AES-256 XTS & Non-TPM Mode");
-        draw_cat_card(1962, 664, 4, 0xFFFB7185, 0xFFE11D48, "Firewall, Port Auditor & HIPS",   "Live Port Scan, Packet Filter & Signatures");
-        draw_cat_card(168,  912, 5, 0xFF34D399, 0xFF059669, "Dual-Persona Command Shell (510+)", "Linux/POSIX + Win32/PowerShell Terminal");
-        draw_cat_card(1962, 912, 6, 0xFFFBBF24, 0xFFD97706, "Octopi Packages & Driver Wrapper",  "Debian/Arch Origin-Lock & .ko/.sys Ring 3");
-        draw_cat_card(168,  1160, 7, 0xFFFACC15, 0xFFEA580C, "Users, RBAC & Lockdown Policy",   "Administrator (5000), operator (5001) & Timers");
-        draw_cat_card(1962, 1160, 8, 0xFF818CF8, 0xFF2563EB, "System Monitor Dials & Self-Test", "Oversized Telemetry Dials & 176-Module Audit");
+        /* 3-Column x 4-Row (12-Icon) 3D Chrome Control Center Grid */
+        draw_cat_card3(168,  416, 1,  0xFF38BDF8, 0xFF4F46E5, "1. Ethernet & Tunnel",   "NICs, tun0 10.0.0.1 & DNS");
+        draw_cat_card3(1350, 416, 2,  0xFF2DD4BF, 0xFF0284C7, "2. Wireless & Bluetooth", "Wi-Fi & Sandboxed BT HID");
+        draw_cat_card3(2532, 416, 3,  0xFFC084FC, 0xFF7C3AED, "3. Crypto & Key Vault",   "Slots 10/11 & AES-256 XTS");
+
+        draw_cat_card3(168,  732, 4,  0xFFFB7185, 0xFFE11D48, "4. Firewall, Ports & HIPS","Rules, Port Audit & Sigs");
+        draw_cat_card3(1350, 732, 5,  0xFF34D399, 0xFF059669, "5. Dual-Persona Shell",   "510+ Linux & Win32 Cmds");
+        draw_cat_card3(2532, 732, 6,  0xFFFBBF24, 0xFFD97706, "6. Octopi & Driver Wrap", "Debian/Arch & .ko/.sys");
+
+        draw_cat_card3(168,  1048, 11, 0xFF60A5FA, 0xFF1D4ED8, "7. VFS File Explorer",   "Sandboxed Multi-Tier VFS");
+        draw_cat_card3(1350, 1048, 12, 0xFFA78BFA, 0xFF6D28D9, "8. YAML & Policy Editor", "Atomic Config & YAML Scan");
+        draw_cat_card3(2532, 1048, 13, 0xFF22D3EE, 0xFF0891B2, "9. Secure Tunnel Chat",   "Zero-Telemetry E2E Chat");
+
+        draw_cat_card3(168,  1364, 14, 0xFF2DD4BF, 0xFF0F766E, "10. Timezone & NTP Map",  "Stratum-2 Clock & Zones");
+        draw_cat_card3(1350, 1364, 7,  0xFFFACC15, 0xFFEA580C, "11. Users & Lockdown",    "UID 5000/5001 & Timers");
+        draw_cat_card3(2532, 1364, 8,  0xFF818CF8, 0xFF2563EB, "12. Telemetry & Recovery","Dials, Backup & Crash Log");
     } else {
         draw_themed_emblem_4k(142, 122, 72, 10, 0xFF38BDF8, 0xFF2563EB);
         gfx_draw_string(230, 142, "Back", 0xFF38BDF8);
         extern uint32_t g_ui_offset_x, g_ui_offset_y;
         gfx_draw_filled_rect(168, 224, 3504, 1480, 0xFF090D16);
-        if (g_cockpit_view == 2) { gfx_draw_string(420, 142, "|   Ethernet & Cryptographic Tunnel", 0xFFF8FAFC); g_ui_offset_x = 180; g_ui_offset_y = 220; render_network_configuration_panel(); g_ui_offset_x = 0; g_ui_offset_y = 0; }
-        else if (g_cockpit_view == 3) { gfx_draw_string(420, 142, "|   Wireless & Isolated Bluetooth", 0xFFF8FAFC); gfx_draw_string(220, 300, "[WIRELESS & BLUETOOTH] Hardware Mic & Radio Isolation Shields: ARMED", 0xFF38BDF8); }
-        else if (g_cockpit_view == 4) { gfx_draw_string(420, 142, "|   Cryptography & Hardware Keyring", 0xFFF8FAFC); g_ui_offset_x = 180; g_ui_offset_y = 220; render_secure_key_registration_utility(); g_ui_offset_x = 0; g_ui_offset_y = 0; }
-        else if (g_cockpit_view == 5) { gfx_draw_string(420, 142, "|   Firewall, Port Auditor & HIPS", 0xFFF8FAFC); g_ui_offset_x = 180; g_ui_offset_y = 220; render_network_port_auditor(); g_ui_offset_x = 1920; g_ui_offset_y = 220; main_draw_hips_window(); g_ui_offset_x = 0; g_ui_offset_y = 0; }
-        else if (g_cockpit_view == 6) { gfx_draw_string(420, 142, "|   Dual-Persona Command Shell (510+ Commands)", 0xFFF8FAFC); }
-        else if (g_cockpit_view == 7) { gfx_draw_string(420, 142, "|   Octopi Packages & Ring 3 Driver Wrapper", 0xFFF8FAFC); g_ui_offset_x = 180; g_ui_offset_y = 220; render_driver_installer_terminal(); g_ui_offset_x = 0; g_ui_offset_y = 0; }
-        else if (g_cockpit_view == 8) { gfx_draw_string(420, 142, "|   Users, RBAC & Lockdown Policy", 0xFFF8FAFC); g_ui_offset_x = 140; g_ui_offset_y = 220; render_config_panel_gui_frame(); g_ui_offset_x = 1880; g_ui_offset_y = 220; render_administrative_user_management_panel(); g_ui_offset_x = 0; g_ui_offset_y = 0; }
-        else if (g_cockpit_view == 9) { gfx_draw_string(420, 142, "|   System Monitor Telemetry Dials & SSD Backup", 0xFFF8FAFC); g_ui_offset_x = 140; g_ui_offset_y = 220; render_whole_system_telemetry_monitor(); g_ui_offset_x = 1960; g_ui_offset_y = 220; render_administrative_backup_gui(); g_ui_offset_x = 0; g_ui_offset_y = 0; }
+
+        if (g_cockpit_view == 2) {
+            gfx_draw_string(420, 142, "|   Ethernet & Cryptographic Tunnel", 0xFFF8FAFC);
+            g_ui_offset_x = 180; g_ui_offset_y = 220; render_network_configuration_panel();
+            g_ui_offset_x = 1900; g_ui_offset_y = 220; network_gui_render_panel(1, 1, 1); g_ui_offset_x = 0; g_ui_offset_y = 0;
+        } else if (g_cockpit_view == 3) {
+            gfx_draw_string(420, 142, "|   Wireless & Isolated Bluetooth Shield", 0xFFF8FAFC);
+            g_ui_offset_x = 180; g_ui_offset_y = 220; bluetooth_gui_render_window(1); g_ui_offset_x = 0; g_ui_offset_y = 0;
+        } else if (g_cockpit_view == 4) {
+            gfx_draw_string(420, 142, "|   Cryptography & Hardware Keyring", 0xFFF8FAFC);
+            g_ui_offset_x = 180; g_ui_offset_y = 220; render_secure_key_registration_utility(); g_ui_offset_x = 0; g_ui_offset_y = 0;
+        } else if (g_cockpit_view == 5) {
+            gfx_draw_string(420, 142, "|   Firewall Rules, Port Auditor & HIPS", 0xFFF8FAFC);
+            g_ui_offset_x = 160;  g_ui_offset_y = 220; fw_config_window_paint();
+            g_ui_offset_x = 1320; g_ui_offset_y = 220; render_network_port_auditor();
+            g_ui_offset_x = 2480; g_ui_offset_y = 220; main_draw_hips_window(); g_ui_offset_x = 0; g_ui_offset_y = 0;
+        } else if (g_cockpit_view == 6) {
+            gfx_draw_string(420, 142, "|   Dual-Persona Command Shell (510+ Commands)", 0xFFF8FAFC);
+        } else if (g_cockpit_view == 7) {
+            gfx_draw_string(420, 142, "|   Octopi Package Center & Ring 3 Driver Wrapper", 0xFFF8FAFC);
+            g_ui_offset_x = 160;  g_ui_offset_y = 220; pkg_manager_gui_render_window();
+            g_ui_offset_x = 1920; g_ui_offset_y = 220; render_driver_installer_terminal(); g_ui_offset_x = 0; g_ui_offset_y = 0;
+        } else if (g_cockpit_view == 8) {
+            gfx_draw_string(420, 142, "|   Sandboxed VFS File Explorer", 0xFFF8FAFC);
+            g_ui_offset_x = 180; g_ui_offset_y = 220; fm_gui_render_window(NULL, 0, 1); g_ui_offset_x = 0; g_ui_offset_y = 0;
+        } else if (g_cockpit_view == 9) {
+            gfx_draw_string(420, 142, "|   Secure Policy & YAML Editor", 0xFFF8FAFC);
+            g_ui_offset_x = 180; g_ui_offset_y = 220; render_secure_text_editor(); g_ui_offset_x = 0; g_ui_offset_y = 0;
+        } else if (g_cockpit_view == 10) {
+            gfx_draw_string(420, 142, "|   Zero-Telemetry Encrypted Tunnel Chat", 0xFFF8FAFC);
+            g_ui_offset_x = 180; g_ui_offset_y = 220; render_chat_window_frame(); g_ui_offset_x = 0; g_ui_offset_y = 0;
+        } else if (g_cockpit_view == 11) {
+            gfx_draw_string(420, 142, "|   Global Timezone & NTP Stratum-2 World Map", 0xFFF8FAFC);
+            render_global_timezone_map_app(240, 260);
+        } else if (g_cockpit_view == 12) {
+            gfx_draw_string(420, 142, "|   Users, RBAC & Lockdown Policy Station", 0xFFF8FAFC);
+            g_ui_offset_x = 140;  g_ui_offset_y = 220; render_config_panel_gui_frame();
+            g_ui_offset_x = 1880; g_ui_offset_y = 220; render_administrative_user_management_panel(); g_ui_offset_x = 0; g_ui_offset_y = 0;
+        } else if (g_cockpit_view == 13) {
+            gfx_draw_string(420, 142, "|   Telemetry Dials, SSD Shadow Backup & Crash Recovery", 0xFFF8FAFC);
+            g_ui_offset_x = 140;  g_ui_offset_y = 220; render_whole_system_telemetry_monitor();
+            g_ui_offset_x = 1920; g_ui_offset_y = 220; render_administrative_backup_gui();
+            g_ui_offset_x = 1920; g_ui_offset_y = 920; render_crash_recovery_panel(); g_ui_offset_x = 0; g_ui_offset_y = 0;
+        }
     }
     gfx_draw_filled_rect(168, 1744, 3504, 110, 0xFF0F172A); gfx_draw_string(200, 1784, g_hub_feedback, g_hub_fb_color);
 }
@@ -436,26 +522,37 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
     if (g_cockpit_view == 0) { if (mx >= 120 && mx <= 420 && my >= 140 && my <= 520) { g_cockpit_view = 1; return true; } return false; }
     if (mx >= 3630 && mx <= 3716 && my >= 118 && my <= 198) { g_cockpit_view = 0; return true; }
     if (g_cockpit_view == 1) {
-        if (my >= 416 && my <= 642) {
-            if (mx >= 168 && mx <= 1878) { g_cockpit_view = 2; kstrcpy(g_hub_feedback, "[Ethernet] Loaded Network Configuration Panel & Tunnel 10.0.0.1."); return true; }
-            if (mx >= 1962 && mx <= 3672) { g_cockpit_view = 3; kstrcpy(g_hub_feedback, "[Wireless & BT] Loaded isolated radio & Bluetooth shields."); return true; }
+        int col = (mx >= 168 && mx <= 1308) ? 0 : ((mx >= 1350 && mx <= 2490) ? 1 : ((mx >= 2532 && mx <= 3672) ? 2 : -1));
+        int row = (my >= 416 && my <= 706) ? 0 : ((my >= 732 && my <= 1022) ? 1 : ((my >= 1048 && my <= 1338) ? 2 : ((my >= 1364 && my <= 1654) ? 3 : -1)));
+        if (col >= 0 && row >= 0) {
+            int idx = row * 3 + col;
+            g_cockpit_view = idx + 2;
+            if (g_cockpit_view == 5) sys_execute_asynchronous_port_scan();
+            if (g_cockpit_view == 7) init_package_manager_gui();
+            if (g_cockpit_view == 9) init_secure_text_editor();
+            if (g_cockpit_view == 10) init_secure_chat_app();
+            if (g_cockpit_view == 13) (void)run_all_subsystem_selftests();
+            ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Cockpit] Opened Module #%d. Click Back (<-) to close cleanly.", idx + 1);
+            return true;
         }
-        if (my >= 664 && my <= 890) {
-            if (mx >= 168 && mx <= 1878) { g_cockpit_view = 4; kstrcpy(g_hub_feedback, "[Crypto] Loaded Hardware Key Registration & Vault Utility."); return true; }
-            if (mx >= 1962 && mx <= 3672) { sys_execute_asynchronous_port_scan(); g_cockpit_view = 5; kstrcpy(g_hub_feedback, "[Port Audit & HIPS] Executed live port scan & HIPS inspection."); return true; }
+    } else {
+        if (mx >= 136 && mx <= 380 && my >= 118 && my <= 198) {
+            g_cockpit_view = 1;
+            kstrcpy(g_hub_feedback, "Sub-panel closed cleanly. Returned to 12-Module Cockpit.");
+            return true;
         }
-        if (my >= 912 && my <= 1138) {
-            if (mx >= 168 && mx <= 1878) { g_cockpit_view = 6; kstrcpy(g_hub_feedback, "[Dual-Persona Shell] 510 Linux/Win32 commands active - type below!"); return true; }
-            if (mx >= 1962 && mx <= 3672) { g_cockpit_view = 7; kstrcpy(g_hub_feedback, "[Drivers & Octopi] Loaded OEM Driver Compiler & Origin-Lock."); return true; }
+        /* Forward clicks inside the active sub-panel */
+        if (g_cockpit_view == 2) { process_network_panel_mouse_clicks((uint32_t)(mx - 180), (uint32_t)(my - 220)); return true; }
+        if (g_cockpit_view == 4) { process_key_registration_mouse_clicks((uint32_t)(mx - 180), (uint32_t)(my - 220)); return true; }
+        if (g_cockpit_view == 5 && mx < 1300) { on_click_apply_rule_button(); return true; }
+        if (g_cockpit_view == 7 && mx >= 1920) { process_driver_installer_terminal_clicks((uint32_t)(mx - 1920), (uint32_t)(my - 220)); return true; }
+        if (g_cockpit_view == 11) { process_timezone_map_clicks((uint32_t)mx, (uint32_t)my, 240, 260); return true; }
+        if (g_cockpit_view == 12 && mx >= 1880) { process_administrative_panel_mouse_clicks((uint32_t)(mx - 1880), (uint32_t)(my - 220)); return true; }
+        if (g_cockpit_view == 13) {
+            if (mx < 1900) process_telemetry_monitor_mouse_clicks((uint32_t)(mx - 140), (uint32_t)(my - 220));
+            else process_administrative_backup_clicks((uint32_t)(mx - 1920), (uint32_t)(my - 220));
+            return true;
         }
-        if (my >= 1160 && my <= 1386) {
-            if (mx >= 168 && mx <= 1878) { g_cockpit_view = 8; kstrcpy(g_hub_feedback, "[Users & Policy] Loaded User Management & Inactivity Policy Station."); return true; }
-            if (mx >= 1962 && mx <= 3672) { uint32_t ok = run_all_subsystem_selftests(); g_cockpit_view = 9; ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[System Monitor] Loaded Telemetry Dials & Backup (%u/5 Self-Tests PASS).", ok); return true; }
-        }
-    } else if (mx >= 136 && mx <= 380 && my >= 118 && my <= 198) {
-        g_cockpit_view = 1;
-        kstrcpy(g_hub_feedback, "Returned to Cockpit Control Center.");
-        return true;
     }
     return false;
 }
