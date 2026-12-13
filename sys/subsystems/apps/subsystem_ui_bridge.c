@@ -60,7 +60,7 @@ uint16_t ui_get_input_field_port(void) { return 443; }
 
 void ui_draw_button(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const char* label, uint32_t color) {
     if (!clip_to_stage(x, y)) return;
-    if (w < 240U) w = 280U;
+    if (w < 120U) w = 120U;
     if (h < 28U)  h = 34U;
     gfx_draw_filled_rect(x, y, w, h, color ? color : 0xFF1E3A8A);
     gfx_draw_filled_rect(x, y, w, 2, 0xFF38BDF8);

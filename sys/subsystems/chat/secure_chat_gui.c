@@ -118,7 +118,7 @@ void process_chat_keyboard_input(uint32_t key_code) {
 void render_chat_window_frame(void) {
     if (g_chat_history_count == 0 && g_ratchet_epoch == 1 && g_chat_input_len == 0) init_secure_chat_app();
 
-    uint32_t lx = 25, ly = 115, lw = 460, lh = 540;
+    uint32_t lx = 105, ly = 115, lw = 460, lh = 540;
     gfx_draw_filled_rect(lx, ly, lw, lh, 0xFF111622);
     gfx_draw_filled_rect(lx, ly, lw, 38, 0xFF1E293B);
     gfx_draw_filled_rect(lx, ly, 4, 38, 0xFF22D3EE);
@@ -155,7 +155,7 @@ void render_chat_window_frame(void) {
     gfx_draw_filled_rect(lx + 16, ly + 482, lw - 32, 42, 0xFF991B1B);
     gfx_draw_string(lx + 68, ly + 494, "[ SHRED & WIPE RAM HISTORY ]", 0xFFFFFFFF);
 
-    uint32_t rx = 505, ry = 115, rw = 1210, rh = 540;
+    uint32_t rx = 585, ry = 115, rw = 1230, rh = 540;
     gfx_draw_filled_rect(rx, ry, rw, rh, 0xFF111622);
     gfx_draw_filled_rect(rx, ry, rw, 38, 0xFF1E293B);
     gfx_draw_filled_rect(rx, ry, 4, 38, 0xFF10B981);
@@ -173,8 +173,8 @@ void render_chat_window_frame(void) {
     }
 
     uint32_t iy = ry + 418;
-    gfx_draw_filled_rect(rx + 16, iy, 950, 44, 0xFF1E293B);
-    gfx_draw_filled_rect(rx + 16, iy, 950, 3,  0xFF38BDF8);
+    gfx_draw_filled_rect(rx + 16, iy, 970, 44, 0xFF1E293B);
+    gfx_draw_filled_rect(rx + 16, iy, 970, 3,  0xFF38BDF8);
     if (g_chat_input_len == 0) {
         gfx_draw_string(rx + 30, iy + 13, "Type encrypted message on keyboard and press [ENTER]...", 0xFF94A3B8);
     } else {
@@ -182,8 +182,8 @@ void render_chat_window_frame(void) {
         gfx_draw_string(rx + 30, iy + 13, ibuf, 0xFFFFFFFF);
     }
 
-    gfx_draw_filled_rect(rx + 982, iy, 212, 44, 0xFF0F766E);
-    gfx_draw_string(rx + 1014, iy + 13, "[ SEND SEALED ]", 0xFFFFFFFF);
+    gfx_draw_filled_rect(rx + 1002, iy, 212, 44, 0xFF0F766E);
+    gfx_draw_string(rx + 1034, iy + 13, "[ SEND SEALED ]", 0xFFFFFFFF);
 
     uint32_t bcol = (g_sc_banner_lvl == 2) ? 0xFFFF4444 : ((g_sc_banner_lvl == 1) ? 0xFF34D399 : 0xFF38BDF8);
     gfx_draw_filled_rect(rx + 16, ry + 472, rw - 32, 52, 0xFF0B1120);
@@ -191,7 +191,7 @@ void render_chat_window_frame(void) {
 }
 
 void process_secure_chat_clicks(uint32_t mx, uint32_t my) {
-    uint32_t lx = 25, ly = 115;
+    uint32_t lx = 105, ly = 115;
     if (mx >= lx + 16 && mx <= lx + 444) {
         if (my >= ly + 50 && my < ly + 50 + (4 * 42)) {
             g_sel_peer_idx = (int)((my - (ly + 50)) / 42);
@@ -201,8 +201,8 @@ void process_secure_chat_clicks(uint32_t mx, uint32_t my) {
         if (my >= ly + 428 && my <= ly + 470) { g_burn_on_exit = !g_burn_on_exit; request_ui_composition_refresh(); return; }
         if (my >= ly + 482 && my <= ly + 524) { chat_shred_ram_history(); request_ui_composition_refresh(); return; }
     }
-    uint32_t rx = 505, ry = 115, iy = ry + 418;
-    if (my >= iy && my <= iy + 44 && mx >= rx + 982 && mx <= rx + 1194) {
+    uint32_t rx = 585, ry = 115, iy = ry + 418;
+    if (my >= iy && my <= iy + 44 && mx >= rx + 1002 && mx <= rx + 1214) {
         chat_dispatch_current_input();
         request_ui_composition_refresh();
     }
