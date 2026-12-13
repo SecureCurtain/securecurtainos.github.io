@@ -61,6 +61,11 @@ static void aa_fill_triangle(int32_t x0, int32_t y0, int32_t x1, int32_t y1, int
     }
 }
 
+static void aa_draw_sparkle(int32_t cx, int32_t cy, int32_t rad, uint32_t col, uint32_t alpha) {
+    aa_fill_ellipse(cx, cy, rad, 2, col, alpha);
+    aa_fill_ellipse(cx, cy, 2, rad, col, alpha);
+    aa_fill_ellipse(cx, cy, (rad * 5) / 10, (rad * 5) / 10, 0xFFFFFFFF, alpha);
+}
 void render_smooth_tux_butterfly_scene(uint32_t t) {
     /* 1. Smooth Vertical Sky Gradient + Curved Rolling Bliss Hills */
     uint32_t sh = sys_scale_coordinate_value(1080);
@@ -79,9 +84,16 @@ void render_smooth_tux_butterfly_scene(uint32_t t) {
         for (uint32_t px = 0; px < sw && px < g_fb_w; px++) g_lfb[row + px] = c;
     }
 
-    /* Curved Bliss Meadow Mound & Soft Clouds */
+    /* Sun Glow, Distant Ridges, Curved Bliss Meadow & Wildflowers */
+    aa_fill_ellipse(1660, 150, 95, 95, 0xFFFEF08A, 55);
+    aa_fill_ellipse(1660, 150, 48, 48, 0xFFFEF9C3, 140);
+    aa_fill_triangle(120, 760, 460, 560, 820, 760, 0xFF3B82F6);
+    aa_fill_triangle(640, 760, 1060, 530, 1480, 760, 0xFF2563EB);
     aa_fill_ellipse(540, 820, 780, 140, 0xFF22C55E, 255);
     aa_fill_ellipse(1420, 810, 740, 130, 0xFF16A34A, 255);
+    for (int32_t fx = 140; fx < 1820; fx += 190) {
+        aa_fill_ellipse(fx, 790 + ((fx / 190) % 3) * 24, 5, 4, ((fx / 190) & 1) ? 0xFFFDE047 : 0xFFFFFFFF, 210);
+    }
 
     int32_t c1x = 240 + (int32_t)((t * 3U) % 1500U);
     aa_fill_ellipse(c1x, 160, 75, 28, 0xFFFFFFFF, 220);
@@ -101,12 +113,28 @@ void render_smooth_tux_butterfly_scene(uint32_t t) {
     /* Soft Shadow under Butterfly */
     aa_fill_ellipse(bx, 735, 18, 5, 0xFF052E16, 110);
 
-    /* 4 Rounded Windows Butterfly Wings (#f25022, #7fba00, #00a4ef, #ffb900) */
-    aa_fill_ellipse(bx - flap_w - 3, by - 10, flap_w, 11, 0xFFF25022, 245);
-    aa_fill_ellipse(bx + flap_w + 3, by - 10, flap_w, 11, 0xFF7FBA00, 245);
-    aa_fill_ellipse(bx - flap_w - 2, by + 11, flap_w - 2, 10, 0xFF00A4EF, 245);
-    aa_fill_ellipse(bx + flap_w + 2, by + 11, flap_w - 2, 10, 0xFFFFB900, 245);
+    /* 4 Rounded Windows Butterfly Wings + Gloss Highlights + Curved Antennae + Sparkle Trail */
+    aa_fill_ellipse(bx - flap_w - 3, by - 10, flap_w, 11, 0xFFF25022, 250);
+    aa_fill_ellipse(bx + flap_w + 3, by - 10, flap_w, 11, 0xFF7FBA00, 250);
+    aa_fill_ellipse(bx - flap_w - 2, by + 11, flap_w - 2, 10, 0xFF00A4EF, 250);
+    aa_fill_ellipse(bx + flap_w + 2, by + 11, flap_w - 2, 10, 0xFFFFB900, 250);
+    aa_fill_ellipse(bx - (flap_w / 2) - 3, by - 13, flap_w / 3, 4, 0xFFFFFFFF, 120);
+    aa_fill_ellipse(bx + (flap_w / 2) + 3, by - 13, flap_w / 3, 4, 0xFFFFFFFF, 120);
     aa_fill_ellipse(bx, by, 4, 18, 0xFF1E293B, 255);
+    aa_fill_ellipse(bx - 7, by - 22, 2, 8, 0xFFFFFFFF, 220);
+    aa_fill_ellipse(bx + 7, by - 22, 2, 8, 0xFFFFFFFF, 220);
+    aa_fill_ellipse(bx - 10, by - 28, 3, 3, 0xFFFFB900, 255);
+    aa_fill_ellipse(bx + 10, by - 28, 3, 3, 0xFF00A4EF, 255);
+
+    /* Multi-Color Twinkling Sparkle Trail Behind Butterfly */
+    int32_t dir_s = right ? -1 : 1;
+    uint32_t sp_cols[5] = { 0xFFFFB900, 0xFF00A4EF, 0xFFFFFFFF, 0xFFF25022, 0xFF7FBA00 };
+    for (int32_t s = 0; s < 5; s++) {
+        int32_t sx = bx + dir_s * (36 + s * 28 + (int32_t)((t * 5U + (uint32_t)s * 7U) % 14U));
+        int32_t sy = by + (((s & 1) == 0) ? -14 : 16) + (int32_t)(((t + (uint32_t)s) % 5U) * 3U);
+        int32_t sr = (int32_t)(11U - ((t + (uint32_t)s) % 5U) * 2U);
+        aa_draw_sparkle(sx, sy, sr, sp_cols[s], (uint32_t)(240 - s * 35));
+    }
 
     /* 3. Smooth Anti-Aliased Tux Cartoon Sprite (Matching TuxCartoonSprite.tsx) */
     int32_t tx = right ? (bx - 165) : (bx + 165);
@@ -134,7 +162,9 @@ void render_smooth_tux_butterfly_scene(uint32_t t) {
     aa_fill_ellipse(ex + 7, ty - 32, 7, 9, 0xFFFFFFFF, 255);
     aa_fill_ellipse(ex - 7 + (right ? 2 : -2), ty - 32, 3, 4, 0xFF000000, 255);
     aa_fill_ellipse(ex + 7 + (right ? 2 : -2), ty - 32, 3, 4, 0xFF000000, 255);
-    aa_fill_triangle(ex - 9, ty - 21, ex + 9, ty - 21, ex + (right ? 4 : -4), ty - 8, 0xFFF59E0B);
+        aa_fill_triangle(ex - 9, ty - 21, ex + 9, ty - 21, ex + (right ? 4 : -4), ty - 8, 0xFFF59E0B);
+    aa_fill_ellipse(ex - 16, ty - 22, 5, 3, 0xFFFB7185, 165);
+    aa_fill_ellipse(ex + 16, ty - 22, 5, 3, 0xFFFB7185, 165);
 
     /* Back Flipper */
     aa_fill_ellipse(tx + (right ? -36 : 36), ty + 14, 11, 28, 0xFF1E293B, 255);
@@ -151,8 +181,10 @@ void render_smooth_tux_butterfly_scene(uint32_t t) {
     int32_t tip_x = hx + (right ? 64 : -64);
     int32_t tip_y = hy - 36;
     if (use_net) {
-        aa_fill_ellipse(tip_x, tip_y, 24, 18, 0xFF60A5FA, 255);
-        aa_fill_ellipse(tip_x, tip_y, 19, 13, 0xFF93C5FD, 170);
+        aa_fill_ellipse(tip_x, tip_y, 26, 20, 0xFF3B82F6, 255);
+        aa_fill_ellipse(tip_x, tip_y, 21, 15, 0xFF93C5FD, 150);
+        aa_fill_ellipse(tip_x, tip_y + 12, 16, 14, 0xFFBFDBFE, 110);
+        if (swing) aa_draw_sparkle(tip_x + (right ? 18 : -18), tip_y - 10, 14, 0xFF38BDF8, 245);
     } else {
         aa_fill_ellipse(tip_x, tip_y, 20, 22, 0xFFEF4444, 240);
         aa_fill_ellipse(tip_x - 6, tip_y - 6, 3, 3, 0xFFFFFFFF, 180);
