@@ -216,18 +216,19 @@ void render_power_display_studio(void) {
         /* TAB 4: Screensavers (Including Tux vs Windows Butterfly) */
         gfx_draw_filled_rect(rx + 16, ry + 50, rw - 32, 450, 0xFF0B1120);
         gfx_draw_string(rx + 28, ry + 62, "ANIMATED SCREENSAVER ENGINE:", 0xFF38BDF8);
-        const char* ss_names[5] = {
-            "1. Tux vs Windows Butterfly (Net & Swatter)",
+        const char* ss_names[6] = {
+            "1. Tux vs Windows Butterfly (Bliss Hill, Net & Swatter)",
             "2. Matrix Cipher Rain (Green Ring 0 Stream)",
-            "3. Starfield Warp (Deep Space)",
-            "4. OLED Power-Save Blank",
-            "5. Custom Screensaver BMP (/assets/tux_saver.bmp)"
+            "3. 3D Starfield Warp (Deep Cosmos)",
+            "4. Retro Flying OS Logos (4-Color Windows & Tux)",
+            "5. Cyber Aurora Ambient Security Clock",
+            "6. OLED Blank Power-Save"
         };
-        for (int s = 0; s < 5; s++) {
-            uint32_t by = ry + 94 + (uint32_t)(s * 40);
+        for (int s = 0; s < 6; s++) {
+            uint32_t by = ry + 90 + (uint32_t)(s * 34);
             bool act = (g_ss_mode_idx == s);
-            gfx_draw_filled_rect(rx + 28, by, 840, 32, act ? 0xFF6D28D9 : 0xFF121826);
-            gfx_draw_string(rx + 42, by + 7, ss_names[s], act ? 0xFFFFFFFF : 0xFFCBD5E1);
+            gfx_draw_filled_rect(rx + 28, by, 840, 28, act ? 0xFF6D28D9 : 0xFF121826);
+            gfx_draw_string(rx + 42, by + 5, ss_names[s], act ? 0xFFFFFFFF : 0xFFCBD5E1);
         }
         gfx_draw_string(rx + 28, ry + 314, "Idle Delay:", 0xFFE2E8F0);
         gfx_draw_filled_rect(rx + 170, ry + 308, 56, 32, 0xFF1E293B);
@@ -258,68 +259,57 @@ static int g_preview_kind = 0; /* 0 = Screensaver, 1 = Boot/Login Splash Preview
 bool power_studio_is_previewing(void) { return g_ss_preview_live; }
 void power_studio_stop_preview(void)  { g_ss_preview_live = false; }
 
+extern void render_smooth_tux_butterfly_scene(uint32_t t);
 void render_fullscreen_screensaver_overlay(void) {
     static uint32_t s_frame = 0;
     s_frame++;
     uint32_t t = s_frame;
 
-    gfx_draw_filled_rect(0, 0, 1920, 1080, 0xFF04070D);
     if (g_preview_kind == 1) {
+        gfx_draw_filled_rect(0, 0, 1920, 1080, 0xFF04070D);
         gfx_draw_string(36, 28, "BOOT & POST-LOGIN SPLASH PREVIEW  |  Click Mouse or Press Any Key to Exit", 0xFF64748B);
-        uint32_t bar_w = ((t * 28U) % 640U);
+        uint32_t bar_w = ((t * 28U) % 520U);
         gfx_draw_filled_rect(640, 420, 640, 220, 0xFF0F172A);
         gfx_draw_filled_rect(640, 420, 640, 4,   0xFF38BDF8);
         gfx_draw_string(740, 462, "SECURECURTAIN OS v0.8.0  (RING 0 SEALED)", 0xFFF8FAFC);
         gfx_draw_string(740, 504, g_silent_boot ? "Mode: Silent Plymouth Graphical Splash" : "Mode: Verbose Ring 0 Kernel Telemetry", 0xFF34D399);
         gfx_draw_filled_rect(700, 560, 520, 20, 0xFF1E293B);
-        gfx_draw_filled_rect(700, 560, (bar_w > 520U ? 520U : bar_w), 20, 0xFF10B981);
+        gfx_draw_filled_rect(700, 560, bar_w, 20, 0xFF10B981);
         return;
     }
 
-    gfx_draw_string(36, 28, "SECURECURTAIN SCREENSAVER PREVIEW  |  Click Mouse or Press Any Key to Exit", 0xFF64748B);
     if (g_ss_mode_idx == 0) {
-        uint32_t bx = 260U + ((t * 22U) % 1480U);
-        uint32_t phase = (t % 12U);
-        uint32_t wave = (phase < 6U) ? (phase * 18U) : ((11U - phase) * 18U);
-        uint32_t by = 380U + wave;
-        bool flap = ((t & 1U) == 0U);
-        uint32_t ws = flap ? 22U : 10U;
-
-        gfx_draw_filled_rect(bx - ws, by,      ws, 16, 0xFFEF4444);
-        gfx_draw_filled_rect(bx + 6,  by,      ws, 16, 0xFF10B981);
-        gfx_draw_filled_rect(bx - ws, by + 18, ws, 14, 0xFF38BDF8);
-        gfx_draw_filled_rect(bx + 6,  by + 18, ws, 14, 0xFFFBBF24);
-        gfx_draw_filled_rect(bx,      by - 4,  6,  40, 0xFFF8FAFC);
-
-        uint32_t tx = bx - 150U;
-        uint32_t ty = by + 12U;
-        bool step = ((t & 1U) == 0U);
-        gfx_draw_filled_rect(tx + 16, ty,      40, 64, 0xFF1E293B);
-        gfx_draw_filled_rect(tx + 22, ty + 24, 28, 36, 0xFFFFFFFF);
-        gfx_draw_filled_rect(tx + 26, ty + 10,  6,  6, 0xFFFFFFFF);
-        gfx_draw_filled_rect(tx + 36, ty + 16, 18,  8, 0xFFF59E0B);
-        gfx_draw_filled_rect(tx + (step ? 12U : 22U), ty + 64, 16, 8, 0xFFF59E0B);
-        gfx_draw_filled_rect(tx + (step ? 40U : 30U), ty + 64, 16, 8, 0xFFF59E0B);
-
-        gfx_draw_filled_rect(tx + 52, ty + 28, 48, 4,  0xFFD97706);
-        gfx_draw_filled_rect(tx + 96, ty + 12, 28, 28, flap ? 0xFF38BDF8 : 0xFFE2E8F0);
-        gfx_draw_filled_rect(tx + 100, ty + 16, 20, 20, 0xFF04070D);
-
-        uint32_t sw_y = flap ? (ty - 14U) : (ty + 4U);
-        gfx_draw_filled_rect(tx + 4,  sw_y + 20, 16, 4,  0xFF94A3B8);
-        gfx_draw_filled_rect(tx - 16, sw_y,      24, 24, 0xFFEF4444);
-    } else if (g_ss_mode_idx == 1) {
+        render_smooth_tux_butterfly_scene(t);
+        gfx_draw_filled_rect(28, 20, 960, 34, 0xCC0F172A);
+        gfx_draw_string(40, 28, "TUX vs WINDOWS BUTTERFLY (BLISS)  |  Click or Press Any Key to Exit", 0xFFF8FAFC);
+        return;
+    }
+    gfx_draw_filled_rect(0, 0, 1920, 1080, 0xFF04070D);
+    gfx_draw_string(36, 28, "SECURECURTAIN SCREENSAVER PREVIEW  |  Click Mouse or Press Any Key to Exit", 0xFF64748B);
+    if (g_ss_mode_idx == 1) {
         for (uint32_t k = 0; k < 36U; k++) {
             uint32_t cx = 60U + (k * 50U);
             uint32_t cy = 80U + ((t * 28U + k * 67U) % 920U);
             gfx_draw_string(cx, cy, (k & 1U) ? "01" : "10", 0xFF10B981);
         }
     } else if (g_ss_mode_idx == 2) {
-        for (uint32_t k = 0; k < 48U; k++) {
-            uint32_t sx = ((k * 173U + t * (12U + (k % 9U))) % 1860U) + 20U;
+        for (uint32_t k = 0; k < 56U; k++) {
+            uint32_t sx = ((k * 173U + t * (16U + (k % 9U))) % 1860U) + 20U;
             uint32_t sy = ((k * 97U) % 980U) + 60U;
             gfx_draw_filled_rect(sx, sy, 4, 4, (k & 1U) ? 0xFF38BDF8 : 0xFFF8FAFC);
         }
+    } else if (g_ss_mode_idx == 3) {
+        uint32_t lx = 200U + ((t * 19U) % 1400U);
+        uint32_t ly = 180U + ((t * 13U) % 680U);
+        gfx_draw_filled_rect(lx,      ly,      36, 36, 0xFFF25022);
+        gfx_draw_filled_rect(lx + 42, ly,      36, 36, 0xFF7FBA00);
+        gfx_draw_filled_rect(lx,      ly + 42, 36, 36, 0xFF00A4EF);
+        gfx_draw_filled_rect(lx + 42, ly + 42, 36, 36, 0xFFFFB900);
+    } else if (g_ss_mode_idx == 4) {
+        gfx_draw_filled_rect(540, 380, 840, 260, 0xFF0F172A);
+        gfx_draw_filled_rect(540, 380, 840, 4,   0xFF38BDF8);
+        gfx_draw_string(680, 440, "SECURECURTAIN AMBIENT CLOCK  |  RIVERSIDE, UT", 0xFF38BDF8);
+        gfx_draw_string(740, 510, "RING 0 ISOLATED  |  ZERO-TELEMETRY", 0xFF34D399);
     }
 }
 void process_power_display_clicks(uint32_t mx, uint32_t my) {
@@ -410,8 +400,8 @@ void process_power_display_clicks(uint32_t mx, uint32_t my) {
             if (mx >= rx + 268 && mx <= rx + 498) { lock_system_display(); return; }
         }
     } else {
-        if (mx >= rx + 28 && mx <= rx + 868 && my >= ry + 94 && my < ry + 94 + (5 * 40)) {
-            g_ss_mode_idx = (int)((my - (ry + 94)) / 40);
+        if (mx >= rx + 28 && mx <= rx + 868 && my >= ry + 90 && my < ry + 90 + (6 * 34)) {
+            g_ss_mode_idx = (int)((my - (ry + 90)) / 34);
             request_ui_composition_refresh(); return;
         }
         if (my >= ry + 308 && my <= ry + 340) {
