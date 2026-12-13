@@ -1,0 +1,424 @@
+#include "../../kernel/include/security_audit.h"
+#include "../lockscreen/lock_screen.h"
+#include "kstring.h"
+#include "stdbool.h"
+#include "stdint.h"
+
+extern void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color);
+extern void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t color);
+extern PowerConfig g_pm_settings;
+extern void lock_system_display(void);
+extern void request_ui_composition_refresh(void);
+extern int32_t sys_power_management(uint32_t state);
+extern uint64_t get_system_uptime_ms(void);
+extern void cockpit_set_view(int v);
+
+static int      g_cpu_gov_idx      = 0;
+static int      g_right_tab        = 0; /* 0=Splash Screens, 1=Login Screen, 2=Lock Screen, 3=Screensavers */
+static int      g_boot_splash_idx  = 0;
+static int      g_post_splash_idx  = 0;
+static bool     g_silent_boot      = true;
+static int      g_login_bg_idx     = 0;
+static int      g_lock_bg_idx      = 1;
+static bool     g_lock_show_clock  = true;
+static int      g_ss_mode_idx      = 0; /* 0=Tux vs Butterfly, 1=Matrix, 2=Starfield, 3=OLED, 4=Custom BMP */
+static uint32_t g_ss_timeout_mins  = 5;
+static bool     g_ss_lock_on_wake  = true;
+static bool     g_ss_preview_live  = false;
+static int      g_pd_banner_lvl    = 0;
+static char     g_pd_banner[96]    = "Configure Boot/Login Splash Screens, Wallpapers, Screensavers, or jump to Themes.";
+
+void init_power_display_studio(void) {
+    if (g_pm_settings.minutes_to_lock == 0) {
+        g_pm_settings.minutes_to_lock = 15;
+        g_pm_settings.minutes_to_sleep = 30;
+        g_pm_settings.minutes_to_hybrid = 60;
+        g_pm_settings.minutes_to_hibernate = 120;
+        g_pm_settings.minutes_to_poweroff = 240;
+    }
+    g_ss_preview_live = false;
+}
+
+void power_studio_apply_defaults(void) {
+    g_pm_settings.minutes_to_lock = 15;
+    g_pm_settings.minutes_to_sleep = 30;
+    g_pm_settings.minutes_to_hybrid = 60;
+    g_pm_settings.minutes_to_hibernate = 120;
+    g_pm_settings.minutes_to_poweroff = 240;
+    g_ss_timeout_mins = 5;
+    g_ss_lock_on_wake = true;
+    g_pd_banner_lvl = 1;
+    kstrcpy(g_pd_banner, "APPLIED HARDENED PROFILE: 15m Lock, 30m S3 Sleep, 120m Hibernate, 5m Screensaver.");
+    commit_security_audit_entry(0x0002, "POWER_POLICY", g_pd_banner);
+}
+
+void render_power_display_studio(void) {
+    if (g_pm_settings.minutes_to_lock == 0) init_power_display_studio();
+
+    /* LEFT PANEL: ACPI Power, Sleep (S3/S4) & Inactivity Guard */
+    uint32_t lx = 100, ly = 115, lw = 780, lh = 575;
+    gfx_draw_filled_rect(lx, ly, lw, lh, 0xFF111622);
+    gfx_draw_filled_rect(lx, ly, lw, 38, 0xFF1E293B);
+    gfx_draw_filled_rect(lx, ly, 4, 38, 0xFFFBBF24);
+    gfx_draw_string(lx + 16, ly + 10, "ACPI POWER, SLEEP (S3/S4) & INACTIVITY GUARD", 0xFFF8FAFC);
+
+    const char* labels[5] = {
+        "Display Lock Timeout :", "Sleep Mode (S3)      :", "Hybrid Sleep         :",
+        "AES-256 Hibernation  :", "Auto Power-Off       :"
+    };
+    uint32_t vals[5] = {
+        g_pm_settings.minutes_to_lock, g_pm_settings.minutes_to_sleep,
+        g_pm_settings.minutes_to_hybrid, g_pm_settings.minutes_to_hibernate, g_pm_settings.minutes_to_poweroff
+    };
+
+    for (uint32_t i = 0; i < 5; i++) {
+        uint32_t ry = ly + 50 + (i * 54);
+        gfx_draw_filled_rect(lx + 16, ry, lw - 32, 46, 0xFF0B1120);
+        gfx_draw_string(lx + 28, ry + 13, labels[i], 0xFFE2E8F0);
+        gfx_draw_filled_rect(lx + 340, ry + 7, 72, 32, 0xFF1E293B);
+        gfx_draw_string(lx + 350, ry + 13, "[-15m]", 0xFF38BDF8);
+        gfx_draw_filled_rect(lx + 424, ry + 17, 120, 12, 0xFF1E293B);
+        gfx_draw_filled_rect(lx + 424, ry + 17, (vals[i] > 240 ? 240 : vals[i]) / 2, 12, 0xFF10B981);
+        gfx_draw_filled_rect(lx + 556, ry + 7, 72, 32, 0xFF1E293B);
+        gfx_draw_string(lx + 566, ry + 13, "[+15m]", 0xFF38BDF8);
+        char vbuf[24]; ksnprintf(vbuf, sizeof(vbuf), "%3u m", vals[i]);
+        gfx_draw_string(lx + 644, ry + 13, vbuf, 0xFF34D399);
+    }
+
+    uint32_t gy = ly + 328;
+    gfx_draw_filled_rect(lx + 16, gy, lw - 32, 48, 0xFF0B1120);
+    gfx_draw_string(lx + 28, gy + 14, "CPU P-STATE GOVERNOR :", 0xFF94A3B8);
+    const char* govs[3] = { "BALANCED", "PERFORMANCE", "STEALTH ECO" };
+    for (int g = 0; g < 3; g++) {
+        uint32_t gx = lx + 300 + (uint32_t)(g * 152);
+        bool act = (g_cpu_gov_idx == g);
+        gfx_draw_filled_rect(gx, gy + 8, 144, 32, act ? 0xFF0284C7 : 0xFF1E293B);
+        gfx_draw_string(gx + 14, gy + 14, govs[g], act ? 0xFFFFFFFF : 0xFFCBD5E1);
+    }
+
+    uint32_t py = ly + 390;
+    gfx_draw_string(lx + 18, py, "IMMEDIATE HARDWARE LOCK & ACPI TRANSITIONS:", 0xFF94A3B8);
+    const char* pbtns[4] = { "[ LOCK NOW ]", "[ SLEEP S3 ]", "[ HIBERNATE S4 ]", "[ POWEROFF ]" };
+    uint32_t pcols[4] = { 0xFF991B1B, 0xFF1E3A8A, 0xFF065F46, 0xFF334155 };
+    for (int b = 0; b < 4; b++) {
+        uint32_t bx = lx + 16 + (uint32_t)(b * 190);
+        gfx_draw_filled_rect(bx, py + 28, 178, 42, pcols[b]);
+        gfx_draw_string(bx + 18, py + 39, pbtns[b], 0xFFFFFFFF);
+    }
+
+    uint32_t bcol = (g_pd_banner_lvl == 2) ? 0xFFFF4444 : ((g_pd_banner_lvl == 1) ? 0xFF34D399 : 0xFF38BDF8);
+    gfx_draw_filled_rect(lx + 16, ly + 474, lw - 32, 84, 0xFF0B1120);
+    gfx_draw_string(lx + 28, ly + 488, g_pd_banner, bcol);
+    gfx_draw_string(lx + 28, ly + 522, "AES-256 Hibernation wipes volatile RAM keys & seals LBA swap.", 0xFF94A3B8);
+    /* RIGHT PANEL: 4-Tab Visual Boot Splash, Login Screen, Lock Screen & Screensavers Studio */
+    uint32_t rx = 900, ry = 115, rw = 900, rh = 575;
+    gfx_draw_filled_rect(rx, ry, rw, rh, 0xFF111622);
+
+    const char* rtabs[4] = { "[ 1. SPLASH ]", "[ 2. LOGIN ]", "[ 3. LOCK ]", "[ 4. SAVERS ]" };
+    for (int t = 0; t < 4; t++) {
+        uint32_t tx = rx + 12 + (uint32_t)(t * 220);
+        bool act = (g_right_tab == t);
+        gfx_draw_filled_rect(tx, ry + 6, 212, 34, act ? 0xFF1E3A8A : 0xFF1E293B);
+        if (act) gfx_draw_filled_rect(tx, ry + 6, 212, 3, 0xFFC084FC);
+        gfx_draw_string(tx + 24, ry + 14, rtabs[t], act ? 0xFFFFFFFF : 0xFF94A3B8);
+    }
+
+    if (g_right_tab == 0) {
+        /* TAB 1: Pre-Login Plymouth Boot Splash & Post-Login Desktop Welcome Splash */
+        gfx_draw_filled_rect(rx + 16, ry + 50, rw - 32, 214, 0xFF0B1120);
+        gfx_draw_string(rx + 28, ry + 60, "PRE-LOGIN BOOT SPLASH (PLYMOUTH / RING 0 INIT):", 0xFF38BDF8);
+        const char* bsplashes[4] = {
+            "1. SecureCurtain Shield Pulse (Animated)",
+            "2. Ring 0 Microkernel Matrix Stream",
+            "3. Minimalist Cyber Emblem (Fast Boot)",
+            "4. Custom Boot BMP (/assets/boot_splash.bmp)"
+        };
+        for (int i = 0; i < 4; i++) {
+            uint32_t by = ry + 88 + (uint32_t)(i * 34);
+            bool sel = (g_boot_splash_idx == i);
+            gfx_draw_filled_rect(rx + 28, by, 540, 28, sel ? 0xFF1E3A8A : 0xFF121826);
+            gfx_draw_string(rx + 40, by + 5, bsplashes[i], sel ? 0xFFFFFFFF : 0xFFCBD5E1);
+        }
+        gfx_draw_filled_rect(rx + 584, ry + 88, 284, 36, g_silent_boot ? 0xFF065F46 : 0xFF334155);
+        gfx_draw_string(rx + 600, ry + 97, g_silent_boot ? "[ SILENT SPLASH: ON ]" : "[ VERBOSE TTY LOGS ]", 0xFFFFFFFF);
+        gfx_draw_filled_rect(rx + 584, ry + 136, 284, 36, 0xFF0369A1);
+        gfx_draw_string(rx + 604, ry + 145, "[ + ADD CUSTOM BMP ]", 0xFFFFFFFF);
+
+        uint32_t py = ry + 276;
+        gfx_draw_filled_rect(rx + 16, py, rw - 32, 224, 0xFF0B1120);
+        gfx_draw_string(rx + 28, py + 12, "POST-LOGIN DESKTOP SPLASH (WORKSPACE MOUNT ANIMATION):", 0xFF34D399);
+        const char* psplashes[4] = {
+            "1. Cockpit Glass Fade-In (Default)",
+            "2. Sandboxed Enclave Ring Sweep",
+            "3. Zero-Delay Instant Desktop",
+            "4. Custom Welcome BMP (/assets/welcome.bmp)"
+        };
+        for (int i = 0; i < 4; i++) {
+            uint32_t by = py + 42 + (uint32_t)(i * 34);
+            bool sel = (g_post_splash_idx == i);
+            gfx_draw_filled_rect(rx + 28, by, 540, 28, sel ? 0xFF0F766E : 0xFF121826);
+            gfx_draw_string(rx + 40, by + 5, psplashes[i], sel ? 0xFFFFFFFF : 0xFFCBD5E1);
+        }
+        gfx_draw_filled_rect(rx + 584, py + 42, 284, 38, 0xFF6D28D9);
+        gfx_draw_string(rx + 604, py + 52, "[ PREVIEW SPLASH ]", 0xFFFFFFFF);
+    } else if (g_right_tab == 1) {
+        /* TAB 2: Login Screen Picture Setup */
+        gfx_draw_filled_rect(rx + 16, ry + 50, rw - 32, 450, 0xFF0B1120);
+        gfx_draw_string(rx + 28, ry + 62, "LOGIN SCREEN WALLPAPER (GREETER DISPLAY):", 0xFF38BDF8);
+        const char* bgs[5] = {
+            "1. Cyber Horizon 4K (Default)", "2. Obsidian Matrix Grid",
+            "3. Riverside Utah Mountain Dusk", "4. Emerald Stealth Shield",
+            "5. Custom BMP (/assets/login_bg.bmp)"
+        };
+        for (int i = 0; i < 5; i++) {
+            uint32_t by = ry + 96 + (uint32_t)(i * 44);
+            bool sel = (g_login_bg_idx == i);
+            gfx_draw_filled_rect(rx + 28, by, 470, 36, sel ? 0xFF1E3A8A : 0xFF121826);
+            if (sel) gfx_draw_filled_rect(rx + 28, by, 4, 36, 0xFF38BDF8);
+            gfx_draw_string(rx + 42, by + 9, bgs[i], sel ? 0xFFFFFFFF : 0xFFCBD5E1);
+        }
+        uint32_t px = rx + 518, py0 = ry + 96;
+        uint32_t bg_cols[5] = { 0xFF0F172A, 0xFF052E16, 0xFF311042, 0xFF064E3B, 0xFF1E293B };
+        uint32_t ac_cols[5] = { 0xFF38BDF8, 0xFF10B981, 0xFFF59E0B, 0xFF34D399, 0xFFC084FC };
+        gfx_draw_filled_rect(px, py0, 350, 212, bg_cols[g_login_bg_idx]);
+        gfx_draw_filled_rect(px + 95, py0 + 48, 160, 114, 0xFF111827);
+        gfx_draw_filled_rect(px + 95, py0 + 48, 160, 4, ac_cols[g_login_bg_idx]);
+        gfx_draw_string(px + 112, py0 + 64, "LOGIN SCREEN", 0xFFF8FAFC);
+        gfx_draw_string(px + 118, py0 + 102, "PIN / PASSWD", ac_cols[g_login_bg_idx]);
+        gfx_draw_filled_rect(rx + 28, ry + 334, 470, 40, 0xFF0369A1);
+        gfx_draw_string(rx + 120, ry + 345, "[ + ADD CUSTOM LOGIN BMP ]", 0xFFFFFFFF);
+    } else if (g_right_tab == 2) {
+        /* TAB 3: Lock Screen Picture & Overlay Setup */
+        gfx_draw_filled_rect(rx + 16, ry + 50, rw - 32, 450, 0xFF0B1120);
+        gfx_draw_string(rx + 28, ry + 62, "LOCK SCREEN WALLPAPER & SECURITY OVERLAY:", 0xFFFBBF24);
+        const char* lbgs[5] = {
+            "1. Tactical Steel Vault", "2. Crimson Lockdown Shield",
+            "3. Aurora Borealis Night", "4. Zero-Trust Carbon Grid",
+            "5. Custom BMP (/assets/lock_bg.bmp)"
+        };
+        for (int i = 0; i < 5; i++) {
+            uint32_t by = ry + 96 + (uint32_t)(i * 44);
+            bool sel = (g_lock_bg_idx == i);
+            gfx_draw_filled_rect(rx + 28, by, 470, 36, sel ? 0xFF7F1D1D : 0xFF121826);
+            if (sel) gfx_draw_filled_rect(rx + 28, by, 4, 36, 0xFFFBBF24);
+            gfx_draw_string(rx + 42, by + 9, lbgs[i], sel ? 0xFFFFFFFF : 0xFFCBD5E1);
+        }
+        uint32_t px = rx + 518, py0 = ry + 96;
+        uint32_t lcols[5] = { 0xFF1E293B, 0xFF450A0A, 0xFF064E3B, 0xFF090D16, 0xFF311042 };
+        gfx_draw_filled_rect(px, py0, 350, 212, lcols[g_lock_bg_idx]);
+        gfx_draw_string(px + 108, py0 + 64, "LOCKED SHIELD", 0xFFFBBF24);
+        if (g_lock_show_clock) gfx_draw_string(px + 124, py0 + 102, "17:45 MST", 0xFFFFFFFF);
+        gfx_draw_filled_rect(rx + 28, ry + 334, 230, 40, g_lock_show_clock ? 0xFF065F46 : 0xFF334155);
+        gfx_draw_string(rx + 44, ry + 345, g_lock_show_clock ? "[ CLOCK: ON ]" : "[ CLOCK: OFF ]", 0xFFFFFFFF);
+        gfx_draw_filled_rect(rx + 268, ry + 334, 230, 40, 0xFF991B1B);
+        gfx_draw_string(rx + 292, ry + 345, "[ TEST LOCK NOW ]", 0xFFFFFFFF);
+    } else {
+        /* TAB 4: Screensavers (Including Tux vs Windows Butterfly) */
+        gfx_draw_filled_rect(rx + 16, ry + 50, rw - 32, 450, 0xFF0B1120);
+        gfx_draw_string(rx + 28, ry + 62, "ANIMATED SCREENSAVER ENGINE:", 0xFF38BDF8);
+        const char* ss_names[5] = {
+            "1. Tux vs Windows Butterfly (Net & Swatter)",
+            "2. Matrix Cipher Rain (Green Ring 0 Stream)",
+            "3. Starfield Warp (Deep Space)",
+            "4. OLED Power-Save Blank",
+            "5. Custom Screensaver BMP (/assets/tux_saver.bmp)"
+        };
+        for (int s = 0; s < 5; s++) {
+            uint32_t by = ry + 94 + (uint32_t)(s * 40);
+            bool act = (g_ss_mode_idx == s);
+            gfx_draw_filled_rect(rx + 28, by, 840, 32, act ? 0xFF6D28D9 : 0xFF121826);
+            gfx_draw_string(rx + 42, by + 7, ss_names[s], act ? 0xFFFFFFFF : 0xFFCBD5E1);
+        }
+        gfx_draw_string(rx + 28, ry + 314, "Idle Delay:", 0xFFE2E8F0);
+        gfx_draw_filled_rect(rx + 170, ry + 308, 56, 32, 0xFF1E293B);
+        gfx_draw_string(rx + 184, ry + 314, "[-]", 0xFF38BDF8);
+        char sbuf[24]; ksnprintf(sbuf, sizeof(sbuf), "%2u min", g_ss_timeout_mins);
+        gfx_draw_string(rx + 238, ry + 314, sbuf, 0xFF34D399);
+        gfx_draw_filled_rect(rx + 324, ry + 308, 56, 32, 0xFF1E293B);
+        gfx_draw_string(rx + 338, ry + 314, "[+]", 0xFF38BDF8);
+
+        gfx_draw_filled_rect(rx + 400, ry + 308, 224, 32, g_ss_lock_on_wake ? 0xFF065F46 : 0xFF7F1D1D);
+        gfx_draw_string(rx + 414, ry + 314, g_ss_lock_on_wake ? "[ WAKE PIN: ON ]" : "[ WAKE PIN: OFF ]", 0xFFFFFFFF);
+
+        gfx_draw_filled_rect(rx + 636, ry + 308, 232, 32, 0xFF0369A1);
+        gfx_draw_string(rx + 650, ry + 314, "[ FULLSCREEN PREVIEW ]", 0xFFFFFFFF);
+
+        gfx_draw_filled_rect(rx + 28, ry + 354, 840, 128, 0xFF05080F);
+        gfx_draw_string(rx + 44, ry + 372, "Active Saver: Tux the Penguin chasing the 4-color Windows Butterfly.", 0xFF34D399);
+        gfx_draw_string(rx + 44, ry + 404, "Click [ FULLSCREEN PREVIEW ] above to launch 1920x1080 animation!", 0xFF38BDF8);
+        gfx_draw_string(rx + 44, ry + 436, "Drop custom .bmp into assets/tux_saver.bmp to add custom savers.", 0xFF94A3B8);
+    }
+
+    /* Bottom Hotlink Banner to Module #14 (Icons, Pointers & Global Themes Studio) */
+    gfx_draw_filled_rect(rx + 16, ry + 510, rw - 32, 48, 0xFF0F766E);
+    gfx_draw_string(rx + 150, ry + 524, "[ HOTLINK: OPEN ICONS, POINTERS & GLOBAL THEMES STUDIO -> ]", 0xFFFFFFFF);
+}
+static int g_preview_kind = 0; /* 0 = Screensaver, 1 = Boot/Login Splash Preview */
+
+bool power_studio_is_previewing(void) { return g_ss_preview_live; }
+void power_studio_stop_preview(void)  { g_ss_preview_live = false; }
+
+void render_fullscreen_screensaver_overlay(void) {
+    static uint32_t s_frame = 0;
+    s_frame++;
+    uint32_t t = s_frame;
+
+    gfx_draw_filled_rect(0, 0, 1920, 1080, 0xFF04070D);
+    if (g_preview_kind == 1) {
+        gfx_draw_string(36, 28, "BOOT & POST-LOGIN SPLASH PREVIEW  |  Click Mouse or Press Any Key to Exit", 0xFF64748B);
+        uint32_t bar_w = ((t * 28U) % 640U);
+        gfx_draw_filled_rect(640, 420, 640, 220, 0xFF0F172A);
+        gfx_draw_filled_rect(640, 420, 640, 4,   0xFF38BDF8);
+        gfx_draw_string(740, 462, "SECURECURTAIN OS v0.8.0  (RING 0 SEALED)", 0xFFF8FAFC);
+        gfx_draw_string(740, 504, g_silent_boot ? "Mode: Silent Plymouth Graphical Splash" : "Mode: Verbose Ring 0 Kernel Telemetry", 0xFF34D399);
+        gfx_draw_filled_rect(700, 560, 520, 20, 0xFF1E293B);
+        gfx_draw_filled_rect(700, 560, (bar_w > 520U ? 520U : bar_w), 20, 0xFF10B981);
+        return;
+    }
+
+    gfx_draw_string(36, 28, "SECURECURTAIN SCREENSAVER PREVIEW  |  Click Mouse or Press Any Key to Exit", 0xFF64748B);
+    if (g_ss_mode_idx == 0) {
+        uint32_t bx = 260U + ((t * 22U) % 1480U);
+        uint32_t phase = (t % 12U);
+        uint32_t wave = (phase < 6U) ? (phase * 18U) : ((11U - phase) * 18U);
+        uint32_t by = 380U + wave;
+        bool flap = ((t & 1U) == 0U);
+        uint32_t ws = flap ? 22U : 10U;
+
+        gfx_draw_filled_rect(bx - ws, by,      ws, 16, 0xFFEF4444);
+        gfx_draw_filled_rect(bx + 6,  by,      ws, 16, 0xFF10B981);
+        gfx_draw_filled_rect(bx - ws, by + 18, ws, 14, 0xFF38BDF8);
+        gfx_draw_filled_rect(bx + 6,  by + 18, ws, 14, 0xFFFBBF24);
+        gfx_draw_filled_rect(bx,      by - 4,  6,  40, 0xFFF8FAFC);
+
+        uint32_t tx = bx - 150U;
+        uint32_t ty = by + 12U;
+        bool step = ((t & 1U) == 0U);
+        gfx_draw_filled_rect(tx + 16, ty,      40, 64, 0xFF1E293B);
+        gfx_draw_filled_rect(tx + 22, ty + 24, 28, 36, 0xFFFFFFFF);
+        gfx_draw_filled_rect(tx + 26, ty + 10,  6,  6, 0xFFFFFFFF);
+        gfx_draw_filled_rect(tx + 36, ty + 16, 18,  8, 0xFFF59E0B);
+        gfx_draw_filled_rect(tx + (step ? 12U : 22U), ty + 64, 16, 8, 0xFFF59E0B);
+        gfx_draw_filled_rect(tx + (step ? 40U : 30U), ty + 64, 16, 8, 0xFFF59E0B);
+
+        gfx_draw_filled_rect(tx + 52, ty + 28, 48, 4,  0xFFD97706);
+        gfx_draw_filled_rect(tx + 96, ty + 12, 28, 28, flap ? 0xFF38BDF8 : 0xFFE2E8F0);
+        gfx_draw_filled_rect(tx + 100, ty + 16, 20, 20, 0xFF04070D);
+
+        uint32_t sw_y = flap ? (ty - 14U) : (ty + 4U);
+        gfx_draw_filled_rect(tx + 4,  sw_y + 20, 16, 4,  0xFF94A3B8);
+        gfx_draw_filled_rect(tx - 16, sw_y,      24, 24, 0xFFEF4444);
+    } else if (g_ss_mode_idx == 1) {
+        for (uint32_t k = 0; k < 36U; k++) {
+            uint32_t cx = 60U + (k * 50U);
+            uint32_t cy = 80U + ((t * 28U + k * 67U) % 920U);
+            gfx_draw_string(cx, cy, (k & 1U) ? "01" : "10", 0xFF10B981);
+        }
+    } else if (g_ss_mode_idx == 2) {
+        for (uint32_t k = 0; k < 48U; k++) {
+            uint32_t sx = ((k * 173U + t * (12U + (k % 9U))) % 1860U) + 20U;
+            uint32_t sy = ((k * 97U) % 980U) + 60U;
+            gfx_draw_filled_rect(sx, sy, 4, 4, (k & 1U) ? 0xFF38BDF8 : 0xFFF8FAFC);
+        }
+    }
+}
+void process_power_display_clicks(uint32_t mx, uint32_t my) {
+    uint32_t lx = 100, ly = 115;
+    uint32_t* pvals[5] = {
+        &g_pm_settings.minutes_to_lock, &g_pm_settings.minutes_to_sleep,
+        &g_pm_settings.minutes_to_hybrid, &g_pm_settings.minutes_to_hibernate, &g_pm_settings.minutes_to_poweroff
+    };
+    for (uint32_t i = 0; i < 5; i++) {
+        uint32_t ry = ly + 50 + (i * 54);
+        if (my >= ry + 7 && my <= ry + 39) {
+            if (mx >= lx + 340 && mx <= lx + 412 && *pvals[i] > 15) { *pvals[i] -= 15; request_ui_composition_refresh(); return; }
+            if (mx >= lx + 556 && mx <= lx + 628 && *pvals[i] < 240) { *pvals[i] += 15; request_ui_composition_refresh(); return; }
+        }
+    }
+    uint32_t gy = ly + 328;
+    if (my >= gy + 8 && my <= gy + 40) {
+        for (int g = 0; g < 3; g++) {
+            uint32_t gx = lx + 300 + (uint32_t)(g * 152);
+            if (mx >= gx && mx <= gx + 144) {
+                g_cpu_gov_idx = g; g_pd_banner_lvl = 1;
+                kstrcpy(g_pd_banner, (g == 0) ? "CPU Governor: Balanced P-State." : ((g == 1) ? "CPU Governor: Max Performance." : "CPU Governor: Stealth Low-Power."));
+                request_ui_composition_refresh(); return;
+            }
+        }
+    }
+    uint32_t py = ly + 390;
+    if (my >= py + 28 && my <= py + 70) {
+        for (int b = 0; b < 4; b++) {
+            uint32_t bx = lx + 16 + (uint32_t)(b * 190);
+            if (mx >= bx && mx <= bx + 178) {
+                if (b == 0) lock_system_display();
+                else { sys_power_management((uint32_t)(b + 1)); g_pd_banner_lvl = 1; kstrcpy(g_pd_banner, "Staged ACPI hardware power transition."); }
+                request_ui_composition_refresh(); return;
+            }
+        }
+    }
+
+    uint32_t rx = 900, ry = 115;
+    if (my >= ry + 6 && my <= ry + 40) {
+        for (int t = 0; t < 4; t++) {
+            uint32_t tx = rx + 12 + (uint32_t)(t * 220);
+            if (mx >= tx && mx <= tx + 212) { g_right_tab = t; request_ui_composition_refresh(); return; }
+        }
+    }
+
+    if (my >= ry + 510 && my <= ry + 558 && mx >= rx + 16 && mx <= rx + 884) {
+        cockpit_set_view(15);
+        request_ui_composition_refresh();
+        return;
+    }
+
+    if (g_right_tab == 0) {
+        if (mx >= rx + 28 && mx <= rx + 568 && my >= ry + 88 && my < ry + 88 + (4 * 34)) {
+            g_boot_splash_idx = (int)((my - (ry + 88)) / 34);
+            g_pd_banner_lvl = 1; ksnprintf(g_pd_banner, sizeof(g_pd_banner), "Selected Pre-Login Boot Splash #%d.", g_boot_splash_idx + 1);
+            request_ui_composition_refresh(); return;
+        }
+        uint32_t p2y = ry + 276;
+        if (mx >= rx + 28 && mx <= rx + 568 && my >= p2y + 42 && my < p2y + 42 + (4 * 34)) {
+            g_post_splash_idx = (int)((my - (p2y + 42)) / 34);
+            g_pd_banner_lvl = 1; ksnprintf(g_pd_banner, sizeof(g_pd_banner), "Selected Post-Login Welcome Splash #%d.", g_post_splash_idx + 1);
+            request_ui_composition_refresh(); return;
+        }
+        if (mx >= rx + 584 && mx <= rx + 868) {
+            if (my >= ry + 88 && my <= ry + 124) { g_silent_boot = !g_silent_boot; request_ui_composition_refresh(); return; }
+            if (my >= ry + 136 && my <= ry + 172) { g_boot_splash_idx = 3; g_pd_banner_lvl = 1; kstrcpy(g_pd_banner, "Loaded custom /assets/boot_splash.bmp slot."); request_ui_composition_refresh(); return; }
+            if (my >= p2y + 42 && my <= p2y + 80) { g_preview_kind = 1; g_ss_preview_live = true; request_ui_composition_refresh(); return; }
+        }
+    } else if (g_right_tab == 1) {
+        if (mx >= rx + 28 && mx <= rx + 498 && my >= ry + 96 && my < ry + 96 + (5 * 44)) {
+            g_login_bg_idx = (int)((my - (ry + 96)) / 44);
+            g_pd_banner_lvl = 1; ksnprintf(g_pd_banner, sizeof(g_pd_banner), "Applied Login Screen Picture #%d.", g_login_bg_idx + 1);
+            request_ui_composition_refresh(); return;
+        }
+        if (mx >= rx + 28 && mx <= rx + 498 && my >= ry + 334 && my <= ry + 374) {
+            g_login_bg_idx = 4; g_pd_banner_lvl = 1; kstrcpy(g_pd_banner, "Selected Custom Login Wallpaper (/assets/login_bg.bmp).");
+            request_ui_composition_refresh(); return;
+        }
+    } else if (g_right_tab == 2) {
+        if (mx >= rx + 28 && mx <= rx + 498 && my >= ry + 96 && my < ry + 96 + (5 * 44)) {
+            g_lock_bg_idx = (int)((my - (ry + 96)) / 44);
+            g_pd_banner_lvl = 1; ksnprintf(g_pd_banner, sizeof(g_pd_banner), "Applied Lock Screen Picture #%d.", g_lock_bg_idx + 1);
+            request_ui_composition_refresh(); return;
+        }
+        if (my >= ry + 334 && my <= ry + 374) {
+            if (mx >= rx + 28 && mx <= rx + 258) { g_lock_show_clock = !g_lock_show_clock; request_ui_composition_refresh(); return; }
+            if (mx >= rx + 268 && mx <= rx + 498) { lock_system_display(); return; }
+        }
+    } else {
+        if (mx >= rx + 28 && mx <= rx + 868 && my >= ry + 94 && my < ry + 94 + (5 * 40)) {
+            g_ss_mode_idx = (int)((my - (ry + 94)) / 40);
+            request_ui_composition_refresh(); return;
+        }
+        if (my >= ry + 308 && my <= ry + 340) {
+            if (mx >= rx + 170 && mx <= rx + 226 && g_ss_timeout_mins > 1) { g_ss_timeout_mins--; request_ui_composition_refresh(); return; }
+            if (mx >= rx + 324 && mx <= rx + 380 && g_ss_timeout_mins < 60) { g_ss_timeout_mins++; request_ui_composition_refresh(); return; }
+            if (mx >= rx + 400 && mx <= rx + 624) { g_ss_lock_on_wake = !g_ss_lock_on_wake; request_ui_composition_refresh(); return; }
+            if (mx >= rx + 636 && mx <= rx + 868) { g_preview_kind = 0; g_ss_preview_live = true; request_ui_composition_refresh(); return; }
+        }
+    }
+}
