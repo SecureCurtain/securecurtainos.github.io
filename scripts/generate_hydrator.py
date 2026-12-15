@@ -89,14 +89,14 @@ print(f'Generated {out_path}, size: {os.path.getsize(out_path)} bytes.')
 copies = [
     'full source hydrator.sh',
     'hydrate_SecureCurtain.sh',
-    'hydrator_v0.3.0.sh',
+    'hydrator_v0.8.0.sh',
     'public/hydrator.sh',
-    'public/hydrator_v0.3.0.sh',
+    'public/hydrator_v0.8.0.sh',
     'public/full source hydrator.sh',
     'public/hydrate_SecureCurtain.sh',
     'public/full_source_hydrator.sh',
     'dist/hydrator.sh',
-    'dist/hydrator_v0.3.0.sh',
+    'dist/hydrator_v0.8.0.sh',
     'dist/full source hydrator.sh',
     'dist/hydrate_SecureCurtain.sh',
     'dist/full_source_hydrator.sh'

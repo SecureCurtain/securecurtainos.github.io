@@ -10,7 +10,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD_DIR="${ROOT_DIR}/build"
 ISO_DIR="${ROOT_DIR}/isodir"
-OUTPUT_ISO="${ROOT_DIR}/securecurtain-os-v0.3.0.iso"
+OUTPUT_ISO="${ROOT_DIR}/securecurtain-os-v0.8.0.iso"
 
 echo "======================================================================"
 echo "  SecureCurtain OS: Bare-Metal Kernel & ISO Compilation Pipeline"
@@ -267,7 +267,7 @@ terminal_output console serial
 set timeout=5
 set default=0
 
-menuentry "SecureCurtain OS v0.3.0 (Bare Metal x86_64 Dual-Persona)" {
+menuentry "SecureCurtain OS v0.8.0 (Bare Metal x86_64 Dual-Persona)" {
     insmod all_video
     set gfxpayload=text
     multiboot2 /boot/securecurtain.elf
@@ -275,7 +275,7 @@ menuentry "SecureCurtain OS v0.3.0 (Bare Metal x86_64 Dual-Persona)" {
     boot
 }
 
-menuentry "SecureCurtain OS v0.3.0 (Direct 1024x768 Framebuffer Mode)" {
+menuentry "SecureCurtain OS v0.8.0 (Direct 1024x768 Framebuffer Mode)" {
     insmod all_video
     set gfxpayload=1024x768x32,1024x768,auto
     multiboot2 /boot/securecurtain.elf vga=791
@@ -299,11 +299,11 @@ if command -v grub-mkrescue >/dev/null 2>&1; then
     grub-mkrescue -o "${OUTPUT_ISO}" "${ISO_DIR}"
     if [ -d "${ROOT_DIR}/public" ]; then
         cp "${OUTPUT_ISO}" "${ROOT_DIR}/public/$(basename "${OUTPUT_ISO}")"
-        cp "${OUTPUT_ISO}" "${ROOT_DIR}/public/securecurtain-os-v0.3.0.iso"
+        cp "${OUTPUT_ISO}" "${ROOT_DIR}/public/securecurtain-os-v0.8.0.iso"
     fi
     if [ -d "${ROOT_DIR}/dist" ]; then
         cp "${OUTPUT_ISO}" "${ROOT_DIR}/dist/$(basename "${OUTPUT_ISO}")"
-        cp "${OUTPUT_ISO}" "${ROOT_DIR}/dist/securecurtain-os-v0.3.0.iso"
+        cp "${OUTPUT_ISO}" "${ROOT_DIR}/dist/securecurtain-os-v0.8.0.iso"
     fi
     echo "======================================================================"
     echo "  SUCCESS: Bootable ISO Ready!"
