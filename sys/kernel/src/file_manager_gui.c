@@ -1,3 +1,5 @@
+#include "../../subsystems/apps/custom_icons.h"
+static void fm_blit_custom_icon_64(uint32_t x, uint32_t y, const uint32_t* argb);
 #include "file_manager.h"
 #include "kstring.h"
 #include "security_audit.h"
@@ -141,18 +143,49 @@ static void draw_dolphin_tile_icon(uint32_t x, uint32_t y, const DolphinTile* t)
     static const uint32_t c_main[6] = { 0xFF38BDF8, 0xFFFBBF24, 0xFF10B981, 0xFFFB7185, 0xFFC084FC, 0xFF94A3B8 };
     static const uint32_t c_tab[6]  = { 0xFF0284C7, 0xFFD97706, 0xFF059669, 0xFFE11D48, 0xFF9333EA, 0xFF64748B };
     int idx = t->theme_idx % 6;
+    (void)c_main;
     if (t->is_dir) {
-        gfx_draw_filled_rect(x + 12, y + 10, 34, 10, c_tab[idx]);
-        gfx_draw_filled_rect(x + 12, y + 18, 76, 52, c_main[idx]);
-        gfx_draw_filled_rect(x + 12, y + 24, 76, 4,  c_tab[idx]);
+        const uint32_t* ficon = t->read_only ? g_icon_folder_red : ((kstrcmp(t->name, "operator") == 0) ? g_icon_folder_home : g_icon_folder_rainbow);
+        fm_blit_custom_icon_64(x + 18, y + 8, ficon);
     } else {
-        gfx_draw_filled_rect(x + 20, y + 8, 60, 64, 0xFF1E293B);
-        gfx_draw_filled_rect(x + 20, y + 8, 60, 4,  c_main[idx]);
-        gfx_draw_filled_rect(x + 26, y + 42, 48, 22, c_tab[idx]);
-        gfx_draw_string(x + 30, y + 45, t->ext, 0xFFFFFFFF);
+        bool is_exec = (kstrcmp(t->ext, "ELF") == 0 || kstrcmp(t->ext, "BIN") == 0 || kstrcmp(t->ext, "SH") == 0 || kstrcmp(t->ext, "EXE") == 0);
+        fm_blit_custom_icon_64(x + 18, y + 6, is_exec ? g_icon_file_exec : g_icon_file_generic);
+        gfx_draw_filled_rect(x + 26, y + 52, 48, 18, c_tab[idx]);
+        gfx_draw_string(x + 30, y + 53, t->ext, 0xFFFFFFFF);
     }
 }
 
+extern volatile uint32_t* g_lfb;
+extern uint32_t g_fb_w, g_fb_h;
+extern uint32_t sys_scale_coordinate_value(uint32_t val);
+extern uint32_t g_ui_offset_x, g_ui_offset_y;
+
+static void fm_blit_custom_icon_64(uint32_t x, uint32_t y, const uint32_t* argb) {
+    uint32_t sx0 = sys_scale_coordinate_value(x + g_ui_offset_x);
+    uint32_t sy0 = sys_scale_coordinate_value(y + g_ui_offset_y);
+    uint32_t dim = sys_scale_coordinate_value(64U);
+    if (dim == 0U) return;
+    for (uint32_t py = 0; py < dim && (sy0 + py) < g_fb_h; py++) {
+        uint32_t src_y = (py * CUSTOM_ICON_DIM) / dim;
+        uint32_t row = (sy0 + py) * g_fb_w;
+        for (uint32_t px = 0; px < dim && (sx0 + px) < g_fb_w; px++) {
+            uint32_t src_x = (px * CUSTOM_ICON_DIM) / dim;
+            uint32_t fg = argb[src_y * CUSTOM_ICON_DIM + src_x];
+            uint32_t a = (fg >> 24) & 0xFFU;
+            if (a == 0U) continue;
+            if (a >= 250U) {
+                g_lfb[row + sx0 + px] = fg | 0xFF000000U;
+            } else {
+                uint32_t bg = g_lfb[row + sx0 + px];
+                uint32_t inv = 255U - a;
+                uint32_t r = (((fg >> 16) & 0xFFU) * a + ((bg >> 16) & 0xFFU) * inv) / 255U;
+                uint32_t g = (((fg >> 8)  & 0xFFU) * a + ((bg >> 8)  & 0xFFU) * inv) / 255U;
+                uint32_t b = (( fg        & 0xFFU) * a + ( bg        & 0xFFU) * inv) / 255U;
+                g_lfb[row + sx0 + px] = 0xFF000000U | (r << 16) | (g << 8) | b;
+            }
+        }
+    }
+}
 void fm_gui_render_window(const fm_directory_entry_t* entries, size_t entry_count, uint8_t user_token) {
     (void)entries; (void)entry_count; (void)user_token;
     gfx_draw_filled_rect(FM_X, FM_Y, FM_W, FM_H, 0xFF141820);
