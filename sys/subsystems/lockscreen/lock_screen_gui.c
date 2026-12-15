@@ -1,3 +1,4 @@
+#include "../apps/custom_btn_icons.h"
 // =========================================================================
 // BARE-METAL LOCKSCREEN & REJECTION GUI WITH BUILT-IN 8x16 BITMAP FONT
 // =========================================================================
@@ -108,6 +109,65 @@ void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32
     fast_lfb_fill_rect_4k(x, y, w, h, color);
 }
 
+static bool ls_btn_has(const char* s, const char* w) {
+    if (!s || !w) return false;
+    for (int i = 0; s[i]; i++) {
+        int j = 0;
+        while (w[j] && s[i + j]) {
+            char a = s[i + j], b = w[j];
+            if (a >= 'A' && a <= 'Z') a += 32;
+            if (b >= 'A' && b <= 'Z') b += 32;
+            if (a != b) break;
+            j++;
+        }
+        if (!w[j]) return true;
+    }
+    return false;
+}
+
+static const uint32_t* ls_pick_candy_icon(const char* label) {
+    if (ls_btn_has(label, "wipe") || ls_btn_has(label, "shred") || ls_btn_has(label, "kill") || ls_btn_has(label, "clear") || ls_btn_has(label, "poweroff"))
+        return g_btn_ico_trash;
+    if (ls_btn_has(label, "sync") || ls_btn_has(label, "scan") || ls_btn_has(label, "cycle") || ls_btn_has(label, "restore") || ls_btn_has(label, "refresh") || ls_btn_has(label, "rotate"))
+        return g_btn_ico_sync;
+    if (ls_btn_has(label, "save") || ls_btn_has(label, "export") || ls_btn_has(label, "apply") || ls_btn_has(label, "sign") || ls_btn_has(label, "flush") || ls_btn_has(label, "add") || ls_btn_has(label, "shadow"))
+        return g_btn_ico_save;
+    if (ls_btn_has(label, "test") || ls_btn_has(label, "run") || ls_btn_has(label, "lint") || ls_btn_has(label, "preview") || ls_btn_has(label, "spawn") || ls_btn_has(label, "send"))
+        return g_btn_ico_play;
+    if (ls_btn_has(label, "verify") || ls_btn_has(label, "enforce") || ls_btn_has(label, "lock") || ls_btn_has(label, "guard") || ls_btn_has(label, "arm") || ls_btn_has(label, "seal") || ls_btn_has(label, "mic"))
+        return g_btn_ico_shield;
+    return g_btn_ico_gear;
+}
+
+static void ls_blit_candy_24(uint32_t x, uint32_t y, const uint32_t* argb) {
+    extern uint32_t sys_scale_coordinate_value(uint32_t val);
+    extern uint32_t* g_lfb;
+    extern uint32_t g_fb_w, g_fb_h;
+    uint32_t sx0 = sys_scale_coordinate_value(x);
+    uint32_t sy0 = sys_scale_coordinate_value(y);
+    uint32_t dim = sys_scale_coordinate_value(24U);
+    if (!g_lfb || dim == 0U) return;
+    for (uint32_t py = 0; py < dim && (sy0 + py) < g_fb_h; py++) {
+        uint32_t src_y = (py * CUSTOM_BTN_ICON_DIM) / dim;
+        uint32_t row = (sy0 + py) * g_fb_w;
+        for (uint32_t px = 0; px < dim && (sx0 + px) < g_fb_w; px++) {
+            uint32_t src_x = (px * CUSTOM_BTN_ICON_DIM) / dim;
+            uint32_t fg = argb[src_y * CUSTOM_BTN_ICON_DIM + src_x];
+            uint32_t a = (fg >> 24) & 0xFFU;
+            if (a == 0U) continue;
+            if (a >= 250U) {
+                g_lfb[row + sx0 + px] = fg | 0xFF000000U;
+            } else {
+                uint32_t bg = g_lfb[row + sx0 + px];
+                uint32_t inv = 255U - a;
+                uint32_t r = (((fg >> 16) & 0xFFU) * a + ((bg >> 16) & 0xFFU) * inv) / 255U;
+                uint32_t g = (((fg >> 8)  & 0xFFU) * a + ((bg >> 8)  & 0xFFU) * inv) / 255U;
+                uint32_t b = (( fg        & 0xFFU) * a + ( bg        & 0xFFU) * inv) / 255U;
+                g_lfb[row + sx0 + px] = 0xFF000000U | (r << 16) | (g << 8) | b;
+            }
+        }
+    }
+}
 void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t color) {
     if (!text) return;
     extern unsigned int g_ui_offset_x, g_ui_offset_y, g_ui_scale2x;
@@ -120,7 +180,12 @@ void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t color) {
         if (x < 84U || x >= 1825U || y < 112U || y >= 845U) return;
     }
     uint32_t cursor_x = x;
-    while (*text) {
+    if (text[0] == '[' && text[1] == ' ' && text[2] != '\0') {
+        ls_blit_candy_24((x >= 6U) ? (x - 6U) : x, (y >= 4U) ? (y - 4U) : y, ls_pick_candy_icon(text));
+        cursor_x = x + 22U;
+        text += 2;
+    }
+    while (*text) { if (text[0] == ' ' && text[1] == ']' && text[2] == '\0') break;
         uint8_t ascii_idx = (uint8_t)*text;
         if (ascii_idx >= 128) ascii_idx = '?';
         for (uint32_t row = 0; row < 16; row++) {

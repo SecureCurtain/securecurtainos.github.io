@@ -1,3 +1,4 @@
+#include "custom_btn_icons.h"
 #include "stdint.h"
 #include "stddef.h"
 #include "stdbool.h"
@@ -58,13 +59,74 @@ static bool clip_to_stage(uint32_t x, uint32_t y) {
 void init_hardware_network_ring_buffers(void) {}
 uint16_t ui_get_input_field_port(void) { return 443; }
 
+extern volatile uint32_t* g_lfb;
+extern uint32_t g_fb_w, g_fb_h;
+extern uint32_t sys_scale_coordinate_value(uint32_t val);
+
+static bool btn_has_word(const char* s, const char* w) {
+    if (!s || !w) return false;
+    for (int i = 0; s[i]; i++) {
+        int j = 0;
+        while (w[j] && s[i + j]) {
+            char a = s[i + j], b = w[j];
+            if (a >= 'A' && a <= 'Z') a += 32;
+            if (b >= 'A' && b <= 'Z') b += 32;
+            if (a != b) break;
+            j++;
+        }
+        if (!w[j]) return true;
+    }
+    return false;
+}
+
+static const uint32_t* pick_candy_btn_icon(const char* label) {
+    if (btn_has_word(label, "wipe") || btn_has_word(label, "shred") || btn_has_word(label, "kill") || btn_has_word(label, "clear"))
+        return g_btn_ico_trash;
+    if (btn_has_word(label, "sync") || btn_has_word(label, "scan") || btn_has_word(label, "cycle") || btn_has_word(label, "restore") || btn_has_word(label, "refresh"))
+        return g_btn_ico_sync;
+    if (btn_has_word(label, "save") || btn_has_word(label, "export") || btn_has_word(label, "apply") || btn_has_word(label, "sign") || btn_has_word(label, "rescan"))
+        return g_btn_ico_save;
+    if (btn_has_word(label, "test") || btn_has_word(label, "run") || btn_has_word(label, "lint") || btn_has_word(label, "browse"))
+        return g_btn_ico_play;
+    if (btn_has_word(label, "verify") || btn_has_word(label, "enforce") || btn_has_word(label, "lock") || btn_has_word(label, "guard") || btn_has_word(label, "arm"))
+        return g_btn_ico_shield;
+    return g_btn_ico_gear;
+}
+
+static void blit_candy_btn_icon_20(uint32_t x, uint32_t y, const uint32_t* argb) {
+    uint32_t sx0 = sys_scale_coordinate_value(x + g_ui_offset_x);
+    uint32_t sy0 = sys_scale_coordinate_value(y + g_ui_offset_y);
+    uint32_t dim = sys_scale_coordinate_value(24U);
+    if (dim == 0U) return;
+    for (uint32_t py = 0; py < dim && (sy0 + py) < g_fb_h; py++) {
+        uint32_t src_y = (py * CUSTOM_BTN_ICON_DIM) / dim;
+        uint32_t row = (sy0 + py) * g_fb_w;
+        for (uint32_t px = 0; px < dim && (sx0 + px) < g_fb_w; px++) {
+            uint32_t src_x = (px * CUSTOM_BTN_ICON_DIM) / dim;
+            uint32_t fg = argb[src_y * CUSTOM_BTN_ICON_DIM + src_x];
+            uint32_t a = (fg >> 24) & 0xFFU;
+            if (a == 0U) continue;
+            if (a >= 250U) {
+                g_lfb[row + sx0 + px] = fg | 0xFF000000U;
+            } else {
+                uint32_t bg = g_lfb[row + sx0 + px];
+                uint32_t inv = 255U - a;
+                uint32_t r = (((fg >> 16) & 0xFFU) * a + ((bg >> 16) & 0xFFU) * inv) / 255U;
+                uint32_t g = (((fg >> 8)  & 0xFFU) * a + ((bg >> 8)  & 0xFFU) * inv) / 255U;
+                uint32_t b = (( fg        & 0xFFU) * a + ( bg        & 0xFFU) * inv) / 255U;
+                g_lfb[row + sx0 + px] = 0xFF000000U | (r << 16) | (g << 8) | b;
+            }
+        }
+    }
+}
 void ui_draw_button(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const char* label, uint32_t color) {
     if (!clip_to_stage(x, y)) return;
     if (w < 120U) w = 120U;
     if (h < 28U)  h = 34U;
     gfx_draw_filled_rect(x, y, w, h, color ? color : 0xFF1E3A8A);
     gfx_draw_filled_rect(x, y, w, 2, 0xFF38BDF8);
-    if (label) gfx_draw_string(x + 12, y + 9, label, 0xFFFFFFFF);
+    blit_candy_btn_icon_20(x + 6, y + 5, pick_candy_btn_icon(label));
+    if (label) gfx_draw_string(x + 34, y + 9, label, 0xFFFFFFFF);
 
     if (g_widget_count < MAX_UI_WIDGETS) {
         ActiveUiWidget* wg = &g_widgets[g_widget_count++];
