@@ -14,3 +14,4 @@ sys/kernel/src/linux/
 isodir/
 *.iso
 tools/node_modules/
+tools/tux_bundle.js
