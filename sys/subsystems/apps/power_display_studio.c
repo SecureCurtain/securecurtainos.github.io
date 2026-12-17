@@ -285,14 +285,44 @@ void render_fullscreen_screensaver_overlay(void) {
         gfx_draw_string(40, 28, sc_js_get_last_error(), 0xFFF8FAFC);
         return;
     }
-    gfx_draw_filled_rect(0, 0, 1920, 1080, 0xFF04070D);
-    gfx_draw_string(36, 28, "SECURECURTAIN SCREENSAVER PREVIEW  |  Click Mouse or Press Any Key to Exit", 0xFF64748B);
+    gfx_draw_filled_rect(0, 0, 1920, 1080, 0xFF020608);
     if (g_ss_mode_idx == 1) {
-        for (uint32_t k = 0; k < 36U; k++) {
-            uint32_t cx = 60U + (k * 50U);
-            uint32_t cy = 80U + ((t * 28U + k * 67U) % 920U);
-            gfx_draw_string(cx, cy, (k & 1U) ? "01" : "10", 0xFF10B981);
+        static const char k_glyphs[] = "0123456789ABCDEF#$%&@*+<>?=/\\|~^";
+        static const uint32_t k_trail_cols[16] = {
+            0xFFF0FDF4, 0xFFA7F3D0, 0xFF6EE7B7, 0xFF34D399,
+            0xFF10B981, 0xFF10B981, 0xFF059669, 0xFF059669,
+            0xFF047857, 0xFF047857, 0xFF065F46, 0xFF065F46,
+            0xFF064E3B, 0xFF022C22, 0xFF022C22, 0xFF011B15
+        };
+        char gbuf[2] = { '0', '\0' };
+        for (uint32_t col = 0; col < 76U; col++) {
+            uint32_t hash = (col * 2654435761U) ^ (col >> 2);
+            uint32_t spd  = 10U + (hash % 18U);
+            uint32_t span = 1260U + ((hash >> 8) % 360U);
+            uint32_t head_y = ((t * spd) + ((hash >> 4) % span)) % span;
+            uint32_t cx = 14U + col * 25U;
+            uint32_t trail_len = 12U + ((hash >> 12) % 5U);
+            if (head_y < 1080U) {
+                gfx_draw_filled_rect(cx - 3U, head_y, 20U, 24U, 0x2610B981);
+            }
+            for (uint32_t step = 0; step < trail_len; step++) {
+                uint32_t dy = step * 24U;
+                if (head_y < dy) break;
+                uint32_t gy = head_y - dy;
+                if (gy < 56U || gy >= 1068U) continue;
+                uint32_t mut_rate = (step == 0) ? 2U : (4U + (step & 3U));
+                uint32_t gidx = ((hash >> 3) + step * 7U + (t / mut_rate) + (gy / 24U)) & 31U;
+                gbuf[0] = k_glyphs[gidx];
+                gfx_draw_string(cx, gy, gbuf, k_trail_cols[step & 15U]);
+            }
         }
+        gfx_draw_filled_rect(28, 20, 1040, 34, 0xCC020608);
+        gfx_draw_string(40, 28, "MATRIX CYBER RAIN  |  76-STREAM PHOSPHOR CASCADE  |  Click or Key to Exit", 0xFF34D399);
+        request_ui_composition_refresh();
+        return;
+    }
+    gfx_draw_string(36, 28, "SECURECURTAIN SCREENSAVER PREVIEW  |  Click Mouse or Press Any Key to Exit", 0xFF64748B);
+    if (0) {
     } else if (g_ss_mode_idx == 2) {
         for (uint32_t k = 0; k < 56U; k++) {
             uint32_t sx = ((k * 173U + t * (16U + (k % 9U))) % 1860U) + 20U;
