@@ -440,7 +440,7 @@ void run_interactive_desktop_event_loop(void) {
     while (1) {
         ps2_poll_hardware_fifo();
         static uint32_t live_spin = 0;
-        if ((cockpit_get_view() == 13 || power_studio_is_previewing()) && (++live_spin >= 90000U)) { live_spin = 0; redraw_full_desktop(); }
+        if ((cockpit_get_view() == 13 || power_studio_is_previewing()) && (++live_spin >= 3500U)) { live_spin = 0; redraw_full_desktop(); }
         if (g_ps2_head == g_ps2_tail) {
             if (g_cursor_busy_frames > 0) {
                 static uint64_t last_tsc = 0;

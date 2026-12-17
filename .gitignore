@@ -13,3 +13,4 @@ sys/kernel/linux_source/
 sys/kernel/src/linux/
 isodir/
 *.iso
+tools/node_modules/

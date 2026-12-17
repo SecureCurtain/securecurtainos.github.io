@@ -1,3 +1,4 @@
+#include "../js_runtime/sc_js_runtime.h"
 #include "../../kernel/include/security_audit.h"
 #include "../lockscreen/lock_screen.h"
 #include "kstring.h"
@@ -279,9 +280,9 @@ void render_fullscreen_screensaver_overlay(void) {
     }
 
     if (g_ss_mode_idx == 0) {
-        render_smooth_tux_butterfly_scene(t);
+        static bool s_tux_js_cfg = false; if (!s_tux_js_cfg) { sc_js_configure_tux("bliss", "auto", 115, 2, true); s_tux_js_cfg = true; } sc_js_render_tux_frame((uint64_t)t * 17ULL, 0, 0, 1920, 1080); request_ui_composition_refresh();
         gfx_draw_filled_rect(28, 20, 960, 34, 0xCC0F172A);
-        gfx_draw_string(40, 28, "TUX vs WINDOWS BUTTERFLY (BLISS)  |  Click or Press Any Key to Exit", 0xFFF8FAFC);
+        gfx_draw_string(40, 28, sc_js_get_last_error(), 0xFFF8FAFC);
         return;
     }
     gfx_draw_filled_rect(0, 0, 1920, 1080, 0xFF04070D);
