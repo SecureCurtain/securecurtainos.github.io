@@ -546,6 +546,10 @@ extern void pw_gui_toggle_mic_killswitch(void);
 extern void render_installer_terminal_wizard(void);
 extern void process_installer_wizard_clicks(uint32_t mx, uint32_t my);
 extern void run_interactive_installation_sequence(void);
+extern void render_universal_pkg_unpacker(void);
+extern void process_universal_pkg_clicks(uint32_t mx, uint32_t my);
+extern void pkg_unpacker_extract_selected(void);
+extern void pkg_unpacker_create_shortcut(void);
 void render_cockpit_control_panel(void) {
     ui_bridge_begin_frame();
     gfx_draw_glass_card(60, 58, 1800, 905, 0xFF38BDF8);
@@ -564,12 +568,16 @@ void render_cockpit_control_panel(void) {
         draw_hud_dial_and_graph(960,  102, 420, 12,  "TUNNEL & TCP TARPIT",   "tun0 10.0.0.1 | 128 Slots", 0xFF10B981, 0xFF38BDF8, t_net);
         draw_hud_dial_and_graph(1398, 102, 438, 100, "RING 0 INTEGRITY",      "176 Mods | 5/5 Tests PASS", 0xFFF59E0B, 0xFFEF4444, t_sec);
 
-                gfx_draw_filled_rect(820, 62, 92, 38, (g_cockpit_page == 0) ? 0xFF06B6D4 : 0xFF1E293B);
-        gfx_draw_string(844, 72, "[ P1 ]", (g_cockpit_page == 0) ? 0xFF090D16 : 0xFF38BDF8);
-        gfx_draw_filled_rect(922, 62, 92, 38, (g_cockpit_page == 1) ? 0xFFF59E0B : 0xFF1E293B);
-        gfx_draw_string(946, 72, "[ P2: 13-18 ]", (g_cockpit_page == 1) ? 0xFF090D16 : 0xFFFBBF24);
+                gfx_draw_filled_rect(800, 62, 68, 38, (g_cockpit_page == 0) ? 0xFF06B6D4 : 0xFF1E293B);
+        gfx_draw_string(810, 72, "[ P1 ]", (g_cockpit_page == 0) ? 0xFF090D16 : 0xFF38BDF8);
+        gfx_draw_filled_rect(876, 62, 68, 38, (g_cockpit_page == 1) ? 0xFFF59E0B : 0xFF1E293B);
+        gfx_draw_string(886, 72, "[ P2 ]", (g_cockpit_page == 1) ? 0xFF090D16 : 0xFFFBBF24);
+        gfx_draw_filled_rect(952, 62, 74, 38, (g_cockpit_page == 2) ? 0xFFC084FC : 0xFF1E293B);
+        gfx_draw_string(964, 72, "[ P3 ]", (g_cockpit_page == 2) ? 0xFF090D16 : 0xFFE879F9);
 
-        if (g_cockpit_page == 1) {
+        if (g_cockpit_page == 2) {
+            draw_cat_card3(84, 208, 19, 0xFFC084FC, 0xFF9333EA, "19. .deb/.msi Unpacker", "Archive Extract & Shortcuts");
+        } else if (g_cockpit_page == 1) {
             draw_cat_card3(84,   208, 13, 0xFFFBBF24, 0xFFD97706, "13. Power & Screensaver", "ACPI S3/S4, Login BG & Idle");
             draw_cat_card3(675,  208, 14, 0xFF38BDF8, 0xFF0284C7, "14. Input & Pointer Studio", "Cursor Size, Speed & Scroll");
             draw_cat_card3(1266, 208, 15, 0xFFFB7185, 0xFFE11D48, "15. Audit Logs & SIEM",      "Unified Logs & TLS 1.3 SIEM");
@@ -608,7 +616,7 @@ void render_cockpit_control_panel(void) {
         else if (g_cockpit_view == 10) { mod_title = "9. Zero-Telemetry Encrypted Tunnel Chat (Type Live)"; render_chat_window_frame(); ui_draw_button(100, 770, 180, 34, "Verify Key", 0xFF0369A1); ui_draw_button(305, 770, 180, 34, "Wipe Buffer", 0xFF991B1B); ui_draw_checkbox(580, 777, "Perfect Forward Secrecy", true); }
         else if (g_cockpit_view == 11) { mod_title = "10. Global Timezone & NTP Stratum-2 World Map"; render_global_timezone_map_app(120, 130); ui_draw_button(110, 770, 280, 34, "Sync Stratum-2 NTP", 0xFF0F766E); ui_draw_button(410, 770, 280, 34, "Cycle Timezone Group", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "30-Min Polite Rate Guard", true); }
         else if (g_cockpit_view == 12) { mod_title = "11. Users, RBAC & Lockdown Policy Station"; g_ui_offset_x = 100; g_ui_offset_y = 120; render_config_panel_gui_frame(); g_ui_offset_x = 940; g_ui_offset_y = 120; render_administrative_user_management_panel(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Enforce Admin RBAC", 0xFFB45309); ui_draw_button(410, 770, 280, 34, "Arm 15-Min Lock Timer", 0xFF1E3A8A); ui_draw_checkbox(720, 777, "Require Secondary PIN", true); }
-        else if (g_cockpit_view == 19) { mod_title = "18. Bare-Metal UEFI Installer Wizard (16GB Gate, GPT & Dual-Persona Deploy)"; render_installer_terminal_wizard(); ui_draw_button(110, 770, 310, 34, "Deploy Bare-Metal System", 0xFF065F46); } else if (g_cockpit_view == 19) { run_interactive_installation_sequence(); kstrcpy(g_hub_feedback, "[Installer] Executed hardware gate check & dual-persona GPT deployment."); }
+        else if (g_cockpit_view == 20) { mod_title = "19. Universal .deb / .msi / .dll App Unpacker & Shortcut Studio"; render_universal_pkg_unpacker(); ui_draw_button(110, 770, 280, 34, "Unpack Selected Archive", 0xFF6D28D9); ui_draw_button(410, 770, 280, 34, "Create Desktop Shortcut", 0xFF0F766E); } else if (g_cockpit_view == 19) { mod_title = "18. Bare-Metal UEFI Installer Wizard (16GB Gate, GPT & Dual-Persona Deploy)"; render_installer_terminal_wizard(); ui_draw_button(110, 770, 310, 34, "Deploy Bare-Metal System", 0xFF065F46); } else if (g_cockpit_view == 19) { run_interactive_installation_sequence(); kstrcpy(g_hub_feedback, "[Installer] Executed hardware gate check & dual-persona GPT deployment."); }
             if (g_cockpit_view == 18) { mod_title = "17. PipeWire Audio Graph, Intel HDA & Microphone Kill-Switch"; render_pipewire_audio_studio(); ui_draw_button(110, 770, 280, 34, "Test 48kHz Audio Tone", 0xFF0369A1); ui_draw_button(410, 770, 280, 34, "Toggle Mic Kill-Switch", 0xFF065F46); } else if (g_cockpit_view == 17) { mod_title = "16. Storage Pools, RAID Mirrors & Disk Manager"; render_storage_pool_manager(); ui_draw_button(110, 770, 310, 34, "Rescan PCI NVMe / SATA Bus", 0xFF0369A1); } else if (g_cockpit_view == 16) { mod_title = "15. Unified Audit & System Log Viewer with Optional TLS 1.3 SIEM Forwarder"; render_audit_siem_viewer(); ui_draw_button(110, 770, 310, 34, "Export Signed Audit Log to VFS", 0xFF065F46); } else if (g_cockpit_view == 15) { mod_title = "14. Input, Pointer & Global Themes Studio (OOB Asset Importer)"; render_input_theme_studio(); ui_draw_button(110, 770, 310, 34, "Restore Default Pointer & Scroll", 0xFF0369A1); } else if (g_cockpit_view == 14) { mod_title = "13. Power Settings, Login Screen Picture & Screensaver Studio"; render_power_display_studio(); ui_draw_button(110, 770, 310, 34, "Apply Hardened Power Profile", 0xFF0F766E); } else if (g_cockpit_view == 13) { mod_title = "12. Telemetry Dials, SSD Shadow Backup & Crash Recovery"; g_ui_offset_x = 80; g_ui_offset_y = 105; render_whole_system_telemetry_monitor(); g_ui_offset_x = 1010; g_ui_offset_y = 105; render_administrative_backup_gui(); g_ui_offset_x = 0; g_ui_offset_y = 0; ui_draw_button(110, 770, 280, 34, "Export Telemetry Log", 0xFF0369A1); ui_draw_button(410, 770, 280, 34, "Run 176-Mod Self-Test", 0xFF1D4ED8); ui_draw_button(710, 770, 330, 34, g_m12_wd_armed ? "Watchdog Auto-Heal: ON (<15ms)" : "Watchdog Auto-Heal: OFF", g_m12_wd_armed ? 0xFF065F46 : 0xFF991B1B); }
 
         gfx_draw_filled_rect(64, 60, 1792, 48, 0xFF0B1120);
@@ -671,8 +679,9 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
         int col = (mx >= 84 && mx <= 654) ? 0 : ((mx >= 675 && mx <= 1245) ? 1 : ((mx >= 1266 && mx <= 1836) ? 2 : -1));
         int row = (my >= 208 && my <= 353) ? 0 : ((my >= 366 && my <= 511) ? 1 : ((my >= 524 && my <= 669) ? 2 : ((my >= 682 && my <= 827) ? 3 : -1)));
         if (my >= 62 && my <= 100) {
-            if (mx >= 820 && mx <= 912) { g_cockpit_page = 0; kstrcpy(g_hub_feedback, "[Cockpit] Switched to Page 1 (Modules 1-12)."); return true; }
-            if (mx >= 922 && mx <= 1014) { g_cockpit_page = 1; kstrcpy(g_hub_feedback, "[Cockpit] Switched to Page 2 (Modules 13-16)."); return true; }
+            if (mx >= 800 && mx <= 868) { g_cockpit_page = 0; kstrcpy(g_hub_feedback, "[Cockpit] Switched to Page 1 (Modules 1-12)."); return true; }
+            if (mx >= 876 && mx <= 944) { g_cockpit_page = 1; kstrcpy(g_hub_feedback, "[Cockpit] Switched to Page 2 (Modules 13-18)."); return true; }
+            if (mx >= 952 && mx <= 1026) { g_cockpit_page = 2; kstrcpy(g_hub_feedback, "[Cockpit] Switched to Page 3 (Modules 19+)."); return true; }
             if (mx >= 1040 && mx <= 1400) { cockpit_cycle_icon_theme(); kstrcpy(g_hub_feedback, "[Icon Theme] Cycled built-in vector icon theme."); return true; }
             if (mx >= 1412 && mx <= 1640) { cockpit_load_theme_file("/vfs/themes/obsidian.theme"); kstrcpy(g_hub_feedback, "[Theme Loader] Loaded /vfs/themes/obsidian.theme (#00F5D4 / #7B2CBF)."); return true; }
             if (mx >= 1652 && mx <= 1802) { cockpit_reset_all_icons(); kstrcpy(g_hub_feedback, "[Icon Theme] Restored default per-module glyphs & colors."); return true; }
@@ -685,7 +694,10 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
                 ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Icon Customizer] Swapped Module #%d glyph & palette (Click title to open).", idx + 1);
                 return true;
             }
-            if (g_cockpit_page == 1) { if (idx == 0) { g_cockpit_view = 14; kstrcpy(g_hub_feedback, "[Cockpit] Opened Module #13: Power, Login Wallpaper & Screensaver Studio."); } else if (idx == 1) { g_cockpit_view = 15; kstrcpy(g_hub_feedback, "[Cockpit] Opened Module #14: Input, Pointer & Global Themes Studio."); } else if (idx == 2) { g_cockpit_view = 16; kstrcpy(g_hub_feedback, "[Cockpit] Opened Module #15: Unified Audit Log Viewer & TLS 1.3 SIEM Forwarder."); } else if (idx == 3) { g_cockpit_view = 17; kstrcpy(g_hub_feedback, "[Cockpit] Opened Module #16: Storage Pools, RAID Mirrors & Disk Manager."); } else if (idx == 4) { g_cockpit_view = 18; kstrcpy(g_hub_feedback, "[Cockpit] Opened Module #17: PipeWire Audio Graph & Mic Kill-Switch Studio."); } else if (idx == 5) { g_cockpit_view = 19; kstrcpy(g_hub_feedback, "[Cockpit] Opened Module #18: Bare-Metal UEFI Installer Wizard."); } else { ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Roadmap] Module #%d is queued next on ROADMAP_TODO.md!", idx + 13); } return true; } g_cockpit_view = idx + 2;
+            if (g_cockpit_page == 2) { if (idx == 0) { g_cockpit_view = 20; kstrcpy(g_hub_feedback, "[Cockpit] Opened Module #19: Universal .deb / .msi / .dll App Unpacker."); } else { ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Queue] Module #%d slot ready for next subsystem!", idx + 19); } return true; }
+            if (g_cockpit_page == 2) {
+            draw_cat_card3(84, 208, 19, 0xFFC084FC, 0xFF9333EA, "19. .deb/.msi Unpacker", "Archive Extract & Shortcuts");
+        } else if (g_cockpit_page == 1) { if (idx == 0) { g_cockpit_view = 14; kstrcpy(g_hub_feedback, "[Cockpit] Opened Module #13: Power, Login Wallpaper & Screensaver Studio."); } else if (idx == 1) { g_cockpit_view = 15; kstrcpy(g_hub_feedback, "[Cockpit] Opened Module #14: Input, Pointer & Global Themes Studio."); } else if (idx == 2) { g_cockpit_view = 16; kstrcpy(g_hub_feedback, "[Cockpit] Opened Module #15: Unified Audit Log Viewer & TLS 1.3 SIEM Forwarder."); } else if (idx == 3) { g_cockpit_view = 17; kstrcpy(g_hub_feedback, "[Cockpit] Opened Module #16: Storage Pools, RAID Mirrors & Disk Manager."); } else if (idx == 4) { g_cockpit_view = 18; kstrcpy(g_hub_feedback, "[Cockpit] Opened Module #17: PipeWire Audio Graph & Mic Kill-Switch Studio."); } else if (idx == 5) { g_cockpit_view = 19; kstrcpy(g_hub_feedback, "[Cockpit] Opened Module #18: Bare-Metal UEFI Installer Wizard."); } else { ksnprintf(g_hub_feedback, sizeof(g_hub_feedback), "[Roadmap] Module #%d is queued next on ROADMAP_TODO.md!", idx + 13); } return true; } g_cockpit_view = idx + 2;
             if (g_cockpit_view == 5) { if (mx < 400) { sys_execute_asynchronous_port_scan(); kstrcpy(g_hub_feedback, "[Port Audit] Audited local loopback & lwIP sockets (No external WAN NIC)."); } else { fw_hips_reload_signatures(); kstrcpy(g_hub_feedback, "[HIPS Sync] Offline (No NIC Link) - retaining boot-cached rules."); } }
             if (g_cockpit_view == 6) { if (mx < 400) { dp_shell_run_command("help linux"); dp_shell_run_command("help win32"); } else { dp_shell_run_command("clear"); } }
             if (g_cockpit_view == 7) { if (mx < 400) { octopi_sync_mirrors(); kstrcpy(g_hub_feedback, "[Octopi Sync] Checked NIC link - offline (No NIC attached)."); } else { octopi_verify_origin_locks(); kstrcpy(g_hub_feedback, "[Origin-Lock] Verified per-app database isolation."); } }
@@ -723,6 +735,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             if (g_cockpit_view == 9) { if (mx < 400) { sys_editor_atomic_save_and_sign(); kstrcpy(g_hub_feedback, "[YAML Editor] Executed Atomic Save & Ed25519 Signature Seal."); } else { (void)sys_editor_run_full_lint(); kstrcpy(g_hub_feedback, "[YAML Lint] Completed inline schema compliance scan."); } }
             if (g_cockpit_view == 8) { if (mx < 400) { fm_gui_select_security_dir(); kstrcpy(g_hub_feedback, "[VFS Explorer] Switched to /sys/security (Read-Only Base Guard)."); } else { fm_gui_shred_temp_overlay(); kstrcpy(g_hub_feedback, "[VFS Shredder] Zero-wiped /vfs/tmp volatile overlay."); } }
             if (g_cockpit_view == 11) process_timezone_map_clicks(210, 230, 120, 130);
+            if (g_cockpit_view == 20) { if (mx < 400) { pkg_unpacker_extract_selected(); kstrcpy(g_hub_feedback, "[Unpacker] Extracted package & bound Origin-Lock tag."); } else { pkg_unpacker_create_shortcut(); kstrcpy(g_hub_feedback, "[Shortcut] Created desktop & launcher shortcut."); } }
             if (g_cockpit_view == 19) { run_interactive_installation_sequence(); kstrcpy(g_hub_feedback, "[Installer] Executed hardware gate check & dual-persona GPT deployment."); }
             if (g_cockpit_view == 18) { if (mx < 400) { pw_gui_play_test_tone(); kstrcpy(g_hub_feedback, "[PipeWire] Executed 48kHz audio quantum + hardware speaker test."); } else { pw_gui_toggle_mic_killswitch(); kstrcpy(g_hub_feedback, "[PipeWire] Toggled Ring 0 hardware microphone kill-switch."); } }
             if (g_cockpit_view == 17) { storage_rescan_pci_drives(); kstrcpy(g_hub_feedback, "[Storage & RAID] Rescanned PCI bus for NVMe, AHCI SATA & block devices."); }
@@ -746,7 +759,9 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
             if (g_cockpit_view == 9) { process_text_editor_clicks(lx, ly); kstrcpy(g_hub_feedback, "[YAML Editor] Selected file tab / cursor row."); return true; }
             if (g_cockpit_view == 8) { process_file_manager_clicks(lx, ly); kstrcpy(g_hub_feedback, "[VFS Explorer] Inspected / updated sandboxed VFS object."); return true; }
             if (g_cockpit_view == 10) { process_secure_chat_clicks((uint32_t)mx, (uint32_t)my); kstrcpy(g_hub_feedback, "[Secure Chat] Updated encrypted tunnel peer or message state."); return true; }
+            if (g_cockpit_view == 20) { if (mx < 400) { pkg_unpacker_extract_selected(); kstrcpy(g_hub_feedback, "[Unpacker] Extracted package & bound Origin-Lock tag."); } else { pkg_unpacker_create_shortcut(); kstrcpy(g_hub_feedback, "[Shortcut] Created desktop & launcher shortcut."); } }
             if (g_cockpit_view == 19) { run_interactive_installation_sequence(); kstrcpy(g_hub_feedback, "[Installer] Executed hardware gate check & dual-persona GPT deployment."); }
+            if (g_cockpit_view == 20) { process_universal_pkg_clicks((uint32_t)mx, (uint32_t)my); kstrcpy(g_hub_feedback, "[Unpacker] Updated package selection or extraction state."); return true; }
             if (g_cockpit_view == 19) { process_installer_wizard_clicks((uint32_t)mx, (uint32_t)my); kstrcpy(g_hub_feedback, "[Installer] Updated hardware gate, target disk, or GPT slice preset."); return true; }
             if (g_cockpit_view == 18) { process_pipewire_studio_clicks((uint32_t)mx, (uint32_t)my); kstrcpy(g_hub_feedback, "[PipeWire] Updated audio node volume, mute, or mic privacy guard."); return true; }
             if (g_cockpit_view == 17) { process_storage_pool_clicks((uint32_t)mx, (uint32_t)my); kstrcpy(g_hub_feedback, "[Storage & RAID] Updated drive or RAID mirror pool state."); return true; }
@@ -774,6 +789,7 @@ bool handle_cockpit_click(int32_t mx, int32_t my) {
 
 bool cockpit_is_hotspot(int32_t mx, int32_t my) {
     if (g_cockpit_view == 10 && mx >= 105 && mx <= 1815 && my >= 115 && my <= 690) return true;
+    if (g_cockpit_view == 20 && mx >= 100 && mx <= 1800 && my >= 115 && my <= 690) return true;
     if (g_cockpit_view == 19 && mx >= 100 && mx <= 1800 && my >= 115 && my <= 690) return true;
     if (g_cockpit_view == 18 && mx >= 100 && mx <= 1800 && my >= 115 && my <= 690) return true;
     if (g_cockpit_view == 17 && mx >= 100 && mx <= 1800 && my >= 115 && my <= 690) return true;
