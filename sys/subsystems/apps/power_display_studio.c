@@ -324,11 +324,112 @@ void render_fullscreen_screensaver_overlay(void) {
     gfx_draw_string(36, 28, "SECURECURTAIN SCREENSAVER PREVIEW  |  Click Mouse or Press Any Key to Exit", 0xFF64748B);
     if (0) {
     } else if (g_ss_mode_idx == 2) {
-        for (uint32_t k = 0; k < 56U; k++) {
-            uint32_t sx = ((k * 173U + t * (16U + (k % 9U))) % 1860U) + 20U;
-            uint32_t sy = ((k * 97U) % 980U) + 60U;
-            gfx_draw_filled_rect(sx, sy, 4, 4, (k & 1U) ? 0xFF38BDF8 : 0xFFF8FAFC);
+        static int32_t s_star_x[220];
+        static int32_t s_star_y[220];
+        static int32_t s_star_z[220];
+        static bool    s_stars_init = false;
+        if (!s_stars_init) {
+            for (uint32_t k = 0; k < 220U; k++) {
+                uint32_t h1 = (k * 2654435761U) ^ 0x9E3779B9U;
+                uint32_t h2 = (k * 2246822519U) ^ 0x85EBCA6BU;
+                int32_t rx = (int32_t)(h1 % 1920U) - 960;
+                int32_t ry = (int32_t)(h2 % 1080U) - 540;
+                if (rx > -36 && rx < 36 && ry > -36 && ry < 36) rx += (rx >= 0 ? 64 : -64);
+                s_star_x[k] = rx;
+                s_star_y[k] = ry;
+                s_star_z[k] = 32 + (int32_t)((h1 >> 8) % 992U);
+            }
+            s_stars_init = true;
         }
+        uint32_t cycle = t % 280U;
+        int32_t dz = 2;
+        int32_t streak_mult = 1;
+        const char* phase_lbl = "FTL DRIVE: SUBLIGHT CRUISE (STEADY)";
+        uint32_t hud_col = 0xFF7DD3FC;
+        if (cycle < 55U) {
+            dz = 2;
+            streak_mult = 1;
+        } else if (cycle < 115U) {
+            uint32_t p = cycle - 55U;
+            dz = 3 + (int32_t)((p * p) / 95U);
+            streak_mult = 2 + (int32_t)(p / 12U);
+            phase_lbl = "FTL DRIVE: SPOOLING HYPERDRIVE COILS...";
+            hud_col = 0xFFFBBF24;
+        } else if (cycle < 130U) {
+            dz = 62;
+            streak_mult = 6;
+            phase_lbl = "FTL DRIVE: HYPERSPACE BREACH!";
+            hud_col = 0xFFFFFFFF;
+        } else if (cycle < 240U) {
+            dz = 60;
+            streak_mult = 6;
+            phase_lbl = "FTL DRIVE: MAXIMUM WARP (BLITZ)";
+            hud_col = 0xFF38BDF8;
+        } else {
+            uint32_t p = 280U - cycle;
+            dz = 2 + (int32_t)((p * p) / 28U);
+            streak_mult = 1 + (int32_t)(p / 8U);
+            phase_lbl = "FTL DRIVE: DECELERATING TO SUBLIGHT";
+            hud_col = 0xFF34D399;
+        }
+
+        gfx_draw_filled_rect(0, 0, 1920, 1080, 0xFF02040A);
+
+        for (uint32_t k = 0; k < 220U; k++) {
+            int32_t old_z = s_star_z[k] + (dz * (streak_mult - 1));
+            if (old_z > 1024) old_z = 1024;
+            s_star_z[k] -= dz;
+            if (s_star_z[k] <= 18) {
+                uint32_t h1 = ((k + t) * 2654435761U) ^ (t * 40503U);
+                uint32_t h2 = ((k * 3U + t) * 2246822519U);
+                int32_t rx = (int32_t)(h1 % 1920U) - 960;
+                int32_t ry = (int32_t)(h2 % 1080U) - 540;
+                if (rx > -36 && rx < 36 && ry > -36 && ry < 36) rx += (rx >= 0 ? 64 : -64);
+                s_star_x[k] = rx;
+                s_star_y[k] = ry;
+                s_star_z[k] = 960 + (int32_t)(k & 63U);
+                old_z = s_star_z[k];
+            }
+            int32_t z1 = s_star_z[k];
+            int32_t x1 = 960 + (s_star_x[k] * 480) / z1;
+            int32_t y1 = 540 + (s_star_y[k] * 480) / z1;
+            if (x1 < 0 || x1 >= 1920 || y1 < 0 || y1 >= 1080) continue;
+
+            uint32_t col = (z1 < 260) ? 0xFFFFFFFF : ((z1 < 560) ? ((k & 1U) ? 0xFFBAE6FD : 0xFFE2E8F0) : 0xFF38BDF8);
+            if (streak_mult <= 1) {
+                uint32_t sz = (z1 < 280) ? 4U : ((z1 < 620) ? 3U : 2U);
+                gfx_draw_filled_rect((uint32_t)x1, (uint32_t)y1, sz, sz, col);
+            } else {
+                int32_t x0 = 960 + (s_star_x[k] * 480) / old_z;
+                int32_t y0 = 540 + (s_star_y[k] * 480) / old_z;
+                int32_t dx = x1 - x0, dy = y1 - y0;
+                int32_t steps = (dx < 0 ? -dx : dx);
+                int32_t ady = (dy < 0 ? -dy : dy);
+                if (ady > steps) steps = ady;
+                if (steps > 96) steps = 96;
+                if (steps < 2) steps = 2;
+                uint32_t thick = (z1 < 340) ? 3U : 2U;
+                for (int32_t s = 0; s <= steps; s += 2) {
+                    int32_t px = x0 + (dx * s) / steps;
+                    int32_t py = y0 + (dy * s) / steps;
+                    if (px >= 0 && px < 1916 && py >= 0 && py < 1076) {
+                        uint32_t seg_col = (s * 3 < steps) ? 0xFF0284C7 : ((s * 3 < steps * 2) ? 0xFF38BDF8 : col);
+                        gfx_draw_filled_rect((uint32_t)px, (uint32_t)py, thick, thick, seg_col);
+                    }
+                }
+            }
+        }
+
+        /* Crisp 5-frame White-Cyan FTL Breach Flash (cycle 115..119) with zero post-flash block */
+        if (cycle >= 115U && cycle < 120U) {
+            static const uint32_t k_flash_cols[5] = { 0xFFFFFFFF, 0xFFFFFFFF, 0xFFE0F2FE, 0xFF38BDF8, 0xFF082F49 };
+            gfx_draw_filled_rect(0, 0, 1920, 1080, k_flash_cols[cycle - 115U]);
+        }
+
+        gfx_draw_filled_rect(28, 20, 1140, 34, 0xCC02040A);
+        gfx_draw_string(40, 28, phase_lbl, hud_col);
+        request_ui_composition_refresh();
+        return;
     } else if (g_ss_mode_idx == 3) {
         uint32_t lx = 200U + ((t * 19U) % 1400U);
         uint32_t ly = 180U + ((t * 13U) % 680U);
