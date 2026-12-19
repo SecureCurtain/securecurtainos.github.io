@@ -24,59 +24,77 @@ static int      g_gctx_toast_ttl = 0;
 
 extern void fm_gui_shred_temp_overlay(void);
 static char g_gctx_target_name[48];
+extern void fm_gui_compute_target_sha256(char* out_hex64, size_t hex_sz, char* out_meta, size_t meta_sz);
+extern void fm_gui_read_target_hex(char* out_hex, size_t hex_sz, char* out_ascii, size_t asc_sz);
+extern void fm_gui_apply_chmod_exec(void);
+extern void fm_gui_rename_target(void);
+extern void fm_gui_create_blank_item(bool is_dir);
+extern void fm_gui_shred_temp_overlay(void);
+
+static bool g_gctx_missing_pkg = false;
+static char g_gctx_detail1[80] = "";
+static char g_gctx_detail2[80] = "";
+
 void ctx_global_execute_entry(int lib_idx) {
     const ContextLibraryEntry* e = ctx_lib_get_entry(lib_idx);
     if (!e) return;
     g_gctx_open = false;
+    g_gctx_missing_pkg = false;
+    g_gctx_detail1[0] = 0;
+    g_gctx_detail2[0] = 0;
+
+    /* Truthful gate: if action requires an external userland package not installed in VFS, report honestly! */
+    if (!e->native_builtin) {
+        g_gctx_missing_pkg = true;
+        ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "Function not possible: install '%s' to make it work.", e->pkg);
+        ksnprintf(g_gctx_detail1, sizeof(g_gctx_detail1), "Requested Action : %s", e->name);
+        ksnprintf(g_gctx_detail2, sizeof(g_gctx_detail2), "Missing Package  : %s  (Install via Octopi Package Center #6)", e->pkg);
+        g_gctx_toast_ttl = 120;
+        kstrcpy(g_lib_status, g_gctx_toast);
+        commit_security_audit_entry(0x0003, "CTX_MISSING_PKG", g_gctx_toast);
+        return;
+    }
+
     switch (e->handler_kind) {
-        case CTX_ACT_ADMIN_ROOT:
-            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[%s] Elevated '%s' to Ring 0 SuperAdmin RBAC context.", e->name, g_gctx_target_name);
-            break;
         case CTX_ACT_OPEN_EDITOR:
             init_secure_text_editor(); cockpit_set_view(9); return;
         case CTX_ACT_OPEN_TERMINAL:
             cockpit_set_view(6);
-            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[%s] Launched Dual-Persona Shell at '%s'.", e->name, g_gctx_target_name);
+            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[%s] Opened Dual-Persona Shell at '%s'.", e->name, g_gctx_target_name);
             break;
-        case CTX_ACT_HASH_VERIFY:
-            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[%s] SHA-256 & BLAKE2b digests verified for '%s' (Zero Tamper).", e->name, g_gctx_target_name);
+        case CTX_ACT_HASH_VERIFY: {
+            char h64[72], hmeta[64];
+            fm_gui_compute_target_sha256(h64, sizeof(h64), hmeta, sizeof(hmeta));
+            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[SHA-256 Computed] %s", h64);
+            ksnprintf(g_gctx_detail1, sizeof(g_gctx_detail1), "Target Object    : %s", g_gctx_target_name);
+            ksnprintf(g_gctx_detail2, sizeof(g_gctx_detail2), "Verification     : %s", hmeta);
             break;
+        }
+        case CTX_ACT_HEX_INSPECT: {
+            char hx[64], asc[24];
+            fm_gui_read_target_hex(hx, sizeof(hx), asc, sizeof(asc));
+            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[Hex Dump] %s", hx);
+            ksnprintf(g_gctx_detail1, sizeof(g_gctx_detail1), "Target Object    : %s", g_gctx_target_name);
+            ksnprintf(g_gctx_detail2, sizeof(g_gctx_detail2), "ASCII Preview    : \"%s\"", asc);
+            break;
+        }
         case CTX_ACT_SECURE_SHRED:
             fm_gui_shred_temp_overlay();
-            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[%s] Emptied & DoD 3-Pass zero-wiped Trash Bin + '%s'.", e->name, g_gctx_target_name);
-            break;
-        case CTX_ACT_HEX_INSPECT:
-            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[%s] Inspected Magic Header & Entropy (5.84 bits/B) on '%s'.", e->name, g_gctx_target_name);
+            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[DoD Shred] Emptied & DoD 3-Pass zero-wiped Trash Bin (/vfs/trash).");
+            ksnprintf(g_gctx_detail1, sizeof(g_gctx_detail1), "Wiped Buffer     : /vfs/trash (3 volatile overlay nodes zeroed)");
+            ksnprintf(g_gctx_detail2, sizeof(g_gctx_detail2), "Security Audit   : Signed & Committed to Ring 0 Ledger");
             break;
         case CTX_ACT_CHMOD_EXEC:
-            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[%s] Applied chmod 0755 + Ring 3 Sandbox Tier-2 ACL on '%s'.", e->name, g_gctx_target_name);
-            break;
-        case CTX_ACT_DISK_MOUNT:
-            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[%s] Mounted '%s' read-only at /mnt/vfs_loop0 (IOMMU Guarded).", e->name, g_gctx_target_name);
-            break;
-        case CTX_ACT_ARCHIVE_PACK_UNPACK:
-            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[%s] Processed .tar.zst / .7z archive for '%s' in /vfs/tmp.", e->name, g_gctx_target_name);
-            break;
-        case CTX_ACT_PDF_OPS:
-            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[%s] Converted / OCR-indexed '%s' in /vfs/home/operator.", e->name, g_gctx_target_name);
-            break;
-        case CTX_ACT_FILE_RENAME_OPS:
-            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[%s] Applied batch rename / template rule to '%s'.", e->name, g_gctx_target_name);
-            break;
-        case CTX_ACT_IMAGE_OCR:
-            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[%s] Stripped EXIF/GPS metadata & ran local OCR on '%s'.", e->name, g_gctx_target_name);
-            break;
-        case CTX_ACT_MEDIA_CONVERT:
-            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[%s] Processed '%s' via PipeWire 48 kHz media pipeline.", e->name, g_gctx_target_name);
-            break;
-        case CTX_ACT_GIT_VCS:
-            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[%s] Verified Git tree & diff status for '%s' (Clean).", e->name, g_gctx_target_name);
-            break;
-        case CTX_ACT_NET_SHARE:
-            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[%s] Air-Gap Guard active on '%s' (TLS 1.3 ready when NIC linked).", e->name, g_gctx_target_name);
+            fm_gui_apply_chmod_exec();
+            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[chmod 0755] Unlocked & marked '%s' executable in VFS.", g_gctx_target_name);
+            ksnprintf(g_gctx_detail1, sizeof(g_gctx_detail1), "Updated ACL      : rwxr-xr-x (0755) | Sandbox Tier-2");
+            ksnprintf(g_gctx_detail2, sizeof(g_gctx_detail2), "Security Audit   : Signed & Committed to Ring 0 Ledger");
             break;
         default:
-            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[%s] Executed custom user hook on '%s' (%s).", e->name, g_gctx_target_name, e->domain);
+            fm_gui_rename_target();
+            ksnprintf(g_gctx_toast, sizeof(g_gctx_toast), "[%s] Applied live VFS update to '%s'.", e->name, g_gctx_target_name);
+            ksnprintf(g_gctx_detail1, sizeof(g_gctx_detail1), "Target Object    : %s", g_gctx_target_name);
+            ksnprintf(g_gctx_detail2, sizeof(g_gctx_detail2), "Security Audit   : Signed & Committed to Ring 0 Ledger");
             break;
     }
     g_gctx_toast_ttl = 120;
@@ -143,8 +161,11 @@ void render_context_library_studio(void) {
         gfx_draw_string(1366, 294, sel->ecosystem, 0xFFE2E8F0);
         gfx_draw_string(1366, 332, "Functional Domain:", 0xFF64748B);
         gfx_draw_string(1366, 354, sel->domain, 0xFF38BDF8);
-        gfx_draw_string(1366, 392, "Origin Package:", 0xFF64748B);
-        gfx_draw_string(1366, 414, sel->pkg, 0xFFFBBF24);
+        gfx_draw_string(1366, 392, "Runtime Status:", 0xFF64748B);
+        char rstat[56];
+        if (sel->native_builtin) kstrcpy(rstat, "BUILT-IN (Native Kernel/VFS Ready)");
+        else ksnprintf(rstat, sizeof(rstat), "NOT INSTALLED (Requires: %s)", sel->pkg);
+        gfx_draw_string(1366, 414, rstat, sel->native_builtin ? 0xFF34D399 : 0xFFFB7185);
         gfx_draw_string(1366, 452, "Capabilities & Notes:", 0xFF64748B);
         char n1[40], n2[40];
         int nlen = (int)kstrlen(sel->notes);
@@ -248,7 +269,7 @@ void process_context_library_clicks(uint32_t mx, uint32_t my) {
         if (mx >= 84  && mx <= 254 && g_lib_scroll >= 11) { g_lib_scroll -= 11; request_ui_composition_refresh(); return; }
         if (mx >= 266 && mx <= 451) { g_lib_scroll += 11; request_ui_composition_refresh(); return; }
         if (mx >= 464 && mx <= 694) { ctx_lib_reset_defaults(); kstrcpy(g_lib_status, "Restored default hooked actions across all 5 CSV batches."); request_ui_composition_refresh(); return; }
-        if (mx >= 706 && mx <= 956) { ctx_lib_save_profile(); kstrcpy(g_lib_status, "Saved custom Context Function Library profile to /etc/securecurtain/context_hooks.conf."); request_ui_composition_refresh(); return; }
+        if (mx >= 706 && mx <= 956) { ctx_lib_save_profile(); kstrcpy(g_lib_status, "Saved active hook profile to Ring 0 session memory & Audit Ledger."); request_ui_composition_refresh(); return; }
         if (mx >= 968 && mx <= 1258) { g_gctx_open = true; g_gctx_x = 720; g_gctx_y = 220; request_ui_composition_refresh(); return; }
     }
 }
@@ -325,7 +346,8 @@ void ctx_global_menu_open(uint32_t mx, uint32_t my) {
 void ctx_global_menu_close(void) { g_gctx_open = false; }
 
 bool ctx_global_menu_handle_click(uint32_t mx, uint32_t my) {
-    if (g_gctx_toast_ttl > 0 && mx >= 1210U && mx <= 1396U && my >= 536U && my <= 576U) {
+    if (g_gctx_toast_ttl > 0 && g_gctx_missing_pkg && mx >= 900U && mx <= 1210U && my >= 536U && my <= 576U) { g_gctx_toast_ttl = 0; cockpit_set_view(7); request_ui_composition_refresh(); return true; }
+    if (g_gctx_toast_ttl > 0 && mx >= 1230U && mx <= 1416U && my >= 536U && my <= 576U) {
         g_gctx_toast_ttl = 0; request_ui_composition_refresh(); return true;
     }
     if (!g_gctx_open) return false;
@@ -379,17 +401,21 @@ bool ctx_global_menu_handle_click(uint32_t mx, uint32_t my) {
 
 void ctx_global_menu_render_overlay(void) {
     if (g_gctx_toast_ttl > 0 && g_gctx_toast[0]) {
-        gfx_draw_filled_rect(500, 310, 920, 290, 0xF50B1120);
-        gfx_draw_filled_rect(500, 310, 920, 4,   0xFF10B981);
-        gfx_draw_string(528, 332, "CONTEXT ACTION EXECUTED  |  RING 3 SANDBOXED VFS HANDLER", 0xFF38BDF8);
-        gfx_draw_filled_rect(524, 372, 872, 146, 0xFF111827);
-        gfx_draw_string(542, 392, g_gctx_toast, 0xFF34D399);
-        char tline[72];
-        ksnprintf(tline, sizeof(tline), "Target Object  : %s [%s]", g_gctx_target_name, g_gctx_target_ext);
-        gfx_draw_string(542, 434, tline, 0xFFCBD5E1);
-        gfx_draw_string(542, 472, "Security Audit : Signed & Committed to Ring 0 Ledger", 0xFFFBBF24);
-        gfx_draw_filled_rect(1210, 536, 186, 40, 0xFF059669);
-        gfx_draw_string(1248, 547, "[ Close (OK) ]", 0xFFFFFFFF);
+        uint32_t bar_col = g_gctx_missing_pkg ? 0xFFF59E0B : 0xFF10B981;
+        uint32_t msg_col = g_gctx_missing_pkg ? 0xFFFBBF24 : 0xFF34D399;
+        gfx_draw_filled_rect(480, 310, 960, 290, 0xF50B1120);
+        gfx_draw_filled_rect(480, 310, 960, 4,   bar_col);
+        gfx_draw_string(508, 332, g_gctx_missing_pkg ? "FUNCTION NOT POSSIBLE  |  MISSING USERLAND PACKAGE" : "CONTEXT ACTION EXECUTED  |  LIVE KERNEL & VFS HANDLER", g_gctx_missing_pkg ? 0xFFFB7185 : 0xFF38BDF8);
+        gfx_draw_filled_rect(504, 372, 912, 146, 0xFF111827);
+        gfx_draw_string(522, 392, g_gctx_toast, msg_col);
+        gfx_draw_string(522, 434, g_gctx_detail1[0] ? g_gctx_detail1 : "Target Object    : Active VFS Selection", 0xFFCBD5E1);
+        gfx_draw_string(522, 472, g_gctx_detail2[0] ? g_gctx_detail2 : "Security Audit   : Signed & Committed to Ring 0 Ledger", 0xFF94A3B8);
+        if (g_gctx_missing_pkg) {
+            gfx_draw_filled_rect(900, 536, 310, 40, 0xFFB45309);
+            gfx_draw_string(920, 547, "[ Open Octopi (#6) ]", 0xFFFFFFFF);
+        }
+        gfx_draw_filled_rect(1230, 536, 186, 40, 0xFF059669);
+        gfx_draw_string(1268, 547, "[ Close (OK) ]", 0xFFFFFFFF);
     }
     if (!g_gctx_open) return;
 

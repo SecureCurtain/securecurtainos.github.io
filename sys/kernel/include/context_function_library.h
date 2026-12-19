@@ -28,6 +28,7 @@ typedef struct {
     uint8_t  batch_id;      /* 1=Dolphin/KDE, 2=Nemo, 3=Nautilus, 4=Extended, 5=Tools, 6=Custom */
     uint8_t  handler_kind;
     bool     hooked;
+    bool     native_builtin;
     char     name[44];
     char     ecosystem[24];
     char     domain[28];

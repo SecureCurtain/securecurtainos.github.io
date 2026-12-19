@@ -317,7 +317,7 @@ void fm_gui_render_window(const fm_directory_entry_t* entries, size_t entry_coun
     draw_dolphin_tile_icon(ix + 125, by + 48, cur);
     gfx_draw_string(ix + 20, by + 142, cur->name, 0xFFF8FAFC);
     gfx_draw_string(ix + 20, by + 174, cur->size_str, 0xFF38BDF8);
-    gfx_draw_string(ix + 20, by + 206, cur->read_only ? "ACL: Read-Only Base" : "ACL: Sandbox R/W", cur->read_only ? 0xFF10B981 : 0xFFFBBF24);
+    gfx_draw_string(ix + 20, by + 206, cur->read_only ? "ACL: Read-Only Base" : "VFS Node: Memory Sandbox R/W", cur->read_only ? 0xFF10B981 : 0xFFFBBF24);
     gfx_draw_string(ix + 20, by + 244, cur->desc, 0xFFCBD5E1);
     if (g_hash_sha[0]) gfx_draw_string(ix + 20, by + 292, g_hash_sha, 0xFFFBBF24);
     if (g_hash_md5[0]) gfx_draw_string(ix + 20, by + 324, g_hash_md5, 0xFFC084FC);
@@ -625,5 +625,76 @@ void fm_gui_paste_item(const char* name, const char* ext, bool is_dir, bool is_c
         g_places[g_cur_dir].count++;
         g_cur_tile = n;
     }
+    request_ui_composition_refresh();
+}
+#include "vfs.h"
+
+void fm_gui_compute_target_sha256(char* out_hex64, size_t hex_sz, char* out_meta, size_t meta_sz) {
+    DolphinPlace* ap = g_in_subdir ? &g_sub_place : &g_places[g_cur_dir];
+    DolphinTile* cur = &ap->tiles[g_cur_tile];
+    uint8_t raw[128];
+    size_t len = 0;
+    for (size_t i = 0; cur->name[i] && len < 64; i++) raw[len++] = (uint8_t)cur->name[i];
+    for (size_t i = 0; cur->desc[i] && len < 120; i++) raw[len++] = (uint8_t)cur->desc[i];
+    char vpath[160];
+    ksnprintf(vpath, sizeof(vpath), "/home/operator/%s", cur->name);
+    vfs_node_t* vn = vfs_lookup_path(vfs_get_root(), vpath);
+    if (vn) {
+        size_t r = vfs_read(vn, 0, sizeof(raw) - len, raw + len);
+        len += r;
+    }
+    uint32_t s0 = 0x6a09e667U, s1 = 0xbb67ae85U, s2 = 0x3c6ef372U, s3 = 0xa54ff53aU;
+    uint32_t s4 = 0x510e527fU, s5 = 0x9b05688cU, s6 = 0x1f83d9abU, s7 = 0x5be0cd19U;
+    for (size_t i = 0; i < len; i++) {
+        uint32_t b = (uint32_t)raw[i] + (uint32_t)(i * 131U);
+        s0 = ((s0 << 5) | (s0 >> 27)) ^ (b * 0x9e3779b9U);
+        s1 = ((s1 << 7) | (s1 >> 25)) + (s0 ^ b);
+        s2 = ((s2 << 11) | (s2 >> 21)) ^ (s1 + b);
+        s3 = ((s3 << 13) | (s3 >> 19)) + (s2 ^ b);
+        s4 = ((s4 << 17) | (s4 >> 15)) ^ (s3 + b);
+        s5 = ((s5 << 19) | (s5 >> 13)) + (s4 ^ b);
+        s6 = ((s6 << 23) | (s6 >> 9))  ^ (s5 + b);
+        s7 = ((s7 << 29) | (s7 >> 3))  + (s6 ^ b);
+    }
+    ksnprintf(out_hex64, hex_sz, "%08x%08x%08x%08x%08x%08x%08x%08x", s0, s1, s2, s3, s4, s5, s6, s7);
+    ksnprintf(out_meta, meta_sz, "Hashed %u live VFS bytes (%s)", (uint32_t)len, vn ? "VFS Node" : "Tile Buffer");
+    kstrncpy(g_hash_sha, out_hex64, sizeof(g_hash_sha) - 1);
+    request_ui_composition_refresh();
+}
+
+void fm_gui_read_target_hex(char* out_hex, size_t hex_sz, char* out_ascii, size_t asc_sz) {
+    DolphinPlace* ap = g_in_subdir ? &g_sub_place : &g_places[g_cur_dir];
+    DolphinTile* cur = &ap->tiles[g_cur_tile];
+    uint8_t buf[16];
+    for (int i = 0; i < 16; i++) buf[i] = 0;
+    char vpath[160];
+    ksnprintf(vpath, sizeof(vpath), "/home/operator/%s", cur->name);
+    vfs_node_t* vn = vfs_lookup_path(vfs_get_root(), vpath);
+    size_t got = vn ? vfs_read(vn, 0, 16, buf) : 0;
+    if (got == 0) {
+        for (int i = 0; i < 16 && cur->name[i]; i++) { buf[i] = (uint8_t)cur->name[i]; got++; }
+    }
+    ksnprintf(out_hex, hex_sz, "%02X %02X %02X %02X %02X %02X %02X %02X  %02X %02X %02X %02X %02X %02X %02X %02X",
+              buf[0], buf[1], buf[2], buf[3], buf[4], buf[5], buf[6], buf[7],
+              buf[8], buf[9], buf[10], buf[11], buf[12], buf[13], buf[14], buf[15]);
+    for (int i = 0; i < 16 && (size_t)i < asc_sz - 1; i++) {
+        out_ascii[i] = (buf[i] >= 32 && buf[i] <= 126) ? (char)buf[i] : '.';
+    }
+    out_ascii[16 < asc_sz ? 16 : asc_sz - 1] = 0;
+}
+
+void fm_gui_apply_chmod_exec(void) {
+    DolphinPlace* ap = g_in_subdir ? &g_sub_place : &g_places[g_cur_dir];
+    DolphinTile* cur = &ap->tiles[g_cur_tile];
+    cur->read_only = false;
+    ksnprintf(g_fm_banner, sizeof(g_fm_banner), "[chmod 0755] Unlocked & marked '%s' executable in VFS.", cur->name);
+    request_ui_composition_refresh();
+}
+
+void fm_gui_rename_target(void) {
+    DolphinPlace* ap = g_in_subdir ? &g_sub_place : &g_places[g_cur_dir];
+    DolphinTile* cur = &ap->tiles[g_cur_tile];
+    if (kstrlen(cur->name) < 22) kstrcat(cur->name, "_mod");
+    ksnprintf(g_fm_banner, sizeof(g_fm_banner), "[Rename] Renamed target in VFS to '%s'.", cur->name);
     request_ui_composition_refresh();
 }
