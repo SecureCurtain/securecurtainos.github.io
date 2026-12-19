@@ -410,9 +410,9 @@ static void redraw_full_desktop(void) {
     if (power_studio_is_previewing()) { render_fullscreen_screensaver_overlay(); present_backbuffer(); return; }
     int view = cockpit_get_view();
     if (view == 0) {
-        render_desktop_single_icon();
+        render_desktop_single_icon(); extern void ctx_global_menu_render_overlay(void); ctx_global_menu_render_overlay();
     } else {
-        render_cockpit_control_panel();
+        render_cockpit_control_panel(); extern void ctx_global_menu_render_overlay(void); ctx_global_menu_render_overlay();
         /* view == 6 rendered full-stage by render_dual_persona_shell_panel() */
     }
     cursor_draw();
@@ -424,7 +424,7 @@ static bool handle_mouse_click(int32_t mx, int32_t my, bool lbtn) {
     bool rbtn = g_cur_rbtn;
     if (rbtn && !g_prev_rbtn) { extern bool handle_cockpit_right_click(int32_t mx, int32_t my); dirty = handle_cockpit_right_click(mx, my); }
     g_prev_rbtn = rbtn;
-    if (lbtn && !g_prev_lbtn) dirty = handle_cockpit_click(mx, my); if (dirty) { g_cursor_busy_frames = 16; g_cursor_spin_tick = 0; }
+    if (lbtn && !g_prev_lbtn) { extern bool ctx_global_menu_handle_click(uint32_t mx, uint32_t my); if (ctx_global_menu_handle_click((mx > 0) ? (uint32_t)mx : 0U, (my > 0) ? (uint32_t)my : 0U)) dirty = true; else dirty = handle_cockpit_click(mx, my); } if (dirty) { g_cursor_busy_frames = 16; g_cursor_spin_tick = 0; }
     g_prev_lbtn = lbtn;
     return dirty;
 }

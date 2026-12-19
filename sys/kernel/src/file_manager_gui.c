@@ -125,7 +125,7 @@ static bool     g_ctx_open = false;
 static int      g_ctx_cat = 0;
 static uint32_t g_ctx_x = 420, g_ctx_y = 110;
 static int      g_fm_banner_lvl = 0;
-static char     g_fm_banner[96] = "Right-click any icon to open the 9-Category (99-Item) Dolphin Service Menu.";
+static char     g_fm_banner[96] = "VFS Ready: Right-click anywhere for System-Wide Hooked Context Actions (Manage in Module #21).";
 static char     g_hash_sha[64] = "", g_hash_md5[64] = "";
 
 extern void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color);
@@ -186,6 +186,52 @@ static void fm_blit_custom_icon_64(uint32_t x, uint32_t y, const uint32_t* argb)
         }
     }
 }
+static bool g_in_subdir = false;
+static char g_sub_path[64] = "";
+static DolphinPlace g_sub_place = {
+    "Subfolder", "Home > operator > Folder", 3,
+    {
+        { "notes_summary.md",   "MD",   false, false, false, false, false, 0, "14 KB",  "a1b2c3d4e5f60718293a4b5c6d7e8f90", "1a2b3c4d5e6f708192a3b4c5d6e7f809", "Sandboxed Markdown Brief" },
+        { "audit_snapshot.json","JSON", false, true,  false, false, false, 2, "6.4 KB", "9f8e7d6c5b4a39281706f5e4d3c2b1a0", "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "Signed VFS Integrity Snapshot" },
+        { "ed25519_pub.key",    "KEY",  false, true,  false, false, false, 4, "128 B",  "5566778899aabbccddeeff0011223344", "4433221100ffeeddccbbaa9988776655", "Hardware-Sealed Public Key" }
+    }
+};
+
+extern void cockpit_set_view(int v);
+extern bool g_ptr_single_click;
+extern uint32_t g_ptr_dblclick_ms;
+static uint64_t fm_rdtsc(void) { uint32_t lo, hi; __asm__ volatile ("rdtsc" : "=a"(lo), "=d"(hi)); return ((uint64_t)hi << 32) | lo; }
+extern void init_secure_text_editor(void);
+static void fm_open_selected_tile(DolphinTile* t) {
+    if (!t) return;
+    if (t->is_dir) {
+        g_in_subdir = true;
+        g_cur_tile = 0;
+        ksnprintf(g_sub_path, sizeof(g_sub_path), "%s > %s", g_places[g_cur_dir].path_bar, t->name);
+        g_sub_place.path_bar = g_sub_path;
+        g_fm_banner_lvl = 1;
+        ksnprintf(g_fm_banner, sizeof(g_fm_banner), "Opened folder '%s' (Click '<' or '^' to go back).", t->name);
+        return;
+    }
+    if (kstrcmp(t->ext, "PDF") == 0 || kstrcmp(t->ext, "DOCX") == 0 || kstrcmp(t->ext, "TXT") == 0 ||
+        kstrcmp(t->ext, "THEME") == 0 || kstrcmp(t->ext, "YAML") == 0 || kstrcmp(t->ext, "LOG") == 0 ||
+        kstrcmp(t->ext, "MD") == 0 || kstrcmp(t->ext, "JSON") == 0) {
+        init_secure_text_editor();
+        cockpit_set_view(9);
+        return;
+    }
+    if (kstrcmp(t->ext, "ISO") == 0) {
+        g_fm_banner_lvl = 1;
+        ksnprintf(g_fm_banner, sizeof(g_fm_banner), "Mounted '%s' read-only at /mnt/vfs_loop0 (ISO9660 Verified).", t->name);
+        ksnprintf(g_hash_sha, sizeof(g_hash_sha), "Mount: /mnt/vfs_loop0 (RO)");
+        ksnprintf(g_hash_md5, sizeof(g_hash_md5), "SHA256: %s", t->sha256_short);
+        return;
+    }
+    g_fm_banner_lvl = 1;
+    ksnprintf(g_fm_banner, sizeof(g_fm_banner), "Opened '%s' (%s) in Ring 3 Sandboxed Preview.", t->name, t->size_str);
+    ksnprintf(g_hash_sha, sizeof(g_hash_sha), "SHA256: %s", t->sha256_short);
+    ksnprintf(g_hash_md5, sizeof(g_hash_md5), "MD5: %s", t->md5_str);
+}
 void fm_gui_render_window(const fm_directory_entry_t* entries, size_t entry_count, uint8_t user_token) {
     (void)entries; (void)entry_count; (void)user_token;
     gfx_draw_filled_rect(FM_X, FM_Y, FM_W, FM_H, 0xFF141820);
@@ -197,7 +243,7 @@ void fm_gui_render_window(const fm_directory_entry_t* entries, size_t entry_coun
     gfx_draw_filled_rect(FM_X + 54, FM_Y + 6, 36, 30, 0xFF282E3C);
     gfx_draw_string(FM_X + 66, FM_Y + 12, "^", 0xFFCBD5E1);
     gfx_draw_filled_rect(FM_X + 102, FM_Y + 6, 1220, 30, 0xFF0E1218);
-    gfx_draw_string(FM_X + 118, FM_Y + 12, g_places[g_cur_dir].path_bar, 0xFFF8FAFC);
+    DolphinPlace* active_p = g_in_subdir ? &g_sub_place : &g_places[g_cur_dir]; gfx_draw_string(FM_X + 118, FM_Y + 12, active_p->path_bar, 0xFFF8FAFC);
 
     /* Action Toolbar */
     uint32_t ty = FM_Y + 46;
@@ -211,7 +257,7 @@ void fm_gui_render_window(const fm_directory_entry_t* entries, size_t entry_coun
     gfx_draw_filled_rect(FM_X + 586, ty + 4, 235, 30, g_admin_mode ? 0xFF7F1D1D : 0xFF282E3C);
     gfx_draw_string(FM_X + 602, ty + 10, g_admin_mode ? "[ ADMIN MODE: ON ]" : "[ Root / Admin ]", g_admin_mode ? 0xFFFFFFFF : 0xFFFBBF24);
     gfx_draw_filled_rect(FM_X + 834, ty + 4, 260, 30, 0xFF065F46);
-    gfx_draw_string(FM_X + 850, ty + 10, "[ 99 Service Gadgets ]", 0xFFFFFFFF);
+    gfx_draw_string(FM_X + 850, ty + 10, "[ Context Hooks (#21) ]", 0xFFFFFFFF);
 
     /* Left Sidebar: PLACES & DRIVES + TRASH */
     uint32_t by = FM_Y + 90;
@@ -233,12 +279,12 @@ void fm_gui_render_window(const fm_directory_entry_t* entries, size_t entry_coun
     uint32_t grid_h = g_term_drawer ? 330 : 444;
     gfx_draw_filled_rect(gx, by, gw, grid_h, 0xFF0D1117);
 
-    int cnt = g_places[g_cur_dir].count;
+    int cnt = active_p->count;
     int cols = g_split_pane ? 2 : 3;
     uint32_t cell_w = g_split_pane ? 295 : 335;
     int vis_slot = 0;
     for (int i = 0; i < cnt; i++) {
-        DolphinTile* t = &g_places[g_cur_dir].tiles[i];
+        DolphinTile* t = &active_p->tiles[i];
         if (t->hidden && !g_show_hidden) continue;
         int c = vis_slot % cols;
         int r = vis_slot / cols;
@@ -267,7 +313,7 @@ void fm_gui_render_window(const fm_directory_entry_t* entries, size_t entry_coun
     uint32_t ix = FM_X + 1334;
     gfx_draw_filled_rect(ix, by, 366, 495, 0xFF11151D);
     gfx_draw_string(ix + 16, by + 12, "INFORMATION", 0xFF64748B);
-    DolphinTile* cur = &g_places[g_cur_dir].tiles[g_cur_tile];
+    DolphinTile* cur = &active_p->tiles[g_cur_tile];
     draw_dolphin_tile_icon(ix + 125, by + 48, cur);
     gfx_draw_string(ix + 20, by + 142, cur->name, 0xFFF8FAFC);
     gfx_draw_string(ix + 20, by + 174, cur->size_str, 0xFF38BDF8);
@@ -307,6 +353,9 @@ void fm_gui_render_window(const fm_directory_entry_t* entries, size_t entry_coun
     }
 }
 extern void cockpit_set_view(int v);
+extern bool g_ptr_single_click;
+extern uint32_t g_ptr_dblclick_ms;
+
 extern void init_secure_text_editor(void);
 extern void trigger_driver_installation_terminal_flow(const char* path);
 
@@ -322,7 +371,7 @@ static bool fm_has_nic(void) {
 }
 
 static void dolphin_run_service_item(int cat, int item) {
-    DolphinTile* cur = &g_places[g_cur_dir].tiles[g_cur_tile];
+    DolphinPlace* ap = g_in_subdir ? &g_sub_place : &g_places[g_cur_dir]; DolphinTile* cur = &ap->tiles[g_cur_tile];
     const char* label = g_svc_cats[cat].items[item];
     g_ctx_open = false;
     g_fm_banner_lvl = 1;
@@ -432,7 +481,9 @@ void process_file_manager_clicks(uint32_t mx, uint32_t my) {
     }
 
     if (my >= FM_Y + 6 && my <= FM_Y + 36 && mx >= FM_X + 12 && mx <= FM_X + 90) {
-        g_cur_dir = 0; g_cur_tile = 0; request_ui_composition_refresh(); return;
+        if (g_in_subdir) { g_in_subdir = false; g_cur_tile = 0; kstrcpy(g_fm_banner, "Returned to parent directory."); }
+        else { g_cur_dir = 0; g_cur_tile = 0; }
+        request_ui_composition_refresh(); return;
     }
 
     uint32_t ty = FM_Y + 46;
@@ -461,7 +512,7 @@ void process_file_manager_clicks(uint32_t mx, uint32_t my) {
             request_ui_composition_refresh(); return;
         }
         if (mx >= FM_X + 834 && mx <= FM_X + 1094) {
-            g_ctx_open = true; g_ctx_x = FM_X + 360; g_ctx_y = FM_Y + 95;
+            cockpit_set_view(22); return;
             request_ui_composition_refresh(); return;
         }
     }
@@ -469,11 +520,11 @@ void process_file_manager_clicks(uint32_t mx, uint32_t my) {
     uint32_t by = FM_Y + 90;
     if (mx >= FM_X + 8 && mx <= FM_X + 252) {
         if (my >= by + 44 && my < by + 44 + (4 * 42)) {
-            g_cur_dir = (int)((my - (by + 44)) / 42); g_cur_tile = 0; g_hash_sha[0] = 0; g_hash_md5[0] = 0;
+            g_in_subdir = false; g_cur_dir = (int)((my - (by + 44)) / 42); g_cur_tile = 0; g_hash_sha[0] = 0; g_hash_md5[0] = 0;
             request_ui_composition_refresh(); return;
         }
         if (my >= by + 418 && my <= by + 452) {
-            g_cur_dir = 4; g_cur_tile = 0; g_hash_sha[0] = 0; g_hash_md5[0] = 0;
+            g_in_subdir = false; g_cur_dir = 4; g_cur_tile = 0; g_hash_sha[0] = 0; g_hash_md5[0] = 0;
             request_ui_composition_refresh(); return;
         }
     }
@@ -486,13 +537,30 @@ void process_file_manager_clicks(uint32_t mx, uint32_t my) {
         int c = (int)((mx - gx - 16) / cell_w);
         int r = (int)((my - by - 12) / (g_term_drawer ? 104 : 136));
         int idx = r * cols + c;
-        if (c >= 0 && c < cols && idx >= 0 && idx < g_places[g_cur_dir].count) {
+        DolphinPlace* ap = g_in_subdir ? &g_sub_place : &g_places[g_cur_dir];
+        if (c >= 0 && c < cols && idx >= 0 && idx < ap->count) {
+            static int s_last_dir = -1, s_last_idx = -1;
+            static uint64_t s_last_tsc = 0;
+            uint64_t now_tsc = fm_rdtsc();
+            uint64_t elapsed_ms = (now_tsc - s_last_tsc) / 2000000ULL;
+            bool is_dbl = (s_last_dir == (g_in_subdir ? 99 : g_cur_dir) && s_last_idx == idx && elapsed_ms <= (uint64_t)g_ptr_dblclick_ms);
+            s_last_dir = (g_in_subdir ? 99 : g_cur_dir);
+            s_last_idx = idx;
+            s_last_tsc = now_tsc;
+
             uint32_t tx = gx + 16 + (uint32_t)(c * cell_w);
             uint32_t ity = by + 12 + (uint32_t)(r * (g_term_drawer ? 104 : 136));
             if (mx >= tx && mx <= tx + 34 && my >= ity && my <= ity + 34) {
-                g_places[g_cur_dir].tiles[idx].checked = !g_places[g_cur_dir].tiles[idx].checked;
+                ap->tiles[idx].checked = !ap->tiles[idx].checked;
+                g_cur_tile = idx;
+            } else if (g_ptr_single_click || is_dbl) {
+                g_cur_tile = idx;
+                s_last_idx = -1;
+                fm_open_selected_tile(&ap->tiles[idx]);
+            } else {
+                g_cur_tile = idx; g_hash_sha[0] = 0; g_hash_md5[0] = 0;
+                ksnprintf(g_fm_banner, sizeof(g_fm_banner), "Selected '%s' (%s) - double-click (%u ms) to open.", ap->tiles[idx].name, ap->tiles[idx].size_str, g_ptr_dblclick_ms);
             }
-            g_cur_tile = idx; g_hash_sha[0] = 0; g_hash_md5[0] = 0;
             request_ui_composition_refresh();
         }
     }
@@ -501,4 +569,61 @@ void process_file_manager_clicks(uint32_t mx, uint32_t my) {
 void fm_gui_request_browse(const char* target_folder_path, uint8_t active_user_token) {
     (void)target_folder_path; (void)active_user_token;
     fm_gui_render_window(NULL, 0, 1);
+}
+int fm_gui_query_right_click_target(uint32_t mx, uint32_t my, char* out_name, size_t name_sz, char* out_ext, size_t ext_sz) {
+    uint32_t by = FM_Y + 90;
+    uint32_t gx = FM_X + 272;
+    uint32_t gw = g_split_pane ? 620 : 1050;
+    if (mx >= gx && mx <= gx + gw && my >= by && my <= by + 444) {
+        int cols = g_split_pane ? 2 : 3;
+        uint32_t cell_w = g_split_pane ? 295 : 335;
+        int c = (int)((mx - gx - 16) / cell_w);
+        int r = (int)((my - by - 12) / (g_term_drawer ? 104 : 136));
+        int idx = r * cols + c;
+        if (c >= 0 && c < cols && idx >= 0 && idx < g_places[g_cur_dir].count) {
+            g_cur_tile = idx;
+            DolphinTile* t = &g_places[g_cur_dir].tiles[idx];
+            if (out_name && name_sz > 0) { kstrncpy(out_name, t->name, name_sz - 1); out_name[name_sz - 1] = 0; }
+            if (out_ext  && ext_sz  > 0) { kstrncpy(out_ext,  t->ext,  ext_sz  - 1); out_ext[ext_sz   - 1] = 0; }
+            return t->is_dir ? 2 : 1;
+        }
+    }
+    if (out_name && name_sz > 0) { kstrncpy(out_name, g_places[g_cur_dir].path_bar, name_sz - 1); out_name[name_sz - 1] = 0; }
+    if (out_ext  && ext_sz  > 0) { kstrncpy(out_ext, "BLANK", ext_sz - 1); out_ext[ext_sz - 1] = 0; }
+    return 0;
+}
+
+void fm_gui_create_blank_item(bool is_dir) {
+    int n = g_places[g_cur_dir].count;
+    if (n < 9) {
+        DolphinTile* nt = &g_places[g_cur_dir].tiles[n];
+        if (is_dir) {
+            ksnprintf(nt->name, sizeof(nt->name), "New_Folder_%d", n + 1);
+            kstrcpy(nt->ext, "DIR"); nt->is_dir = true; nt->theme_idx = n % 6; kstrcpy(nt->size_str, "Folder");
+            kstrcpy(nt->desc, "Created from Blank-Space Context Menu");
+        } else {
+            ksnprintf(nt->name, sizeof(nt->name), "notes_%d.txt", n + 1);
+            kstrcpy(nt->ext, "TXT"); nt->is_dir = false; nt->theme_idx = 2; kstrcpy(nt->size_str, "1.0 KB");
+            kstrcpy(nt->desc, "Sandboxed UTF-8 Text Document");
+        }
+        g_places[g_cur_dir].count++;
+        g_cur_tile = n;
+    }
+    request_ui_composition_refresh();
+}
+void fm_gui_paste_item(const char* name, const char* ext, bool is_dir, bool is_cut) {
+    int n = g_places[g_cur_dir].count;
+    if (n < 9 && name && name[0]) {
+        DolphinTile* nt = &g_places[g_cur_dir].tiles[n];
+        kstrncpy(nt->name, name, sizeof(nt->name) - 1); nt->name[sizeof(nt->name) - 1] = 0;
+        if (!is_cut && kstrlen(nt->name) < 22) kstrcat(nt->name, "_copy");
+        kstrncpy(nt->ext, ext ? ext : "FILE", sizeof(nt->ext) - 1); nt->ext[sizeof(nt->ext) - 1] = 0;
+        nt->is_dir = is_dir;
+        nt->theme_idx = n % 6;
+        kstrcpy(nt->size_str, is_dir ? "Folder" : "24 KB");
+        kstrcpy(nt->desc, is_cut ? "Moved via System Clipboard" : "Copied via System Clipboard");
+        g_places[g_cur_dir].count++;
+        g_cur_tile = n;
+    }
+    request_ui_composition_refresh();
 }

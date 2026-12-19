@@ -15,6 +15,7 @@ uint32_t g_ptr_speed_mult    = 2; /* 1..5 travel speed multiplier */
 bool     g_ptr_accel_curve   = true;
 bool     g_ptr_left_handed   = false;
 uint32_t g_ptr_dblclick_ms   = 400;
+bool     g_ptr_single_click  = false;
 uint32_t g_ptr_scroll_lines  = 4;
 uint32_t g_ptr_theme_idx     = 0; /* 0=Chrome Globe, 1=Cyber Crosshair, 2=Emerald Arrow, 3=Tactical Amber */
 
@@ -25,13 +26,13 @@ static bool g_import_typing  = false;
 static char g_import_buf[40] = "";
 static int  g_import_len     = 0;
 static int  g_it_banner_lvl  = 0;
-static char g_it_banner[96]  = "Adjust pointer size/speed live on left, or switch/import Global, Icon & Pointer themes.";
+static char g_it_banner[96]  = "Adjust pointer/click settings or switch & import themes.";
 
 void input_studio_apply_defaults(void) {
     g_ptr_size_scale = 1; g_ptr_speed_mult = 2; g_ptr_accel_curve = true;
-    g_ptr_left_handed = false; g_ptr_dblclick_ms = 400; g_ptr_scroll_lines = 4;
+    g_ptr_left_handed = false; g_ptr_dblclick_ms = 400; g_ptr_single_click = false; g_ptr_scroll_lines = 4;
     g_it_banner_lvl = 1;
-    kstrcpy(g_it_banner, "RESTORED DEFAULTS: 1x Cursor, 2x Travel Speed, Adaptive Curve, 4-Line Scroll.");
+    kstrcpy(g_it_banner, "DEFAULTS RESTORED: 1x Cursor, 2x Speed, Double-Click.");
     commit_security_audit_entry(0x0002, "INPUT_CFG", g_it_banner);
 }
 
@@ -108,16 +109,18 @@ void render_input_theme_studio(void) {
     gfx_draw_filled_rect(lx + 340, r3 + 10, 310, 32, g_ptr_left_handed ? 0xFF6D28D9 : 0xFF065F46);
     gfx_draw_string(lx + 368, r3 + 16, g_ptr_left_handed ? "[ LEFT-HANDED SWAP ]" : "[ RIGHT-HANDED STD ]", 0xFFFFFFFF);
 
-    /* Row 4: Double-Click Window */
+    /* Row 4: Double-Click Window & Single-Click / Double-Click Open Mode */
     uint32_t r4 = ly + 300;
     gfx_draw_filled_rect(lx + 16, r4, lw - 32, 52, 0xFF0B1120);
-    gfx_draw_string(lx + 28, r4 + 16, "Double-Click Window  :", 0xFFE2E8F0);
-    gfx_draw_filled_rect(lx + 340, r4 + 10, 66, 32, 0xFF1E293B);
-    gfx_draw_string(lx + 356, r4 + 16, "[-]", 0xFF38BDF8);
+    gfx_draw_string(lx + 28, r4 + 16, "Open Mode & Timing   :", 0xFFE2E8F0);
+    gfx_draw_filled_rect(lx + 292, r4 + 10, 44, 32, 0xFF1E293B);
+    gfx_draw_string(lx + 300, r4 + 16, "[-]", 0xFF38BDF8);
     char dcbuf[24]; ksnprintf(dcbuf, sizeof(dcbuf), "%u ms", g_ptr_dblclick_ms);
-    gfx_draw_string(lx + 436, r4 + 16, dcbuf, 0xFF34D399);
-    gfx_draw_filled_rect(lx + 584, r4 + 10, 66, 32, 0xFF1E293B);
-    gfx_draw_string(lx + 600, r4 + 16, "[+]", 0xFF38BDF8);
+    gfx_draw_string(lx + 344, r4 + 16, dcbuf, 0xFF34D399);
+    gfx_draw_filled_rect(lx + 428, r4 + 10, 44, 32, 0xFF1E293B);
+    gfx_draw_string(lx + 436, r4 + 16, "[+]", 0xFF38BDF8);
+    gfx_draw_filled_rect(lx + 482, r4 + 10, 268, 32, g_ptr_single_click ? 0xFF059669 : 0xFF0284C7);
+    gfx_draw_string(lx + 522, r4 + 16, g_ptr_single_click ? "SINGLE-CLICK" : "DOUBLE-CLICK", 0xFFFFFFFF);
 
     /* Row 5: Scroll Wheel Speed */
     uint32_t r5 = ly + 362;
@@ -133,8 +136,8 @@ void render_input_theme_studio(void) {
     uint32_t bcol = (g_it_banner_lvl == 2) ? 0xFFFF4444 : ((g_it_banner_lvl == 1) ? 0xFF34D399 : 0xFF38BDF8);
     gfx_draw_filled_rect(lx + 16, ly + 430, lw - 32, 128, 0xFF0B1120);
     gfx_draw_string(lx + 28, ly + 446, g_it_banner, bcol);
-    gfx_draw_string(lx + 28, ly + 482, "Tip: Drag .theme / .cur / .icons onto Desktop Dropzone OR click [+ IMPORT] ->", 0xFF94A3B8);
-    gfx_draw_string(lx + 28, ly + 514, "Live PS/2 & USB HID driver applies cursor scale & travel speed immediately.", 0xFF38BDF8);
+    gfx_draw_string(lx + 28, ly + 482, "Tip: Drop .theme/.cur/.icons on Desktop or click IMPORT ->", 0xFF94A3B8);
+    gfx_draw_string(lx + 28, ly + 514, "Live PS/2 & USB HID driver updates cursor & speed live.", 0xFF38BDF8);
     /* RIGHT PANEL: Global Themes, Icon Themes & Pointer Themes Studio (900x575 at rx=900, ry=115) */
     uint32_t rx = 900, ry = 115, rw = 900, rh = 575;
     gfx_draw_filled_rect(rx, ry, rw, rh, 0xFF111622);
@@ -205,7 +208,7 @@ void render_input_theme_studio(void) {
     }
 
     gfx_draw_filled_rect(rx + 28, ry + 328, 836, 48, 0xFF090D16);
-    gfx_draw_string(rx + 42, ry + 343, "OOB Drag & Drop Supported: Drop .theme, .icons, .cur, .splash, .saver, or .bmp onto Desktop!", 0xFF38BDF8);
+    gfx_draw_string(rx + 42, ry + 343, "OOB Drag & Drop: Drop .theme, .icons, .cur, .splash, or .bmp on Desktop!", 0xFF38BDF8);
 
     /* Bottom Import Bar (Type filename or click [+ ADD / IMPORT THEME]) */
     gfx_draw_filled_rect(rx + 16, ry + 406, rw - 32, 152, 0xFF0B1120);
@@ -217,7 +220,7 @@ void render_input_theme_studio(void) {
         char ib[48]; ksnprintf(ib, sizeof(ib), "/vfs/themes/%s_", g_import_buf);
         gfx_draw_string(rx + 42, ry + 460, ib, 0xFFFFFFFF);
     } else {
-        gfx_draw_string(rx + 42, ry + 460, "Click [+ ADD / IMPORT FILE] to type filename or drop on Desktop", 0xFF64748B);
+        gfx_draw_string(rx + 42, ry + 460, "Click [+ ADD / IMPORT FILE] or drop on Desktop", 0xFF64748B);
     }
 
     gfx_draw_filled_rect(rx + 604, ry + 448, 264, 42, 0xFF0F766E);
@@ -242,8 +245,9 @@ void process_input_theme_clicks(uint32_t mx, uint32_t my) {
         g_ptr_left_handed = !g_ptr_left_handed; request_ui_composition_refresh(); return;
     }
     if (my >= ly + 310 && my <= ly + 342) {
-        if (mx >= lx + 340 && mx <= lx + 406 && g_ptr_dblclick_ms > 200) { g_ptr_dblclick_ms -= 50; request_ui_composition_refresh(); return; }
-        if (mx >= lx + 584 && mx <= lx + 650 && g_ptr_dblclick_ms < 800) { g_ptr_dblclick_ms += 50; request_ui_composition_refresh(); return; }
+        if (mx >= lx + 292 && mx <= lx + 336 && g_ptr_dblclick_ms > 200) { g_ptr_dblclick_ms -= 50; request_ui_composition_refresh(); return; }
+        if (mx >= lx + 428 && mx <= lx + 472 && g_ptr_dblclick_ms < 800) { g_ptr_dblclick_ms += 50; request_ui_composition_refresh(); return; }
+        if (mx >= lx + 482 && mx <= lx + 750) { g_ptr_single_click = !g_ptr_single_click; g_it_banner_lvl = 1; kstrcpy(g_it_banner, g_ptr_single_click ? "OPEN MODE: Single-Click opens files & folders." : "OPEN MODE: Double-Click required to open items."); request_ui_composition_refresh(); return; }
     }
     if (my >= ly + 372 && my <= ly + 404) {
         if (mx >= lx + 340 && mx <= lx + 406 && g_ptr_scroll_lines > 1) { g_ptr_scroll_lines--; request_ui_composition_refresh(); return; }
