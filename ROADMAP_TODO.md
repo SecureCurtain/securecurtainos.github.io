@@ -24,3 +24,8 @@ Everything below represents unbuilt features and UX upgrades to bring SecureCurt
 - [ ] **Print & IPP Queue Manager (`print_shield.c`)**: Printer discovery, job queue viewer, and document redaction/watermark policy enforcement.
 - [ ] **Kernel Crash Dump Inspector & Live-Patch Console (`crash_dump.c` / `live_updater.c`)**: View saved Ring 0 panic stack traces and apply signed kernel hot-patches without rebooting.
 - [ ] **Reversion to v1.3.0**
+## 5. Code Hardening, Static Analysis & IDE Parity
+- [ ] **Eliminate Unbounded String Calls (`kstrcpy` / `kstrcat`)**: Audit and migrate legacy `kstrcpy` and `kstrcat` calls across older GUI and kernel modules to bounded `kstrncpy(..., sizeof(buf) - 1)` and `ksnprintf(..., sizeof(buf), ...)` to clear static analysis buffer-overflow flags (`C6386` / `C4996`).
+- [ ] **Visual Studio & VS Code Freestanding IntelliSense (`compile_commands.json` / `CppProperties.json`)**: Generate bare-metal `x86_64-unknown-elf` (`-ffreestanding -nostdlib`) include and target definitions so IDEs parse custom `stdint.h`, `stddef.h`, and inline x86_64 assembly (`rdtsc`, `inl`, `outl`) with zero false syntax squiggles.
+- [ ] **Strict `-Wall -Wextra` Warning Sweep**: Audit and resolve signed/unsigned comparison mismatches (`int` vs `size_t`) and unused parameter warnings across legacy kernel and subsystem translation units.
+- [ ] **Host-Safe Build Isolation for Forensics & Wipe Utilities**: Ensure any host-side test harnesses remain strictly separated from bare-metal `build/securecurtain.elf` targets so low-level disk-wipe (`DoD 5220.22-M`), PCI port I/O (`0xCF8`/`0xCFC`), and anti-debug symbols never trigger Windows Defender / EDR heuristics during local builds.
