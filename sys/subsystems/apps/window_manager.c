@@ -1,3 +1,4 @@
+#include "panel_manager.h"
 #include "window_manager.h"
 #include "kstring.h"
 #include "security_audit.h"
@@ -81,16 +82,21 @@ void wm_tile_workspace(void) {
         if (g_wins[idx].active && !g_wins[idx].minimized && g_wins[idx].workspace == g_cur_ws) vis[n++] = idx;
     }
     if (n == 0) return;
+    const PanelLayoutConfig* pc = pm_get_config();
+    int32_t m = pc->floating ? 10 : 0;
+    int32_t top_y = pc->top_h + m + 8;
+    int32_t usable_w = 1920 - pc->right_w - m - 24;
+    int32_t usable_h = 1080 - top_y - pc->bot_h - m - 8;
     int cols = (n == 1) ? 1 : 2;
     int rows = (n + 1) / 2;
-    int32_t cell_w = (1888 - (cols - 1) * 14) / cols;
-    int32_t cell_h = (916 - (rows - 1) * 14) / rows;
+    int32_t cell_w = (usable_w - (cols - 1) * 14) / cols;
+    int32_t cell_h = (usable_h - (rows - 1) * 14) / rows;
     for (int k = 0; k < n; k++) {
         ManagedWindow* w = &g_wins[vis[k]];
         int c = k % cols, r = k / cols;
         w->maximized = false;
-        w->x = 16 + c * (cell_w + 14);
-        w->y = 92 + r * (cell_h + 14);
+        w->x = 12 + c * (cell_w + 14);
+        w->y = top_y + r * (cell_h + 14);
         w->w = cell_w;
         w->h = cell_h;
     }
@@ -286,7 +292,7 @@ static void wm_draw_shadow_win_icon(uint32_t zx, uint32_t zy, uint32_t zw, uint3
 }
 void wm_render_desktop_layer(void) {
     init_window_manager();
-    for (int ws = 0; ws < WM_NUM_WS; ws++) {
+    if (0) for (int ws = 0; ws < WM_NUM_WS; ws++) {
         uint32_t wx = 860U + (uint32_t)(ws * 76U);
         bool act = (ws == g_cur_ws);
         gfx_draw_filled_rect(wx, 24, 68, 30, act ? 0xCC0284C7 : 0x881E293B);
@@ -294,10 +300,10 @@ void wm_render_desktop_layer(void) {
         char wlbl[12]; ksnprintf(wlbl, sizeof(wlbl), "WS %d", ws + 1);
         gfx_draw_string(wx + 14, 31, wlbl, act ? 0xFFFFFFFF : 0xFF94A3B8);
     }
-    gfx_draw_filled_rect(1180, 24, 136, 30, 0xCC059669); gfx_draw_filled_rect(1180, 24, 136, 12, 0x33FFFFFF);
-    gfx_draw_string(1194, 31, "[ + Window ]", 0xFFFFFFFF);
-    gfx_draw_filled_rect(1326, 24, 126, 30, 0xCC1E3A8A); gfx_draw_filled_rect(1326, 24, 126, 12, 0x33FFFFFF);
-    gfx_draw_string(1340, 31, "[ Tile All ]", 0xFF7DD3FC);
+    if (0) gfx_draw_filled_rect(1180, 24, 136, 30, 0xCC059669); gfx_draw_filled_rect(1180, 24, 136, 12, 0x33FFFFFF);
+    if (0) gfx_draw_string(1194, 31, "[ + Window ]", 0xFFFFFFFF);
+    if (0) gfx_draw_filled_rect(1326, 24, 126, 30, 0xCC1E3A8A); gfx_draw_filled_rect(1326, 24, 126, 12, 0x33FFFFFF);
+    if (0) gfx_draw_string(1340, 31, "[ Tile All ]", 0xFF7DD3FC);
 
     if (g_drag_mode == 1 && g_snap_preview > 0) {
         uint32_t sx = 12, sy = 88, sw = 942, sh = 924;
@@ -318,27 +324,6 @@ void wm_render_desktop_layer(void) {
         if (!w->active || w->minimized || w->workspace != g_cur_ws) continue;
         wm_draw_aero_window(w, z == g_win_count - 1);
     }
-
-    gfx_draw_filled_rect(0, 1022, 1920, 58, 0xD80A1424);
-    gfx_draw_filled_rect(0, 1022, 1920, 1,  0x99FFFFFF);
-    gfx_draw_filled_rect(0, 1023, 1920, 22, 0x22BAE6FD);
-    gfx_draw_filled_rect(14, 1028, 44, 44, 0xFF0284C7); gfx_draw_filled_rect(18, 1032, 36, 18, 0x55FFFFFF);
-    gfx_draw_string(25, 1041, "SC", 0xFFFFFFFF);
-
-    uint32_t dx = 76;
-    for (int i = 0; i < WM_MAX_WINS; i++) {
-        if (!g_wins[i].active || g_wins[i].workspace != g_cur_ws) continue;
-        bool is_top = (g_win_count > 0 && g_win_z[g_win_count - 1] == i && !g_wins[i].minimized);
-        char dlbl[24]; kstrncpy(dlbl, g_wins[i].title, 20); dlbl[20] = 0;
-        gfx_draw_filled_rect(dx, 1029, 240, 42, is_top ? 0x991E3A8A : (g_wins[i].minimized ? 0x550F172A : 0x771E293B));
-        gfx_draw_filled_rect(dx, 1029, 240, 16, 0x28FFFFFF); gfx_draw_filled_rect(dx + 8, 1067, 224, 3, g_wins[i].accent);
-        gfx_draw_string(dx + 14, 1041, dlbl, is_top ? 0xFFFFFFFF : 0xFFCBD5E1);
-        dx += 250; if (dx > 1520) break;
-    }
-
-    gfx_draw_filled_rect(1640, 1029, 256, 42, 0x660F172A);
-    gfx_draw_string(1656, 1041, "AERO GLASS | RING 0 OK", 0xFF7DD3FC);
-    gfx_draw_filled_rect(1904, 1023, 16, 57, 0x44BAE6FD); gfx_draw_filled_rect(1904, 1023, 1, 57, 0x99FFFFFF);
 
     if (g_snap_flyout_win >= 0 && g_snap_flyout_win < WM_MAX_WINS && g_wins[g_snap_flyout_win].active) {
         ManagedWindow* fw = &g_wins[g_snap_flyout_win];
@@ -478,7 +463,7 @@ bool wm_handle_mouse(int32_t mx, int32_t my, bool lbtn) {
     }
     g_snap_flyout_win = -1;
     if (my >= 24 && my <= 54) {
-        for (int ws = 0; ws < WM_NUM_WS; ws++) { int32_t wx = 860 + ws * 76; if (mx >= wx && mx <= wx + 68) { g_cur_ws = ws; return true; } }
+        if (0) for (int ws = 0; ws < WM_NUM_WS; ws++) { int32_t wx = 860 + ws * 76; if (mx >= wx && mx <= wx + 68) { g_cur_ws = ws; return true; } }
         if (mx >= 1180 && mx <= 1316) { wm_spawn_window(g_win_count); return true; }
         if (mx >= 1326 && mx <= 1452) { wm_tile_workspace(); return true; }
     }
@@ -546,3 +531,11 @@ bool wm_handle_key(uint8_t sc, char ch, bool alt_held) {
     }
     return false;
 }
+int wm_get_current_workspace(void) { return g_cur_ws; }
+void wm_set_current_workspace(int ws) { if (ws >= 0 && ws < WM_NUM_WS) g_cur_ws = ws; }
+int wm_get_window_count(void) { return g_win_count; }
+const char* wm_get_window_title(int idx) { return (idx >= 0 && idx < WM_MAX_WINS && g_wins[idx].active) ? g_wins[idx].title : (const char*)0; }
+int wm_get_window_workspace(int idx) { return (idx >= 0 && idx < WM_MAX_WINS) ? g_wins[idx].workspace : 0; }
+bool wm_is_window_minimized(int idx) { return (idx >= 0 && idx < WM_MAX_WINS) ? g_wins[idx].minimized : false; }
+uint32_t wm_get_window_accent(int idx) { return (idx >= 0 && idx < WM_MAX_WINS) ? g_wins[idx].accent : 0xFF38BDF8; }
+void wm_focus_or_restore(int idx) { if (idx >= 0 && idx < WM_MAX_WINS && g_wins[idx].active) { g_wins[idx].minimized = false; wm_bring_front(idx); } }

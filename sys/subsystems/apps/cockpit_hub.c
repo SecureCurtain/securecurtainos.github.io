@@ -658,7 +658,9 @@ extern bool process_file_manager_right_click(uint32_t mx, uint32_t my);
 extern int fm_gui_query_right_click_target(uint32_t mx, uint32_t my, char* out_name, size_t name_sz, char* out_ext, size_t ext_sz);
 extern void ctx_global_set_target(int target_type, const char* name, const char* ext);
 
+extern bool pm_handle_right_click(int32_t mx, int32_t my);
 bool handle_cockpit_right_click(int32_t mx, int32_t my) {
+    if (g_cockpit_view == 0 && pm_handle_right_click(mx, my)) return true;
     uint32_t ux = (mx > 0) ? (uint32_t)mx : 0U;
     uint32_t uy = (my > 0) ? (uint32_t)my : 0U;
     char tname[48] = "Desktop Workspace";
