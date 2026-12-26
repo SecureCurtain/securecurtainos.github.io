@@ -1,3 +1,4 @@
+#include "window_manager.h"
 unsigned int g_ui_offset_x = 0, g_ui_offset_y = 0, g_ui_scale2x = 0;
 #include "stdint.h"
 #include "stdint.h"
@@ -318,18 +319,59 @@ static void cursor_draw(void) {
     int32_t sx = (g_mouse_x * (int32_t)g_fb_w) / 1920;
     int32_t sy = (g_mouse_y * (int32_t)g_fb_h) / 1080;
     g_prev_cx = sx; g_prev_cy = sy;
-
     for (int r = 0; r < 48; r++) for (int c = 0; c < 48; c++) {
         uint32_t px = (uint32_t)(sx + c), py = (uint32_t)(sy + r);
-        if (px < g_fb_w && py < g_fb_h) g_cursor_under[r][c] = g_lfb[py * g_fb_w + px];
+        g_cursor_under[r][c] = (px < g_fb_w && py < g_fb_h) ? g_lfb[py * g_fb_w + px] : 0;
     }
-
-    if (g_cursor_busy_frames > 0) {
-        draw_rotating_chrome_globe_cursor(sx, sy, g_cursor_spin_tick);
-        present_rect_vram(sx, sy, 48, 48);
-        return;
+    extern int cockpit_get_view(void);
+    if (cockpit_get_view() == 0) {
+        int rshape = wm_get_cursor_shape(g_mouse_x, g_mouse_y);
+        if (rshape >= 2 && rshape <= 4) {
+            sx = (sx > 16) ? (sx - 16) : 0;
+            sy = (sy > 15) ? (sy - 15) : 0;
+            g_prev_cx = sx; g_prev_cy = sy;
+            for (int r = 0; r < 48; r++) for (int c = 0; c < 48; c++) {
+                uint32_t px = (uint32_t)(sx + c), py = (uint32_t)(sy + r);
+                g_cursor_under[r][c] = (px < g_fb_w && py < g_fb_h) ? g_lfb[py * g_fb_w + px] : 0;
+            }
+            sx = (sx > 16) ? (sx - 16) : 0;
+            sy = (sy > 15) ? (sy - 15) : 0;
+            g_prev_cx = sx; g_prev_cy = sy;
+            for (int r = 0; r < 48; r++) for (int c = 0; c < 48; c++) {
+                uint32_t px = (uint32_t)(sx + c), py = (uint32_t)(sy + r);
+                g_cursor_under[r][c] = (px < g_fb_w && py < g_fb_h) ? g_lfb[py * g_fb_w + px] : 0;
+            }
+            static const char* k_arrow_h[16] = {
+                "................","................","................","....#......#....",
+                "...##......##...","..#W#......#W#..",".#WW########WW#.","#WWWWWWWWWWWWWW#",
+                ".#WW########WW#.","..#W#......#W#..","...##......##...","....#......#....",
+                "................","................","................","................"
+            };
+            static const char* k_arrow_v[16] = {
+                ".......##.......","......#WW#......",".....#WWWW#.....","....#WWWWWW#....",
+                "...###WWWW###...","......#WW#......","......#WW#......","......#WW#......",
+                "......#WW#......","......#WW#......","...###WWWW###...","....#WWWWWW#....",
+                ".....#WWWW#.....","......#WW#......",".......##.......","................"
+            };
+            static const char* k_arrow_d[16] = {
+                "................",".######.........",".#WWWW#.........",".#WWW#..........",
+                ".#WW#W#.........",".#W#.#W#........",".##...#W#.......",".......#W#......",
+                "........#W#...##",".........#W#.#W#","..........#W#WW#","...........#WWW#",
+                "..........#WWWW#","..........######","................","................"
+            };
+            const char** bmp = (rshape == 2) ? k_arrow_h : ((rshape == 3) ? k_arrow_v : k_arrow_d);
+            for (int r = 0; r < 32; r++) for (int c = 0; c < 32; c++) {
+                uint32_t px = (uint32_t)(sx + c), py = (uint32_t)(sy + r);
+                if (px < g_fb_w && py < g_fb_h) {
+                    char ch = bmp[r >> 1][c >> 1];
+                    if (ch == '#') g_lfb[py * g_fb_w + px] = 0xFF060A14;
+                    else if (ch == 'W') g_lfb[py * g_fb_w + px] = 0xFF38BDF8;
+                }
+            }
+            present_rect_vram(sx, sy, 48, 48);
+            return;
+        }
     }
-
     if (cockpit_is_hotspot(g_mouse_x, g_mouse_y)) {
         for (int r = 0; r < 44; r++) for (int c = 0; c < 32; c++) {
             uint32_t px = (uint32_t)(sx + c), py = (uint32_t)(sy + r);
@@ -365,6 +407,7 @@ static int g_z_order[3] = { 0, 1, 2 };
 static int g_drag_win = -1;
 static int32_t g_drag_off_x = 0, g_drag_off_y = 0;
 static bool g_prev_lbtn = false;
+static bool g_alt_held = false;
 static bool g_prev_rbtn = false;
 static bool g_cur_rbtn = false;
 
@@ -410,7 +453,7 @@ static void redraw_full_desktop(void) {
     if (power_studio_is_previewing()) { render_fullscreen_screensaver_overlay(); present_backbuffer(); return; }
     int view = cockpit_get_view();
     if (view == 0) {
-        render_desktop_single_icon(); extern void ctx_global_menu_render_overlay(void); ctx_global_menu_render_overlay();
+        render_desktop_single_icon(); wm_render_desktop_layer(); extern void ctx_global_menu_render_overlay(void); ctx_global_menu_render_overlay();
     } else {
         render_cockpit_control_panel(); extern void ctx_global_menu_render_overlay(void); ctx_global_menu_render_overlay();
         /* view == 6 rendered full-stage by render_dual_persona_shell_panel() */
@@ -494,7 +537,8 @@ void run_interactive_desktop_event_loop(void) {
             int32_t sens = (int32_t)g_ptr_speed_mult + ((g_ptr_accel_curve && (acc_dx > 6 || acc_dx < -6 || acc_dy > 6 || acc_dy < -6)) ? 1 : 0); g_mouse_x += acc_dx * sens; g_mouse_y -= acc_dy * sens;
             if (g_mouse_x < 0) g_mouse_x = 0; if (g_mouse_y < 0) g_mouse_y = 0;
             if (g_mouse_x > 1900) g_mouse_x = 1900; if (g_mouse_y > 1060) g_mouse_y = 1060;
-            if (cockpit_get_view() == 0) { extern void cockpit_dropzone_mouse_move(int32_t mx, int32_t my, bool lbtn); cockpit_dropzone_mouse_move(g_mouse_x, g_mouse_y, latest_lbtn); if (latest_lbtn) redraw_full_desktop(); }
+            extern int cockpit_get_view(void);
+    if (cockpit_get_view() == 0) { extern void cockpit_dropzone_mouse_move(int32_t mx, int32_t my, bool lbtn); cockpit_dropzone_mouse_move(g_mouse_x, g_mouse_y, latest_lbtn); if (wm_handle_mouse(g_mouse_x, g_mouse_y, latest_lbtn)) { g_prev_lbtn = latest_lbtn; redraw_full_desktop(); continue; } if (latest_lbtn) redraw_full_desktop(); }
             if (power_studio_is_previewing() && latest_lbtn) { power_studio_stop_preview(); redraw_full_desktop(); } else if (handle_mouse_click(g_mouse_x, g_mouse_y, latest_lbtn)) redraw_full_desktop();
             else cursor_draw();
         }
