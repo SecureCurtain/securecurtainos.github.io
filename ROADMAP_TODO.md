@@ -4,7 +4,7 @@ Everything below represents unbuilt features and UX upgrades to bring SecureCurt
 
 ## 1. Desktop Compositor & Windowing Ergonomics
 - [X] **Multi-Window Floating & Tiling Manager**: Draggable titlebars, edge/corner resizing, half/quarter screen snap zones, minimize-to-dock, `Alt+Tab` window switcher, and 4 virtual workspaces.
-- [ ] **Icon-Only Action Bars with Hover Tooltips**: Replace rectangular text buttons across Cockpit modules with standalone 32x32 / 40x40 Candy/Sweet SVG icons and floating frosted-glass hover tooltips. Make so a right click opens an icon change function that hooks directly to our icon library.
+- [X] **Icon-Only Action Bars with Hover Tooltips**: Replace rectangular text buttons across Cockpit modules with standalone 32x32 / 40x40 Candy/Sweet SVG icons and floating frosted-glass hover tooltips. Make so a right click opens an icon change function that hooks directly to our icon library.
 - [ ] **Global Command Palette / Spotlight Launcher (`Ctrl+Space`)**: Instant fuzzy search across Cockpit modules, VFS files, settings, and quick shell commands.
 - [ ] **System Notification Center & Toast Drawer**: Slide-out history for HIPS alerts, USB4 hotplug events, backup completions, and thermal warnings with Do-Not-Disturb mode.
 - [ ] **Clipboard History Manager (`Super+V`)**: Multi-slot clipboard ring (`clipboard.c`) with one-click paste and automatic wipe on screen lock.
@@ -16,8 +16,8 @@ Everything below represents unbuilt features and UX upgrades to bring SecureCurt
 - [ ] **Sandboxed Local HTML/Markdown Reader**: Lightweight offline documentation & web-app viewer built on `sc_js_runtime.h` inside a strict network-isolated sandbox.
 - [ ] **Reversion to v1.1.0**
 ## 3. Cockpit Page 3 (`[ P3 ]`) Security & Hardware Modules
-- [ ] **Module #22 Ã¢â‚¬â€ ClamAV / YARA Malware Scanner & Live Firewall Packet Log**: Wire `malware_scanner.c` and `fw_logger.c` into a dedicated UI with quarantine vault, signature updates, and live connection filtering.
-- [ ] **Module #23 Ã¢â‚¬â€ Hardware Sensors, PCIe/IOMMU Map & TPM 2.0 Attestation**: Surface `pm_acpi_thermal.c` and `tpm2.c` with live core temps, IOMMU group isolation status, and PCR integrity quotes.
+- [ ] **Module #22 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ClamAV / YARA Malware Scanner & Live Firewall Packet Log**: Wire `malware_scanner.c` and `fw_logger.c` into a dedicated UI with quarantine vault, signature updates, and live connection filtering.
+- [ ] **Module #23 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Hardware Sensors, PCIe/IOMMU Map & TPM 2.0 Attestation**: Surface `pm_acpi_thermal.c` and `tpm2.c` with live core temps, IOMMU group isolation status, and PCR integrity quotes.
 - [ ] **Application Sandbox & Capability Guard**: Per-app permission toggles for Network, VFS paths, USB devices, Clipboard, and Audio (`policy_engine.c` UI).
 - [ ] **Reversion to v1.2.0**
 ## 4. Deep System Integration & Polish

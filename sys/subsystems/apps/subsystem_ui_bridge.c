@@ -23,7 +23,78 @@ static ActiveUiWidget g_widgets[MAX_UI_WIDGETS];
 static uint32_t g_widget_count = 0;
 static uint32_t g_checkbox_toggles = 0x5A5A5A5AU;
 
+static int8_t  g_btn_icon_override[MAX_UI_WIDGETS];
+static bool    g_btn_ovr_inited = false;
+static int     g_hover_widget = -1;
+static int32_t s_last_mx = -1, s_last_my = -1;
+static int     g_icon_pick_widget = -1;
+static int32_t g_icon_pick_x = 0, g_icon_pick_y = 0;
+
+static const uint32_t* get_icon_by_slot(int slot) {
+    if (slot < 0 || slot >= CANDY_LIB_COUNT) slot = 0;
+    return g_candy_lib[slot];
+}
+
+static uint32_t btn_slot_key(uint32_t x, uint32_t y) {
+    return (((x >> 4) * 37U) ^ ((y >> 4) * 13U)) % MAX_UI_WIDGETS;
+}
+
+extern void cockpit_set_view(int v);
+
+bool ui_bridge_handle_right_click(int32_t mx, int32_t my) {
+    for (uint32_t i = 0; i < g_widget_count; i++) {
+        if (!g_widgets[i].is_checkbox && mx >= g_widgets[i].x1 && mx <= g_widgets[i].x2 && my >= g_widgets[i].y1 && my <= g_widgets[i].y2) {
+            g_icon_pick_widget = (int)btn_slot_key((uint32_t)g_widgets[i].x1, (uint32_t)g_widgets[i].y1);
+            g_icon_pick_x = g_widgets[i].x1;
+            g_icon_pick_y = g_widgets[i].y1 - 246;
+            if (g_icon_pick_x > 1360) g_icon_pick_x = 1360;
+            if (g_icon_pick_y < 90)   g_icon_pick_y = g_widgets[i].y2 + 8;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool ui_bridge_handle_picker_click(int32_t mx, int32_t my) {
+    if (g_icon_pick_widget < 0) return false;
+    int32_t px = g_icon_pick_x, py = g_icon_pick_y;
+    if (px > 1200) px = 1200;
+    if (py > 760)  py = 760;
+    if (mx >= px && mx <= px + 680 && my >= py && my <= py + 236) {
+        for (int k = 0; k < CANDY_LIB_COUNT; k++) {
+            int col = k % 12, row = k / 12;
+            int32_t bx = px + 14 + col * 54;
+            int32_t by = py + 36 + row * 50;
+            if (mx >= bx && mx <= bx + 46 && my >= by && my <= by + 44) {
+                g_btn_icon_override[g_icon_pick_widget] = (int8_t)k;
+                g_icon_pick_widget = -1;
+                return true;
+            }
+        }
+        if (mx >= px + 490 && mx <= px + 664 && my >= py + 190 && my <= py + 224) {
+            g_icon_pick_widget = -1;
+            cockpit_set_view(15);
+            return true;
+        }
+        return true;
+    }
+    g_icon_pick_widget = -1;
+    return true;
+}
+bool ui_bridge_update_hover(int32_t mx, int32_t my) {
+    s_last_mx = mx; s_last_my = my;
+    int prev = g_hover_widget;
+    g_hover_widget = -1;
+    for (uint32_t i = 0; i < g_widget_count; i++) {
+        if (!g_widgets[i].is_checkbox && mx >= g_widgets[i].x1 && mx <= g_widgets[i].x2 && my >= g_widgets[i].y1 && my <= g_widgets[i].y2) {
+            g_hover_widget = (int)i;
+            break;
+        }
+    }
+    return (prev != g_hover_widget);
+}
 void ui_bridge_begin_frame(void) {
+    if (!g_btn_ovr_inited) { for (int i = 0; i < MAX_UI_WIDGETS; i++) g_btn_icon_override[i] = -1; g_btn_ovr_inited = true; }
     g_widget_count = 0;
 }
 
@@ -80,23 +151,44 @@ static bool btn_has_word(const char* s, const char* w) {
 }
 
 static const uint32_t* pick_candy_btn_icon(const char* label) {
-    if (btn_has_word(label, "wipe") || btn_has_word(label, "shred") || btn_has_word(label, "kill") || btn_has_word(label, "clear"))
-        return g_btn_ico_trash;
-    if (btn_has_word(label, "sync") || btn_has_word(label, "scan") || btn_has_word(label, "cycle") || btn_has_word(label, "restore") || btn_has_word(label, "refresh"))
-        return g_btn_ico_sync;
-    if (btn_has_word(label, "save") || btn_has_word(label, "export") || btn_has_word(label, "apply") || btn_has_word(label, "sign") || btn_has_word(label, "rescan"))
-        return g_btn_ico_save;
-    if (btn_has_word(label, "test") || btn_has_word(label, "run") || btn_has_word(label, "lint") || btn_has_word(label, "browse"))
-        return g_btn_ico_play;
-    if (btn_has_word(label, "verify") || btn_has_word(label, "enforce") || btn_has_word(label, "lock") || btn_has_word(label, "guard") || btn_has_word(label, "arm"))
-        return g_btn_ico_shield;
-    return g_btn_ico_gear;
+    if (btn_has_word(label, "Rotate VPN"))     return g_candy_lib[0];
+    if (btn_has_word(label, "Flush DNS"))      return g_candy_lib[1];
+    if (btn_has_word(label, "Scan Isolated"))  return g_candy_lib[2];
+    if (btn_has_word(label, "Seal Slot"))      return g_candy_lib[3];
+    if (btn_has_word(label, "Re-Key"))         return g_candy_lib[4];
+    if (btn_has_word(label, "Port Audit"))     return g_candy_lib[5];
+    if (btn_has_word(label, "Reload YARA"))    return g_candy_lib[6];
+    if (btn_has_word(label, "List Linux"))     return g_candy_lib[7];
+    if (btn_has_word(label, "Clear Terminal")) return g_candy_lib[8];
+    if (btn_has_word(label, "Sync Octopi"))    return g_candy_lib[9];
+    if (btn_has_word(label, "Verify Origin"))  return g_candy_lib[10];
+    if (btn_has_word(label, "Atomic Save"))    return g_candy_lib[11];
+    if (btn_has_word(label, "YAML Lint"))      return g_candy_lib[12];
+    if (btn_has_word(label, "Verify Key"))     return g_candy_lib[13];
+    if (btn_has_word(label, "Wipe Buffer"))    return g_candy_lib[14];
+    if (btn_has_word(label, "Stratum-2 NTP"))  return g_candy_lib[15];
+    if (btn_has_word(label, "Cycle Timezone")) return g_candy_lib[16];
+    if (btn_has_word(label, "Admin RBAC"))     return g_candy_lib[17];
+    if (btn_has_word(label, "Lock Timer"))     return g_candy_lib[18];
+    if (btn_has_word(label, "Deploy Bare"))    return g_candy_lib[19];
+    if (btn_has_word(label, "48kHz Audio"))    return g_candy_lib[20];
+    if (btn_has_word(label, "Mic Kill"))       return g_candy_lib[21];
+    if (btn_has_word(label, "Rescan PCI"))     return g_candy_lib[22];
+    if (btn_has_word(label, "Signed Audit"))   return g_candy_lib[23];
+    if (btn_has_word(label, "Restore Default"))return g_candy_lib[24];
+    if (btn_has_word(label, "Hardened Power")) return g_candy_lib[25];
+    if (btn_has_word(label, "Telemetry Log"))  return g_candy_lib[26];
+    if (btn_has_word(label, "176-Mod"))        return g_candy_lib[27];
+    if (btn_has_word(label, "Watchdog"))       return g_candy_lib[28];
+    if (btn_has_word(label, "Load Custom"))    return g_candy_lib[29];
+    if (btn_has_word(label, "Reset All"))      return g_candy_lib[30];
+    if (btn_has_word(label, "Icon & Theme"))   return g_candy_lib[31];
+    return g_candy_lib[btn_slot_key(10, 10) % CANDY_LIB_COUNT];
 }
-
 static void blit_candy_btn_icon_20(uint32_t x, uint32_t y, const uint32_t* argb) {
     uint32_t sx0 = sys_scale_coordinate_value(x + g_ui_offset_x);
     uint32_t sy0 = sys_scale_coordinate_value(y + g_ui_offset_y);
-    uint32_t dim = sys_scale_coordinate_value(24U);
+    uint32_t dim = sys_scale_coordinate_value(34U);
     if (dim == 0U) return;
     for (uint32_t py = 0; py < dim && (sy0 + py) < g_fb_h; py++) {
         uint32_t src_y = (py * CUSTOM_BTN_ICON_DIM) / dim;
@@ -121,17 +213,24 @@ static void blit_candy_btn_icon_20(uint32_t x, uint32_t y, const uint32_t* argb)
 }
 void ui_draw_button(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const char* label, uint32_t color) {
     if (!clip_to_stage(x, y)) return;
-    if (w < 120U) w = 120U;
-    if (h < 28U)  h = 34U;
-    gfx_draw_filled_rect(x, y, w, h, color ? color : 0xFF1E3A8A);
-    gfx_draw_filled_rect(x, y, w, 2, 0xFF38BDF8);
-    blit_candy_btn_icon_20(x + 6, y + 5, pick_candy_btn_icon(label));
-    if (label) gfx_draw_string(x + 34, y + 9, label, 0xFFFFFFFF);
+    (void)w; (void)h;
+    uint32_t bw = 46U, bh = 46U;
+    uint32_t by = (y > 6U) ? (y - 6U) : y;
+    int32_t ax1 = (int32_t)(x + g_ui_offset_x), ay1 = (int32_t)(by + g_ui_offset_y); bool hov = (s_last_mx >= ax1 && s_last_mx <= ax1 + (int32_t)bw && s_last_my >= ay1 && s_last_my <= ay1 + (int32_t)bh);
+    uint32_t acc = color ? color : 0xFF38BDF8;
 
+    gfx_draw_filled_rect(x, by, bw, bh, hov ? 0xCC1E3A8A : 0xAA111827);
+    gfx_draw_filled_rect(x, by, bw, 18, 0x26FFFFFF);
+    gfx_draw_filled_rect(x, by, bw, 1,  hov ? 0xFFFFFFFF : 0x77FFFFFF);
+    gfx_draw_filled_rect(x, by + bh - 3U, bw, 3U, hov ? 0xFF38BDF8 : acc);
+
+    uint32_t key = btn_slot_key(x + g_ui_offset_x, by + g_ui_offset_y);
+    const uint32_t* ico = (g_btn_icon_override[key] >= 0) ? get_icon_by_slot(g_btn_icon_override[key]) : pick_candy_btn_icon(label);
+    blit_candy_btn_icon_20(x + 6U, by + 5U, ico);
     if (g_widget_count < MAX_UI_WIDGETS) {
         ActiveUiWidget* wg = &g_widgets[g_widget_count++];
-        wg->x1 = (int32_t)(x + g_ui_offset_x); wg->y1 = (int32_t)(y + g_ui_offset_y);
-        wg->x2 = wg->x1 + (int32_t)w;          wg->y2 = wg->y1 + (int32_t)h;
+        wg->x1 = (int32_t)(x + g_ui_offset_x); wg->y1 = (int32_t)(by + g_ui_offset_y);
+        wg->x2 = wg->x1 + (int32_t)bw;         wg->y2 = wg->y1 + (int32_t)bh;
         wg->is_checkbox = false; wg->id = g_widget_count;
         kstrncpy(wg->label, label ? label : "Action", sizeof(wg->label) - 1);
         wg->label[sizeof(wg->label) - 1] = '\0';
@@ -186,3 +285,45 @@ int native_ipc_call_with_response(uint32_t handle, const void* req, size_t req_l
 }
 
 void ui_update_hardware_cursor_position(int32_t x, int32_t y) { (void)x; (void)y; }
+void ui_bridge_render_overlays(void) {
+    if (g_hover_widget >= 0 && (uint32_t)g_hover_widget < g_widget_count && g_icon_pick_widget < 0) {
+        ActiveUiWidget* hw = &g_widgets[g_hover_widget];
+        uint32_t tlen = (uint32_t)kstrlen(hw->label);
+        uint32_t tw = (tlen * 11U) + 36U;
+        if (tw < 230U) tw = 230U;
+        uint32_t tx = (uint32_t)hw->x1;
+        if (tx + tw > 1890U) tx = 1890U - tw;
+        uint32_t ty = (hw->y1 > 64) ? (uint32_t)(hw->y1 - 58) : (uint32_t)(hw->y2 + 8);
+
+        /* Floating Frosted-Glass Hover Tooltip */
+        gfx_draw_filled_rect(tx, ty, tw, 50, 0xF20B1526);
+        gfx_draw_filled_rect(tx, ty, tw, 2,  0xFF38BDF8);
+        gfx_draw_string(tx + 14, ty + 7,  hw->label, 0xFFFFFFFF);
+        gfx_draw_string(tx + 14, ty + 28, "Right-click to change icon", 0xFF7DD3FC);
+    }
+
+    if (g_icon_pick_widget >= 0) {
+        uint32_t px = (uint32_t)g_icon_pick_x, py = (uint32_t)g_icon_pick_y;
+        if (px > 1200U) px = 1200U;
+        if (py > 760U)  py = 760U;
+        gfx_draw_filled_rect(px, py, 680, 236, 0xF60B1526);
+        gfx_draw_filled_rect(px, py, 680, 3,   0xFF10B981);
+        gfx_draw_string(px + 14, py + 9, "CANDY-BASE ICON LIBRARY (36 REAL SVGs  |  3,794 PACK):", 0xFF34D399);
+
+        uint32_t sv_ox = g_ui_offset_x, sv_oy = g_ui_offset_y;
+        g_ui_offset_x = 0; g_ui_offset_y = 0;
+        for (int k = 0; k < CANDY_LIB_COUNT; k++) {
+            int col = k % 12, row = k / 12;
+            uint32_t bx = px + 14U + (uint32_t)(col * 54U);
+            uint32_t by = py + 36U + (uint32_t)(row * 50U);
+            bool sel = (g_btn_icon_override[g_icon_pick_widget] == k);
+            gfx_draw_filled_rect(bx, by, 46, 44, sel ? 0xFF0284C7 : 0xFF1E293B);
+            blit_candy_btn_icon_20(bx + 6U, by + 5U, g_candy_lib[k]);
+        }
+        g_ui_offset_x = sv_ox; g_ui_offset_y = sv_oy;
+
+        gfx_draw_filled_rect(px + 490, py + 190, 174, 34, 0xFF0F766E);
+        gfx_draw_string(px + 504, py + 198, "[ Icon Studio ]", 0xFFFFFFFF);
+        gfx_draw_string(px + 14,  py + 198, "Click any Candy-Base icon to assign immediately.", 0xFF94A3B8);
+    }
+}
