@@ -456,7 +456,7 @@ static void redraw_full_desktop(void) {
     if (view == 0) {
         render_desktop_single_icon(); wm_render_desktop_layer(); pm_render_all_panels(); extern void ctx_global_menu_render_overlay(void); ctx_global_menu_render_overlay();
     } else {
-        render_cockpit_control_panel(); extern void ctx_global_menu_render_overlay(void); ctx_global_menu_render_overlay();
+        render_cockpit_control_panel(); extern void ui_bridge_render_overlays(void); ui_bridge_render_overlays(); extern void ctx_global_menu_render_overlay(void); ctx_global_menu_render_overlay();
         /* view == 6 rendered full-stage by render_dual_persona_shell_panel() */
     }
     cursor_draw();
@@ -540,7 +540,7 @@ void run_interactive_desktop_event_loop(void) {
             if (g_mouse_x > 1900) g_mouse_x = 1900; if (g_mouse_y > 1060) g_mouse_y = 1060;
             extern int cockpit_get_view(void);
     if (cockpit_get_view() == 0) { extern void cockpit_dropzone_mouse_move(int32_t mx, int32_t my, bool lbtn); cockpit_dropzone_mouse_move(g_mouse_x, g_mouse_y, latest_lbtn); if (pm_handle_mouse(g_mouse_x, g_mouse_y, latest_lbtn) || wm_handle_mouse(g_mouse_x, g_mouse_y, latest_lbtn)) { g_prev_lbtn = latest_lbtn; redraw_full_desktop(); continue; } if (latest_lbtn) redraw_full_desktop(); }
-            if (power_studio_is_previewing() && latest_lbtn) { power_studio_stop_preview(); redraw_full_desktop(); } else if (handle_mouse_click(g_mouse_x, g_mouse_y, latest_lbtn)) redraw_full_desktop();
+            extern bool ui_bridge_update_hover(int32_t mx, int32_t my); if (cockpit_get_view() >= 1 && ui_bridge_update_hover(g_mouse_x, g_mouse_y)) redraw_full_desktop(); if (power_studio_is_previewing() && latest_lbtn) { power_studio_stop_preview(); redraw_full_desktop(); } else if (handle_mouse_click(g_mouse_x, g_mouse_y, latest_lbtn)) redraw_full_desktop();
             else cursor_draw();
         }
     }
