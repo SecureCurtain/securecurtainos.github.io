@@ -382,6 +382,10 @@ void render_desktop_single_icon(void) {
     gfx_draw_string(60, 200, "SecureCurtain", 0xFFF8FAFC);
         gfx_draw_string(92, 224, "Cockpit", 0xFF38BDF8);
     /* ~45mm (180x180 DIP) Draggable Lower-Right Dropzone for Auto-Wrapping .ko / .sys / .deb / .pkg / .exe */
+    extern const void* pm_get_config(void);
+    const struct { int32_t top_h, bot_h, right_w, icon_sz; bool floating, autosize, clock_24h, top_autohide, bot_autohide, right_autohide; }* pcfg = pm_get_config();
+    int32_t eff_dz_x = (!pcfg->right_autohide && g_dropzone_x > (1920 - pcfg->right_w - 200)) ? (1920 - pcfg->right_w - 200) : g_dropzone_x;
+    g_dropzone_x = eff_dz_x;
     gfx_draw_filled_rect((uint32_t)g_dropzone_x, (uint32_t)g_dropzone_y, 180, 180, 0xE60F172A);
     gfx_draw_filled_rect((uint32_t)g_dropzone_x, (uint32_t)g_dropzone_y, 180, 3,   0xFF2DD4BF);
     gfx_draw_filled_rect((uint32_t)g_dropzone_x, (uint32_t)(g_dropzone_y + 177), 180, 3, 0xFF2DD4BF);

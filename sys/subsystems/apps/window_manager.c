@@ -70,9 +70,9 @@ void init_window_manager(void) {
     if (g_wm_inited) return;
     g_wm_inited = true;
     wm_spawn_window(0);
-    g_wins[0].x = 54; g_wins[0].y = 104; g_wins[0].w = 880; g_wins[0].h = 490;
+    g_wins[0].x = 24; g_wins[0].y = 74; g_wins[0].w = 820; g_wins[0].h = 460;
     wm_spawn_window(1);
-    g_wins[1].x = 974; g_wins[1].y = 104; g_wins[1].w = 880; g_wins[1].h = 490;
+    g_wins[1].x = 860; g_wins[1].y = 74; g_wins[1].w = 820; g_wins[1].h = 460;
 }
 
 void wm_tile_workspace(void) {
@@ -86,7 +86,7 @@ void wm_tile_workspace(void) {
     int32_t m = pc->floating ? 10 : 0;
     int32_t top_y = pc->top_h + m + 8;
     int32_t usable_w = 1920 - pc->right_w - m - 24;
-    int32_t usable_h = 1080 - top_y - pc->bot_h - m - 8;
+    int32_t usable_h = 1020 - top_y - pc->bot_h - m - 8;
     int cols = (n == 1) ? 1 : 2;
     int rows = (n + 1) / 2;
     int32_t cell_w = (usable_w - (cols - 1) * 14) / cols;

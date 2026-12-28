@@ -1,4 +1,6 @@
+#include "spotlight_palette.h"
 #include "panel_manager.h"
+extern void ui_blit_candy_icon_at(uint32_t x, uint32_t y, uint32_t dim, int slot);
 #include "window_manager.h"
 #include "kstring.h"
 
@@ -49,8 +51,8 @@ static void pm_draw_top_panel(void) {
     gfx_draw_filled_rect(x, y + h - 1U, w, 1U, 0x8838BDF8);
 
     uint32_t isz = (uint32_t)g_pcfg.icon_sz, by = y + (h - isz) / 2U;
-    gfx_draw_filled_rect(x + 12U, by, isz + 116U, isz, g_start_menu_open ? 0xFF0284C7 : 0xFF1E3A8A);
-    gfx_draw_filled_rect(x + 16U, by + 4U, isz - 8U, isz - 8U, 0xFF38BDF8);
+    
+    ui_blit_candy_icon_at(x + 14U, by - 4U, isz, 31);
     gfx_draw_string(x + 16U + isz, by + (isz / 2U) - 8U, "Apps Menu", 0xFFFFFFFF);
 
     int cur_ws = wm_get_current_workspace();
@@ -61,14 +63,22 @@ static void pm_draw_top_panel(void) {
         char wl[10]; ksnprintf(wl, sizeof(wl), "WS %d", ws + 1);
         gfx_draw_string(wx + 12U, by + (isz / 2U) - 8U, wl, (ws == cur_ws) ? 0xFFFFFFFF : 0xFF94A3B8);
     }
-    gfx_draw_filled_rect(wx0 + 296U, by, 124U, isz, 0xCC059669);
-    gfx_draw_string(wx0 + 308U, by + (isz / 2U) - 8U, "[ + Window ]", 0xFFFFFFFF);
-    gfx_draw_filled_rect(wx0 + 428U, by, 118U, isz, 0xCC1E3A8A);
-    gfx_draw_string(wx0 + 440U, by + (isz / 2U) - 8U, "[ Tile All ]", 0xFF7DD3FC);
+    /* Compact Icon + Single-Word Top Action Triggers (No Wide Rectangles) */
+    
+    ui_blit_candy_icon_at(wx0 + 300U, by - 4U, isz, 19);
+    gfx_draw_string(wx0 + 338U, by + (isz / 2U) - 8U, "New", 0xFFFFFFFF);
+
+    
+    ui_blit_candy_icon_at(wx0 + 392U, by - 4U, isz, 35);
+    gfx_draw_string(wx0 + 430U, by + (isz / 2U) - 8U, "Tile", 0xFF7DD3FC);
+
+    
+    ui_blit_candy_icon_at(wx0 + 488U, by - 4U, isz, 5);
+    gfx_draw_string(wx0 + 526U, by + (isz / 2U) - 8U, "Search", 0xFFFFFFFF);
 
     uint32_t cx = x + w - 330U;
     gfx_draw_filled_rect(cx, by, 318U, isz, g_cal_popup_open ? 0xFF0284C7 : 0x771E293B);
-    gfx_draw_string(cx + 14U, by + (isz / 2U) - 8U, g_pcfg.clock_24h ? "Sat Dec 26, 2026 | 10:10" : "Sat Dec 26, 2026 | 10:10 AM", 0xFFF8FAFC);
+    gfx_draw_string(cx + 14U, by + (isz / 2U) - 8U, g_pcfg.clock_24h ? "Mon Dec 28, 2026 | 10:10" : "Mon Dec 28, 2026 | 10:10 AM", 0xFFF8FAFC);
 }
 
 static void pm_draw_bottom_panel(void) {
@@ -77,10 +87,9 @@ static void pm_draw_bottom_panel(void) {
         gfx_draw_filled_rect(260, base_bottom - 6U, 1200, 6, 0xAA38BDF8); return;
     }
     uint32_t m = g_pcfg.floating ? 8U : 0U, h = (uint32_t)g_pcfg.bot_h;
-    uint32_t rw = (uint32_t)g_pcfg.right_w + (g_pcfg.floating ? 8U : 0U);
-    uint32_t full_w = (1920U > rw + m * 2U) ? (1920U - rw - m * 2U) : 1200U;
+    uint32_t full_w = 1920U - m * 2U;
     uint32_t w = g_pcfg.autosize ? 1280U : full_w;
-    uint32_t x = g_pcfg.autosize ? ((1920U - rw - w) / 2U) : m;
+    uint32_t x = g_pcfg.autosize ? ((1920U - w) / 2U) : m;
     uint32_t y = base_bottom - h - m;
     uint32_t isz = (uint32_t)g_pcfg.icon_sz, iy = y + (h - isz) / 2U;
 
@@ -92,10 +101,12 @@ static void pm_draw_bottom_panel(void) {
     static const uint32_t k_pin_cols[6] = { 0xFF10B981, 0xFF38BDF8, 0xFFFBBF24, 0xFFFB7185, 0xFFC084FC, 0xFF0EA5E9 };
     static const char* k_pin_tag[6] = { ">_", "TM", "FM", "AU", "NT", "21" };
     uint32_t px = x + 14U;
+    static const int k_pin_slots[6] = { 7, 26, 32, 6, 11, 31 };
+    (void)k_pin_tag;
     for (int p = 0; p < 6; p++) {
-        gfx_draw_filled_rect(px, iy, isz + 16U, isz, 0x991E293B);
-        gfx_draw_filled_rect(px, iy, isz + 16U, 3U, k_pin_cols[p]);
-        gfx_draw_string(px + 8U, iy + (isz / 2U) - 8U, k_pin_tag[p], k_pin_cols[p]);
+        
+        gfx_draw_filled_rect(px, iy + isz - 2U, isz + 16U, 2U, k_pin_cols[p]);
+        ui_blit_candy_icon_at(px + 4U, iy - 4U, isz, k_pin_slots[p]);
         px += isz + 24U;
     }
     gfx_draw_filled_rect(px + 4U, y + 8U, 2U, h - 16U, 0x8838BDF8);
@@ -124,7 +135,7 @@ static void pm_draw_right_panel(void) {
         gfx_draw_filled_rect(1914, top_off + 80U, 6, 760, 0xAA38BDF8); return;
     }
     uint32_t rw = (uint32_t)g_pcfg.right_w;
-    uint32_t full_h = 1020U - top_off - m;
+    uint32_t bot_off = (g_pcfg.bot_autohide && !g_bot_revealed) ? 8U : ((uint32_t)g_pcfg.bot_h + m); uint32_t full_h = 1020U - top_off - bot_off;
     uint32_t rh = g_pcfg.autosize ? 640U : full_h;
     uint32_t rx = 1920U - rw - m;
     uint32_t ry = g_pcfg.autosize ? (top_off + (full_h - rh) / 2U) : top_off;
@@ -168,6 +179,8 @@ static void pm_draw_right_panel(void) {
 void pm_render_all_panels(void) {
     init_panel_manager();
     pm_draw_top_panel();
+    uint32_t ban_y = (g_pcfg.top_autohide && !g_top_revealed) ? 12U : ((uint32_t)g_pcfg.top_h + (g_pcfg.floating ? 16U : 6U));
+    gfx_draw_string(24, ban_y, "SecureCurtain OS v0.8.0  |  Ring 0 Isolated Microkernel", 0xFF7DD3FC);
     pm_draw_bottom_panel();
     pm_draw_right_panel();
 
@@ -214,7 +227,7 @@ void pm_render_all_panels(void) {
     /* Right-Click Panel Context Menu */
     if (g_pctx_open) {
         uint32_t px = (uint32_t)g_pctx_x, py = (uint32_t)g_pctx_y;
-        if (px > 1520U) px = 1520U; if (py > 800U) py = 800U;
+        if (px > 1520U) px = 1520U; if (py > 800U) py = 800U; if (py < 60U) py = 60U;
         gfx_draw_filled_rect(px, py, 380, 184, 0xF50B1526);
         gfx_draw_filled_rect(px, py, 380, 3,   0xFF10B981);
         const char* pnames[3] = { "TOP PANEL OPTIONS", "BOTTOM DOCK OPTIONS", "RIGHT TRAY OPTIONS" };
@@ -245,21 +258,26 @@ void pm_render_all_panels(void) {
             gfx_draw_filled_rect(px + 460, ry, 64, 36, 0xFF1E293B); gfx_draw_string(px + 478, ry + 9, "[-]", 0xFF38BDF8);
             gfx_draw_filled_rect(px + 540, ry, 64, 36, 0xFF1E293B); gfx_draw_string(px + 558, ry + 9, "[+]", 0xFF38BDF8);
         }
-        /* Per-Panel Auto-Hide Toggles */
-        gfx_draw_filled_rect(px + 24,  py + 276, 214, 40, g_pcfg.top_autohide   ? 0xFF0284C7 : 0xFF1E293B);
-        gfx_draw_string(px + 38, py + 287, g_pcfg.top_autohide   ? "Top Hide: ON"   : "Top Hide: OFF",   0xFFFFFFFF);
-        gfx_draw_filled_rect(px + 252, py + 276, 214, 40, g_pcfg.bot_autohide   ? 0xFF0284C7 : 0xFF1E293B);
-        gfx_draw_string(px + 266,py + 287, g_pcfg.bot_autohide   ? "Bot Hide: ON"   : "Bot Hide: OFF",   0xFFFFFFFF);
-        gfx_draw_filled_rect(px + 480, py + 276, 214, 40, g_pcfg.right_autohide ? 0xFF0284C7 : 0xFF1E293B);
-        gfx_draw_string(px + 494,py + 287, g_pcfg.right_autohide ? "Right Hide: ON" : "Right Hide: OFF", 0xFFFFFFFF);
+        /* Green = ON / Red = OFF Pill Sliders for Auto-Hide, Floating & Fit-to-Content */
+        const char* sl_lbls[5] = { "Top Panel Auto-Hide", "Bottom Bar Auto-Hide", "Right Tray Auto-Hide", "Floating Edge Mode", "Fit Length to Content" };
+        bool sl_vals[5] = { g_pcfg.top_autohide, g_pcfg.bot_autohide, g_pcfg.right_autohide, g_pcfg.floating, g_pcfg.autosize };
+        for (int s = 0; s < 5; s++) {
+            uint32_t col = (s < 3) ? (uint32_t)s : (uint32_t)(s - 3);
+            uint32_t row = (s < 3) ? 0U : 1U;
+            uint32_t sx = px + 24U + col * 230U;
+            uint32_t sy = py + 276U + row * 66U;
+            bool on = sl_vals[s];
+            gfx_draw_string(sx, sy, sl_lbls[s], 0xFFE2E8F0);
+            /* Green (ON) / Red (OFF) Pill Slider Track + Sliding White Knob */
+            gfx_draw_filled_rect(sx, sy + 24U, 56U, 24U, on ? 0xFF059669 : 0xFFDC2626);
+            gfx_draw_filled_rect(sx, sy + 24U, 56U, 1U,  0x88FFFFFF);
+            gfx_draw_filled_rect(on ? (sx + 32U) : (sx + 4U), sy + 27U, 20U, 18U, 0xFFF8FAFC);
+            gfx_draw_string(sx + 66U, sy + 28U, on ? "ON" : "OFF", on ? 0xFF34D399 : 0xFFFB7185);
+        }
 
-        gfx_draw_filled_rect(px + 24,  py + 332, 326, 42, g_pcfg.floating ? 0xFF0284C7 : 0xFF1E293B);
-        gfx_draw_string(px + 44, py + 344, g_pcfg.floating ? "Edge Mode: FLOATING" : "Edge Mode: ANCHORED", 0xFFFFFFFF);
-        gfx_draw_filled_rect(px + 368, py + 332, 326, 42, g_pcfg.autosize ? 0xFF0284C7 : 0xFF1E293B);
-        gfx_draw_string(px + 388,py + 344, g_pcfg.autosize ? "Length: FIT TO CONTENT" : "Length: FULL EDGE", 0xFFFFFFFF);
-
-        gfx_draw_filled_rect(px + 520, py + 452, 174, 40, 0xFF059669);
-        gfx_draw_string(px + 562, py + 463, "[ Done ]", 0xFFFFFFFF);
+        /* Clean Done Icon + Single-Word Control (No Wide Rectangle) */
+        ui_blit_candy_icon_at(px + 560U, py + 448U, 34U, 11);
+        gfx_draw_string(px + 602U, py + 458U, "Done", 0xFF34D399);
     }
 }
 bool pm_handle_right_click(int32_t mx, int32_t my) {
@@ -296,7 +314,7 @@ bool pm_handle_mouse(int32_t mx, int32_t my, bool lbtn) {
             int opt = (my - (py + 38)) / 34;
             g_pctx_open = false;
             if (opt == 0) g_panel_cfg_open = true;
-            else if (opt == 1) { if (g_pctx_which == 0) g_pcfg.top_autohide = !g_pcfg.top_autohide; else if (g_pctx_which == 1) g_pcfg.bot_autohide = !g_pcfg.bot_autohide; else g_pcfg.right_autohide = !g_pcfg.right_autohide; }
+            else if (opt == 1) { if (g_pctx_which == 0) { g_pcfg.top_autohide = !g_pcfg.top_autohide; if (g_pcfg.top_autohide) g_top_revealed = false; } else if (g_pctx_which == 1) g_pcfg.bot_autohide = !g_pcfg.bot_autohide; else g_pcfg.right_autohide = !g_pcfg.right_autohide; }
             else if (opt == 2) g_pcfg.floating = !g_pcfg.floating;
             else if (opt == 3) g_pcfg.autosize = !g_pcfg.autosize;
             return true;
@@ -320,14 +338,19 @@ bool pm_handle_mouse(int32_t mx, int32_t my, bool lbtn) {
                 }
             }
         }
-        if (my >= py + 276 && my <= py + 316) {
-            if (mx >= px + 24 && mx <= px + 238) { g_pcfg.top_autohide = !g_pcfg.top_autohide; return true; }
-            if (mx >= px + 252 && mx <= px + 466) { g_pcfg.bot_autohide = !g_pcfg.bot_autohide; return true; }
-            if (mx >= px + 480 && mx <= px + 694) { g_pcfg.right_autohide = !g_pcfg.right_autohide; return true; }
-        }
-        if (my >= py + 332 && my <= py + 374) {
-            if (mx >= px + 24 && mx <= px + 350) { g_pcfg.floating = !g_pcfg.floating; return true; }
-            if (mx >= px + 368 && mx <= px + 694) { g_pcfg.autosize = !g_pcfg.autosize; return true; }
+        for (int s = 0; s < 5; s++) {
+            int32_t col = (s < 3) ? s : (s - 3);
+            int32_t row = (s < 3) ? 0 : 1;
+            int32_t sx = px + 24 + col * 230;
+            int32_t sy = py + 276 + row * 66;
+            if (mx >= sx && mx <= sx + 140 && my >= sy && my <= sy + 52) {
+                if (s == 0) { g_pcfg.top_autohide = !g_pcfg.top_autohide; if (g_pcfg.top_autohide) g_top_revealed = false; }
+                else if (s == 1) { g_pcfg.bot_autohide = !g_pcfg.bot_autohide; if (g_pcfg.bot_autohide) g_bot_revealed = false; }
+                else if (s == 2) { g_pcfg.right_autohide = !g_pcfg.right_autohide; if (g_pcfg.right_autohide) g_right_revealed = false; }
+                else if (s == 3) { g_pcfg.floating = !g_pcfg.floating; }
+                else if (s == 4) { g_pcfg.autosize = !g_pcfg.autosize; }
+                return true;
+            }
         }
         if (mx >= px && mx <= px + 720 && my >= py && my <= py + 520) return true;
         g_panel_cfg_open = false; return true;
@@ -363,14 +386,14 @@ bool pm_handle_mouse(int32_t mx, int32_t my, bool lbtn) {
         if (mx <= x + 150 + g_pcfg.icon_sz) { g_start_menu_open = !g_start_menu_open; g_cal_popup_open = false; return true; }
         int32_t wx0 = x + 164 + g_pcfg.icon_sz;
         for (int ws = 0; ws < 4; ws++) if (mx >= wx0 + ws * 72 && mx <= wx0 + ws * 72 + 64) { wm_set_current_workspace(ws); return true; }
-        if (mx >= wx0 + 296 && mx <= wx0 + 420) { wm_spawn_window(wm_get_window_count()); return true; }
-        if (mx >= wx0 + 428 && mx <= wx0 + 546) { wm_tile_workspace(); return true; }
+        if (mx >= wx0 + 296 && mx <= wx0 + 380) { wm_spawn_window(wm_get_window_count()); return true; }
+        if (mx >= wx0 + 388 && mx <= wx0 + 476) { wm_tile_workspace(); return true; }
+        if (mx >= wx0 + 484 && mx <= wx0 + 592) { spotlight_toggle(); return true; }
         if (mx >= x + w - 330) { g_cal_popup_open = !g_cal_popup_open; g_start_menu_open = false; return true; }
         return true;
     }
 
-    int32_t rw = g_pcfg.right_w + (g_pcfg.floating ? 8 : 0);
-    int32_t bw = g_pcfg.autosize ? 1280 : (1920 - rw - m * 2), bx = g_pcfg.autosize ? ((1920 - rw - bw) / 2) : m, by = 1020 - g_pcfg.bot_h - m;
+    int32_t bw = g_pcfg.autosize ? 1280 : (1920 - m * 2), bx = g_pcfg.autosize ? ((1920 - bw) / 2) : m, by = 1020 - g_pcfg.bot_h - m;
     if ((!g_pcfg.bot_autohide || g_bot_revealed) && my >= by && my <= by + g_pcfg.bot_h && mx >= bx && mx <= bx + bw) {
         int32_t px = bx + 14;
         for (int p = 0; p < 6; p++) {

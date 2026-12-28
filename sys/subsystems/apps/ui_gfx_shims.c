@@ -1,3 +1,4 @@
+#include "spotlight_palette.h"
 #include "panel_manager.h"
 #include "window_manager.h"
 unsigned int g_ui_offset_x = 0, g_ui_offset_y = 0, g_ui_scale2x = 0;
@@ -409,6 +410,7 @@ static int g_drag_win = -1;
 static int32_t g_drag_off_x = 0, g_drag_off_y = 0;
 static bool g_prev_lbtn = false;
 static bool g_alt_held = false;
+static bool g_ctrl_held = false;
 static bool g_prev_rbtn = false;
 static bool g_cur_rbtn = false;
 
@@ -447,16 +449,16 @@ static void redraw_full_desktop(void) {
     g_prev_cx = -1;
     extern void gfx_draw_wallpaper_gradient(void);
     gfx_draw_wallpaper_gradient();
-    gfx_draw_filled_rect(28, 20, 3784, 76, 0xE00F172A);
-    gfx_draw_filled_rect(56, 44, 24, 24, 0xFF38BDF8);
-    gfx_draw_string(96, 42, "SecureCurtain OS v0.8.0  |  RING 0 ISOLATED  |  ZERO-TELEMETRY", 0xFFF8FAFC);
+    if (cockpit_get_view() != 0) gfx_draw_filled_rect(28, 20, 3784, 76, 0xE00F172A);
+    if (cockpit_get_view() != 0) gfx_draw_filled_rect(56, 44, 24, 24, 0xFF38BDF8);
+    if (cockpit_get_view() != 0) gfx_draw_string(96, 42, "SecureCurtain OS v0.8.0  |  RING 0 ISOLATED  |  ZERO-TELEMETRY", 0xFFF8FAFC);
 
     if (power_studio_is_previewing()) { render_fullscreen_screensaver_overlay(); present_backbuffer(); return; }
     int view = cockpit_get_view();
     if (view == 0) {
-        render_desktop_single_icon(); wm_render_desktop_layer(); pm_render_all_panels(); extern void ctx_global_menu_render_overlay(void); ctx_global_menu_render_overlay();
+        render_desktop_single_icon(); wm_render_desktop_layer(); pm_render_all_panels(); extern void ctx_global_menu_render_overlay(void); ctx_global_menu_render_overlay(); spotlight_render_overlay();
     } else {
-        render_cockpit_control_panel(); extern void ui_bridge_render_overlays(void); ui_bridge_render_overlays(); extern void ctx_global_menu_render_overlay(void); ctx_global_menu_render_overlay();
+        render_cockpit_control_panel(); extern void ui_bridge_render_overlays(void); ui_bridge_render_overlays(); extern void ctx_global_menu_render_overlay(void); ctx_global_menu_render_overlay(); spotlight_render_overlay();
         /* view == 6 rendered full-stage by render_dual_persona_shell_panel() */
     }
     cursor_draw();
@@ -468,7 +470,7 @@ static bool handle_mouse_click(int32_t mx, int32_t my, bool lbtn) {
     bool rbtn = g_cur_rbtn;
     if (rbtn && !g_prev_rbtn) { extern bool handle_cockpit_right_click(int32_t mx, int32_t my); dirty = handle_cockpit_right_click(mx, my); }
     g_prev_rbtn = rbtn;
-    if (lbtn && !g_prev_lbtn) { extern bool ctx_global_menu_handle_click(uint32_t mx, uint32_t my); if (ctx_global_menu_handle_click((mx > 0) ? (uint32_t)mx : 0U, (my > 0) ? (uint32_t)my : 0U)) dirty = true; else dirty = handle_cockpit_click(mx, my); } if (dirty) { g_cursor_busy_frames = 16; g_cursor_spin_tick = 0; }
+    if (spotlight_is_open()) { dirty = spotlight_handle_mouse(mx, my, lbtn); g_prev_lbtn = lbtn; return dirty; } if (lbtn && !g_prev_lbtn) { extern bool ctx_global_menu_handle_click(uint32_t mx, uint32_t my); if (ctx_global_menu_handle_click((mx > 0) ? (uint32_t)mx : 0U, (my > 0) ? (uint32_t)my : 0U)) dirty = true; else dirty = handle_cockpit_click(mx, my); } if (dirty) { g_cursor_busy_frames = 16; g_cursor_spin_tick = 0; }
     g_prev_lbtn = lbtn;
     return dirty;
 }
@@ -514,15 +516,15 @@ void run_interactive_desktop_event_loop(void) {
                     latest_lbtn = (mouse_pkt[0] & 0x01) != 0; latest_rbtn = (mouse_pkt[0] & 0x02) != 0; g_cur_rbtn = latest_rbtn; mouse_updated = true;
                     if (latest_lbtn != g_prev_lbtn || latest_rbtn != g_prev_rbtn) break;
                 }
-            } else if (cockpit_get_view() >= 2) {
+            } else {
                 extern bool cockpit_handle_subpanel_key(uint8_t sc, char ch);
                 uint8_t sc = data;
-                if (sc == 0x2A || sc == 0x36) { g_shift_held = true; continue; }
+                if (sc == 0x1D) { g_ctrl_held = true; continue; } if (sc == 0x9D) { g_ctrl_held = false; continue; } if (sc == 0x38) { g_alt_held = true; continue; } if (sc == 0xB8) { g_alt_held = false; if (wm_handle_key(sc, 0, false)) redraw_full_desktop(); continue; } if (sc == 0x2A || sc == 0x36) { g_shift_held = true; continue; }
                 if (sc == 0xAA || sc == 0xB6) { g_shift_held = false; continue; }
                 if (sc & 0x80) continue;
                 char ch = g_shift_held ? scancode_shift_map[sc] : scancode_map[sc];
                 if (1) {
-                    if (power_studio_is_previewing()) { power_studio_stop_preview(); redraw_full_desktop(); continue; } if (cockpit_handle_subpanel_key(sc, ch)) { redraw_full_desktop(); }
+                    if (power_studio_is_previewing()) { power_studio_stop_preview(); redraw_full_desktop(); continue; } if (g_ctrl_held && sc == 0x39) { spotlight_toggle(); redraw_full_desktop(); continue; } if (spotlight_is_open() && spotlight_handle_key(sc, ch)) { redraw_full_desktop(); continue; } if (cockpit_get_view() == 0 && wm_handle_key(sc, ch, g_alt_held)) { redraw_full_desktop(); continue; } if (cockpit_get_view() >= 2 && cockpit_handle_subpanel_key(sc, ch)) { redraw_full_desktop(); }
                     continue;
                 }
                 if (ch == '\t') { g_cmd_buf[g_cmd_len] = '\0'; const char* ac = NULL; dp_shell_get_live_hint(g_cmd_buf, &ac); if (ac) { kstrcpy(g_cmd_buf, ac); g_cmd_len = (int)kstrlen(g_cmd_buf); cursor_erase(); term_redraw_at(500, 240); cursor_draw(); present_backbuffer(); } }
