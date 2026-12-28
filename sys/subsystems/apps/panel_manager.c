@@ -7,6 +7,7 @@ extern void ui_blit_candy_icon_at(uint32_t x, uint32_t y, uint32_t dim, int slot
 extern void gfx_draw_filled_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t color);
 extern void gfx_draw_string(uint32_t x, uint32_t y, const char* text, uint32_t color);
 extern void cockpit_set_view(int v);
+extern void draw_themed_emblem_4k(uint32_t x, uint32_t y, uint32_t sz, int theme_id, uint32_t c1, uint32_t c2);
 
 static PanelLayoutConfig g_pcfg = { 50, 56, 210, 26, false, false, false, false, false, false };
 static bool g_pm_inited = false, g_pm_prev_lbtn = false;
@@ -52,11 +53,10 @@ static void pm_draw_top_panel(void) {
 
     uint32_t isz = (uint32_t)g_pcfg.icon_sz, by = y + (h - isz) / 2U;
     
-    ui_blit_candy_icon_at(x + 14U, by - 4U, isz, 31);
-    gfx_draw_string(x + 16U + isz, by + (isz / 2U) - 8U, "Apps Menu", 0xFFFFFFFF);
+    draw_themed_emblem_4k(x + 12U, (by > 4U) ? (by - 4U) : 2U, 36U, 0, 0xFF22D3EE, 0xFF2563EB);
 
     int cur_ws = wm_get_current_workspace();
-    uint32_t wx0 = x + 164U + isz;
+    uint32_t wx0 = x + 64U;
     for (int ws = 0; ws < 4; ws++) {
         uint32_t wx = wx0 + (uint32_t)(ws * 72U);
         gfx_draw_filled_rect(wx, by, 64U, isz, (ws == cur_ws) ? 0xCC0284C7 : 0x881E293B);
@@ -187,29 +187,37 @@ void pm_render_all_panels(void) {
     uint32_t th = (uint32_t)g_pcfg.top_h + (g_pcfg.floating ? 12U : 2U);
 
     if (g_start_menu_open) {
-        gfx_draw_filled_rect(12, th, 560, 390, 0xF50B1526); gfx_draw_filled_rect(12, th, 560, 3, 0xFF38BDF8);
-        gfx_draw_string(28, th + 12, "APPLICATION LAUNCHER  |  APP CATEGORIES", 0xFF38BDF8);
-        const char* cats[5] = { "System & Shell", "Telemetry & Ops", "Files & VFS", "Security & Audit", "All 21 Modules" };
+        gfx_draw_filled_rect(12, th, 600, 396, 0xF50B1526); gfx_draw_filled_rect(12, th, 600, 3, 0xFF38BDF8);
+        gfx_draw_string(28, th + 14, "APPLICATIONS", 0xFF38BDF8);
+
+        /* Single Gear Icon -> Security & Setup Cockpit */
+        ui_blit_candy_icon_at(454, th + 6, 32, 35);
+        gfx_draw_string(494, th + 14, "Cockpit", 0xFF34D399);
+
+        const char* cats[5] = { "System & Terminals", "Code & Editors", "Media & Viewers", "Internet & Comms", "Security & Vaults" };
         for (int c = 0; c < 5; c++) {
-            uint32_t cy = th + 48U + (uint32_t)(c * 52U);
-            gfx_draw_filled_rect(26, cy, 220, 42, (g_start_cat == c) ? 0xFF0284C7 : 0xFF1E293B);
+            uint32_t cy = th + 52U + (uint32_t)(c * 52U);
+            gfx_draw_filled_rect(26, cy, 232, 42, (g_start_cat == c) ? 0xFF0284C7 : 0xFF1E293B);
             gfx_draw_string(40, cy + 12, cats[c], 0xFFFFFFFF);
         }
-        gfx_draw_filled_rect(264, th + 48, 290, 318, 0xFF111827);
+        gfx_draw_filled_rect(274, th + 52, 320, 318, 0xFF111827);
         const char* items[5][3] = {
-            { "Dual-Persona Shell", "21-Module Cockpit", "Input & Pointer Studio" },
-            { "Ring 0 Telemetry",   "Storage & RAID",    "PipeWire Audio Graph" },
-            { "Dolphin VFS Browser","Context Library #21",".deb/.msi Unpacker" },
-            { "HIPS Audit Ledger",  "Crypto Key Vault",  "USB4 Port Guard" },
-            { "Open Full Cockpit",  "Tile All Windows",  "Lock Session" }
+            { "Dual-Persona Shell",  "Dolphin VFS Explorer", "Scratchpad Notes" },
+            { "Tabbed Code Editor",  "YAML & Policy Editor", ".deb / .msi Unpacker" },
+            { "PipeWire Audio Mixer","Image & SVG Viewer",   "World Timezone Map" },
+            { "Encrypted Tunnel Chat","Octopi App Store",    "Local Sandbox Reader" },
+            { "Malware & YARA Scan", "Audit & SIEM Viewer",  "Hardware Key Vault" }
+        };
+        const int item_icos[5][3] = {
+            { 7, 32, 12 }, { 12, 11, 33 }, { 20, 29, 16 }, { 13, 9, 31 }, { 6, 23, 3 }
         };
         for (int i = 0; i < 3; i++) {
-            uint32_t iy = th + 64U + (uint32_t)(i * 64U);
-            gfx_draw_filled_rect(278, iy, 262, 50, 0xFF1E3A5F);
-            gfx_draw_string(292, iy + 16, items[g_start_cat][i], 0xFFF8FAFC);
+            uint32_t iy = th + 68U + (uint32_t)(i * 72U);
+            gfx_draw_filled_rect(288, iy, 292, 56, 0xFF1E3A5F);
+            ui_blit_candy_icon_at(296, iy + 10U, 32, item_icos[g_start_cat][i]);
+            gfx_draw_string(338, iy + 19, items[g_start_cat][i], 0xFFF8FAFC);
         }
     }
-
     if (g_cal_popup_open) {
         uint32_t cx = 1920U - (uint32_t)g_pcfg.right_w - 370U;
         gfx_draw_filled_rect(cx, th, 350, 290, 0xF50B1526); gfx_draw_filled_rect(cx, th, 350, 3, 0xFF38BDF8);
@@ -358,20 +366,29 @@ bool pm_handle_mouse(int32_t mx, int32_t my, bool lbtn) {
 
     int32_t th = g_pcfg.top_h + (g_pcfg.floating ? 12 : 2);
     if (g_start_menu_open) {
-        if (mx >= 12 && mx <= 572 && my >= th && my <= th + 390) {
-            if (mx >= 26 && mx <= 246 && my >= th + 48 && my < th + 48 + 5 * 52) { g_start_cat = (my - (th + 48)) / 52; return true; }
-            if (mx >= 278 && mx <= 540 && my >= th + 64 && my < th + 64 + 3 * 64) {
-                int row = (my - (th + 64)) / 64; g_start_menu_open = false;
-                if (g_start_cat == 4 && row == 0) { cockpit_set_view(1); return true; }
-                if (g_start_cat == 4 && row == 1) { wm_tile_workspace(); return true; }
-                wm_spawn_window((g_start_cat + row) % 5);
-                pm_push_notification("App Launched", "Opened in Active Workspace", 0xFF38BDF8); return true;
+        if (mx >= 12 && mx <= 612 && my >= th && my <= th + 396) {
+            if (mx >= 446 && mx <= 596 && my >= th + 4 && my <= th + 44) {
+                g_start_menu_open = false; cockpit_set_view(1); return true;
+            }
+            if (mx >= 26 && mx <= 258 && my >= th + 52 && my < th + 52 + 5 * 52) {
+                g_start_cat = (my - (th + 52)) / 52; return true;
+            }
+            if (mx >= 288 && mx <= 580 && my >= th + 68 && my < th + 68 + 3 * 72) {
+                int row = (my - (th + 68)) / 72;
+                g_start_menu_open = false;
+                static const int k_views[5][3] = {
+                    { 6, 8, -1 }, { 9, 9, 20 }, { 18, 15, 11 }, { 10, 7, 22 }, { 5, 16, 4 }
+                };
+                int tv = k_views[g_start_cat][row];
+                if (tv < 0) wm_spawn_window(4);
+                else cockpit_set_view(tv);
+                pm_push_notification("App Launched", "Started in Ring 3 Enclave", 0xFF38BDF8);
+                return true;
             }
             return true;
         }
         g_start_menu_open = false; return true;
     }
-
     if (g_cal_popup_open) {
         int32_t cx = 1920 - g_pcfg.right_w - 370;
         if (mx >= cx && mx <= cx + 350 && my >= th && my <= th + 290) {
@@ -383,8 +400,8 @@ bool pm_handle_mouse(int32_t mx, int32_t my, bool lbtn) {
 
     int32_t w = g_pcfg.autosize ? 1480 : (1920 - m * 2), x = g_pcfg.autosize ? ((1920 - w) / 2) : m;
     if ((!g_pcfg.top_autohide || g_top_revealed) && my >= m && my <= m + g_pcfg.top_h && mx >= x && mx <= x + w) {
-        if (mx <= x + 150 + g_pcfg.icon_sz) { g_start_menu_open = !g_start_menu_open; g_cal_popup_open = false; return true; }
-        int32_t wx0 = x + 164 + g_pcfg.icon_sz;
+        if (mx <= x + 54) { g_start_menu_open = !g_start_menu_open; g_cal_popup_open = false; return true; }
+        int32_t wx0 = x + 64;
         for (int ws = 0; ws < 4; ws++) if (mx >= wx0 + ws * 72 && mx <= wx0 + ws * 72 + 64) { wm_set_current_workspace(ws); return true; }
         if (mx >= wx0 + 296 && mx <= wx0 + 380) { wm_spawn_window(wm_get_window_count()); return true; }
         if (mx >= wx0 + 388 && mx <= wx0 + 476) { wm_tile_workspace(); return true; }
