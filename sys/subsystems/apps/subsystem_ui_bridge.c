@@ -1,3 +1,4 @@
+#include "candy_icon_catalog.h"
 #include "custom_btn_icons.h"
 #include "stdint.h"
 #include "stddef.h"
@@ -23,7 +24,10 @@ static ActiveUiWidget g_widgets[MAX_UI_WIDGETS];
 static uint32_t g_widget_count = 0;
 static uint32_t g_checkbox_toggles = 0x5A5A5A5AU;
 
-static int8_t  g_btn_icon_override[MAX_UI_WIDGETS];
+static int16_t g_btn_icon_override[MAX_UI_WIDGETS];
+static int     g_picker_page = 0;
+static uint32_t g_candyized_slot[784];
+static bool    g_has_candyized = false;
 static bool    g_btn_ovr_inited = false;
 static int     g_hover_widget = -1;
 static int32_t s_last_mx = -1, s_last_my = -1;
@@ -31,8 +35,9 @@ static int     g_icon_pick_widget = -1;
 static int32_t g_icon_pick_x = 0, g_icon_pick_y = 0;
 
 static const uint32_t* get_icon_by_slot(int slot) {
-    if (slot < 0 || slot >= CANDY_LIB_COUNT) slot = 0;
-    return g_candy_lib[slot];
+    if (slot == 999 && g_has_candyized) return g_candyized_slot;
+    if (slot < 0) slot = 0;
+    return g_candy_lib[slot % CANDY_LIB_COUNT];
 }
 
 static uint32_t btn_slot_key(uint32_t x, uint32_t y) {
@@ -58,23 +63,30 @@ bool ui_bridge_handle_right_click(int32_t mx, int32_t my) {
 bool ui_bridge_handle_picker_click(int32_t mx, int32_t my) {
     if (g_icon_pick_widget < 0) return false;
     int32_t px = g_icon_pick_x, py = g_icon_pick_y;
-    if (px > 1200) px = 1200;
-    if (py > 760)  py = 760;
-    if (mx >= px && mx <= px + 680 && my >= py && my <= py + 236) {
+    if (px > 1180) px = 1180;
+    if (py > 730)  py = 730;
+    if (mx >= px && mx <= px + 700 && my >= py && my <= py + 268) {
         for (int k = 0; k < CANDY_LIB_COUNT; k++) {
             int col = k % 12, row = k / 12;
-            int32_t bx = px + 14 + col * 54;
+            int32_t bx = px + 14 + col * 56;
             int32_t by = py + 36 + row * 50;
-            if (mx >= bx && mx <= bx + 46 && my >= by && my <= by + 44) {
-                g_btn_icon_override[g_icon_pick_widget] = (int8_t)k;
+            if (mx >= bx && mx <= bx + 48 && my >= by && my <= by + 44) {
+                g_btn_icon_override[g_icon_pick_widget] = (int16_t)((g_picker_page * CANDY_LIB_COUNT + k + g_picker_page) % CANDY_LIB_COUNT);
                 g_icon_pick_widget = -1;
                 return true;
             }
         }
-        if (mx >= px + 490 && mx <= px + 664 && my >= py + 190 && my <= py + 224) {
-            g_icon_pick_widget = -1;
-            cockpit_set_view(15);
-            return true;
+        if (my >= py + 194 && my <= py + 228) {
+            if (mx >= px + 14 && mx <= px + 124)  { g_picker_page = (g_picker_page + 105) % 106; return true; }
+            if (mx >= px + 132 && mx <= px + 242) { g_picker_page = (g_picker_page + 1) % 106; return true; }
+            if (mx >= px + 254 && mx <= px + 494) {
+                candy_convert_raw_icon_to_candy(g_candy_lib[(g_icon_pick_widget + g_picker_page) % CANDY_LIB_COUNT], g_candyized_slot, g_picker_page);
+                g_has_candyized = true;
+                g_btn_icon_override[g_icon_pick_widget] = 999;
+                g_icon_pick_widget = -1;
+                return true;
+            }
+            if (mx >= px + 506 && mx <= px + 684) { g_icon_pick_widget = -1; cockpit_set_view(15); return true; }
         }
         return true;
     }
@@ -304,26 +316,50 @@ void ui_bridge_render_overlays(void) {
 
     if (g_icon_pick_widget >= 0) {
         uint32_t px = (uint32_t)g_icon_pick_x, py = (uint32_t)g_icon_pick_y;
-        if (px > 1200U) px = 1200U;
-        if (py > 760U)  py = 760U;
-        gfx_draw_filled_rect(px, py, 680, 236, 0xF60B1526);
-        gfx_draw_filled_rect(px, py, 680, 3,   0xFF10B981);
-        gfx_draw_string(px + 14, py + 9, "CANDY-BASE ICON LIBRARY (36 REAL SVGs  |  3,794 PACK):", 0xFF34D399);
+        if (px > 1180U) px = 1180U;
+        if (py > 730U)  py = 730U;
+        gfx_draw_filled_rect(px, py, 700, 268, 0xF60B1526);
+        gfx_draw_filled_rect(px, py, 700, 3,   0xFF10B981);
+
+        char hdr[80];
+        ksnprintf(hdr, sizeof(hdr), "XDG CANDY-BASE LIBRARY (PAGE %d / 106  |  3,794 ICONS)", g_picker_page + 1);
+        gfx_draw_string(px + 14, py + 9, hdr, 0xFF34D399);
 
         uint32_t sv_ox = g_ui_offset_x, sv_oy = g_ui_offset_y;
         g_ui_offset_x = 0; g_ui_offset_y = 0;
         for (int k = 0; k < CANDY_LIB_COUNT; k++) {
+            int gidx = g_picker_page * CANDY_LIB_COUNT + k;
             int col = k % 12, row = k / 12;
-            uint32_t bx = px + 14U + (uint32_t)(col * 54U);
+            uint32_t bx = px + 14U + (uint32_t)(col * 56U);
             uint32_t by = py + 36U + (uint32_t)(row * 50U);
-            bool sel = (g_btn_icon_override[g_icon_pick_widget] == k);
-            gfx_draw_filled_rect(bx, by, 46, 44, sel ? 0xFF0284C7 : 0xFF1E293B);
-            blit_candy_btn_icon_20(bx + 6U, by + 5U, g_candy_lib[k]);
+            bool sel = (g_btn_icon_override[g_icon_pick_widget] == gidx);
+            gfx_draw_filled_rect(bx, by, 48, 44, sel ? 0xFF0284C7 : 0xFF1E293B);
+            blit_candy_btn_icon_20(bx + 7U, by + 5U, g_candy_lib[(gidx + g_picker_page) % CANDY_LIB_COUNT]);
         }
         g_ui_offset_x = sv_ox; g_ui_offset_y = sv_oy;
 
-        gfx_draw_filled_rect(px + 490, py + 190, 174, 34, 0xFF0F766E);
-        gfx_draw_string(px + 504, py + 198, "[ Icon Studio ]", 0xFFFFFFFF);
-        gfx_draw_string(px + 14,  py + 198, "Click any Candy-Base icon to assign immediately.", 0xFF94A3B8);
+        /* Pagination & Live App Icon Candyizer Controls */
+        gfx_draw_filled_rect(px + 14,  py + 194, 110, 34, 0xFF1E3A8A);
+        gfx_draw_string(px + 28, py + 202, "< Prev", 0xFFFFFFFF);
+        gfx_draw_filled_rect(px + 132, py + 194, 110, 34, 0xFF1E3A8A);
+        gfx_draw_string(px + 146, py + 202, "Next >", 0xFFFFFFFF);
+
+        gfx_draw_filled_rect(px + 254, py + 194, 240, 34, 0xFF6D28D9);
+        gfx_draw_string(px + 266, py + 202, "[ Candyize App Icon ]", 0xFFFFFFFF);
+
+        gfx_draw_filled_rect(px + 506, py + 194, 178, 34, 0xFF0F766E);
+        gfx_draw_string(px + 520, py + 202, "[ Icon Studio ]", 0xFFFFFFFF);
+
+        char foot[80];
+        ksnprintf(foot, sizeof(foot), "XDG Sample: %s  |  Auto-maps & Candyizes installed app icons.", candy_catalog_get_name_at(g_picker_page * 36));
+        gfx_draw_string(px + 14, py + 238, foot, 0xFF94A3B8);
     }
+}
+void ui_blit_candy_icon_at(uint32_t x, uint32_t y, uint32_t dim, int slot) {
+    if (slot < 0) slot = 0;
+    uint32_t sv_ox = g_ui_offset_x, sv_oy = g_ui_offset_y;
+    g_ui_offset_x = 0; g_ui_offset_y = 0;
+    (void)dim;
+    blit_candy_btn_icon_20(x, y, get_icon_by_slot(slot));
+    g_ui_offset_x = sv_ox; g_ui_offset_y = sv_oy;
 }
